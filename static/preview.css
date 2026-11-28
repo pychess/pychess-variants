@@ -355,7 +355,13 @@ label.piece.piece1.decimalshogi,
 label.piece.piece1.okisakishogi {
     background-image: url('images/pieces/firi/bb.svg');
 }
-label.piece.piece16.shogi,
+label.piece.piece16.shogi {
+    background-image: url('images/pieces/alfaerie/bbishop.svg');
+}
+label.piece.piece17.shogi {
+    background-image: url('images/pieces/shogi/Greenwade/5bb.svg');
+}
+label.piece.piece18.shogi,
 label.piece.piece2.decimalshogi,
 label.piece.piece2.okisakishogi {
     background-image: url('images/pieces/disguised/shogi-ally.svg');
@@ -648,6 +654,10 @@ label.piece.piece4.mansindam {
     background-image: url('images/pieces/green/wN.svg');
 }
 label.piece.piece5.mansindam {
+    background-image: url('images/pieces/mansindam/ctk/0GI.svg');
+    filter: drop-shadow(2px 2px 2px #000);
+}
+label.piece.piece6.mansindam {
     background-image: url('images/pieces/disguised/w.svg');
 }
 

@@ -367,6 +367,8 @@ export const PIECE_FAMILIES: Record<string, PieceFamily> = {
             'porti',
             'cz',
             'firi',
+            'alfaerie',
+            'greenwade',
             'disguised',
         ],
         imageLayerCSS: ['shogik', 'shogi', 'cz'],
@@ -458,7 +460,7 @@ export const PIECE_FAMILIES: Record<string, PieceFamily> = {
     chak: { pieceCSS: ['chak0', 'ronin', 'chak1', 'chak2', 'disguised'] },
     chennis: { pieceCSS: ['chennis0', 'chennis1', 'chennis2', 'chennis3', 'chennis4', 'disguised'] },
     spartan: { pieceCSS: ['spartan0', 'spartan1', 'disguised'] },
-    mansindam: { pieceCSS: ['mansindam2', 'mansindam1', 'mansindam3', 'mansindam4', 'mansindam5', 'disguised'] },
+    mansindam: { pieceCSS: ['mansindam2', 'mansindam1', 'mansindam3', 'mansindam4', 'mansindam5', 'mansindam6', 'disguised'] },
     xiangfu: { pieceCSS: ['eventintl', 'eventhanzi', 'eventhanziguided', 'disguised'] },
     borderlands: { pieceCSS: ['borderlands', 'disguised'] },
     yokai: { pieceCSS: ['yokai', 'disguised'] },
@@ -3199,6 +3201,9 @@ export const variantGroups: { [key: string]: { variants: string[] } } = {
     },
     other: { variants: ['borderlands', 'ataxx'] },
 };
+
+// Board behavior uses group membership before the variant picker filters development variants.
+export const xiangqiVariants: ReadonlySet<string> = new Set(variantGroups.xiangqi.variants);
 
 export function variantGroupLabel(group: string): string {
     return gameCategoryLabel(group);
