@@ -69,7 +69,6 @@ export class BoardSummaryView {
     private vnode: VNode | HTMLElement | undefined;
     private live: Politeness = 'polite';
     private boardState: cg.BoardState | undefined;
-    private lastMove: string | undefined;
     private lastMoveShown = '';
     private pieces = '';
     private status: string | undefined;
@@ -88,12 +87,12 @@ export class BoardSummaryView {
     setPosition(boardState: cg.BoardState, lastMove: string | undefined): void {
         // A new move changes the pieces; a redraw, a flip or a bughouse pocket change does not.
         const pieces = writeBoard(boardState.pieces, this.variant.board.dimensions);
-        const moved = pieces !== this.pieces;
+        const text = lastMove ?? _('Initial position');
+        if (pieces !== this.pieces || this.lastMoveShown.trimEnd() !== text) {
+            this.lastMoveShown = respoken(this.lastMoveShown, text);
+        }
         this.boardState = boardState;
         this.pieces = pieces;
-        this.lastMove = lastMove;
-        const text = this.lastMoveText();
-        if (moved || this.lastMoveShown.trimEnd() !== text) this.lastMoveShown = respoken(this.lastMoveShown, text);
         this.redraw();
     }
 
@@ -113,7 +112,7 @@ export class BoardSummaryView {
 
     /** What the "Last move" section says, for the board's `l` key. */
     lastMoveText(): string {
-        return this.lastMove ?? _('Initial position');
+        return this.lastMoveShown.trimEnd();
     }
 
     /** Both clocks in one line, for the board's `t` key; empty when the game has none. */
