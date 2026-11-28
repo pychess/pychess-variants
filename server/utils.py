@@ -1257,29 +1257,11 @@ async def play_move(
             await game.game_ended(user, first_move_timeout_reason(game, game.ply))
             invalid_move = True
 
+        # game.legal_moves already excludes drops_require_visibility violations
+        # (see Game.legal_moves), so this one check covers both cases.
         if not user.bot and not invalid_move and move not in game.legal_moves:
             log.warning(
                 "Rejecting illegal human move in %s by %s (move=%s ply=%s turn=%s fen=%s)",
-                gameId,
-                user.username,
-                move,
-                ply,
-                cur_player.username,
-                game.board.fen,
-            )
-            await send_human_resync("illegal-human-move")
-            return
-
-        # drops_require_visibility: drops only onto squares visible via non-drop moves.
-        if (
-            not user.bot
-            and not invalid_move
-            and game.server_variant.drops_require_visibility
-            and "@" in move
-            and move[2:4] not in game.board.visible_drop_squares()
-        ):
-            log.warning(
-                "Rejecting drop onto non-visible square in %s by %s (move=%s ply=%s turn=%s fen=%s)",
                 gameId,
                 user.username,
                 move,

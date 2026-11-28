@@ -574,6 +574,12 @@ async def get_user_games(request: web.Request) -> web.StreamResponse:
 
             doc["initialFen"] = doc.get("if", "")
 
+            if doc["s"] <= STARTED and server_variant.hidden_info:
+                doc["f"] = DARK_FEN
+                doc["lm"] = ""
+                doc["m"] = ""
+                doc["initialFen"] = ""
+
             if uci_moves:
                 game_doc_list.append(
                     {
@@ -587,11 +593,6 @@ async def get_user_games(request: web.Request) -> web.StreamResponse:
                     }
                 )
             else:
-                if doc["s"] <= STARTED and server_variant.hidden_info:
-                    doc["f"] = DARK_FEN
-                    doc["lm"] = ""
-                    doc["m"] = ""
-
                 game_doc_list.append(doc)
 
     return json_response(game_doc_list)
@@ -994,6 +995,7 @@ async def _game_doc_for_list(request: web.Request, doc: GameDoc) -> GameDoc | No
         doc["f"] = DARK_FEN
         doc["lm"] = ""
         doc["m"] = ""
+        doc["initialFen"] = ""
     return doc
 
 

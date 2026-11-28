@@ -1445,7 +1445,11 @@ class Game:
 
     @property
     def legal_moves(self) -> tuple[str, ...]:
-        return self.board.cached_legal_moves()
+        moves = self.board.cached_legal_moves()
+        if self.server_variant.drops_require_visibility:
+            visible = self.board.visible_drop_squares()
+            moves = tuple(move for move in moves if "@" not in move or move[2:4] in visible)
+        return moves
 
     @property
     def has_legal_move(self) -> bool:

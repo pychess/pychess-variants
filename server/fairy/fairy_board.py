@@ -646,8 +646,11 @@ def _parse_fen_rank(rank: str) -> list[str]:
     while i < len(rank):
         ch = rank[i]
         if ch.isdigit():
-            squares.extend(["."] * int(ch))
-            i += 1
+            j = i
+            while j < len(rank) and rank[j].isdigit():
+                j += 1
+            squares.extend(["."] * int(rank[i:j]))
+            i = j
         elif i + 1 < len(rank) and rank[i + 1] == "~":
             squares.append(rank[i : i + 2])
             i += 2
@@ -675,9 +678,11 @@ def _fen_rank_from_squares(squares: list[str]) -> str:
 
 def _own_piece_squares(placement: str, persp_color: int) -> set[str]:
     board_part = placement.partition("[")[0]
+    rows = board_part.split("/")
+    height = len(rows)
     squares = set()
-    for rank_index, rank in enumerate(board_part.split("/")):
-        rank_number = 8 - rank_index
+    for rank_index, rank in enumerate(rows):
+        rank_number = height - rank_index
         for file_index, cell in enumerate(_parse_fen_rank(rank)):
             if cell == ".":
                 continue
@@ -687,11 +692,78 @@ def _own_piece_squares(placement: str, persp_color: int) -> set[str]:
     return squares
 
 
+def _square_piece_map(placement: str) -> dict[str, str]:
+    board_part = placement.partition("[")[0]
+    rows = board_part.split("/")
+    height = len(rows)
+    mapping: dict[str, str] = {}
+    for rank_index, rank in enumerate(rows):
+        rank_number = height - rank_index
+        for file_index, cell in enumerate(_parse_fen_rank(rank)):
+            if cell != ".":
+                mapping[f"{FILES[file_index]}{rank_number}"] = cell
+    return mapping
+
+
+def _castling_reveal_squares(true_placement: str, legal_moves) -> set[str]:
+    """Squares a legal castling move lands on, to unmask despite fog.
+
+    Fairy-Stockfish's chess960 castling notation reports a move as the king
+    "capturing" its own rook, so fog_area() (and our own drop-visibility
+    masking) only ever see the rook's current square as the move's
+    destination - never the king's or rook's actual post-castling squares
+    (c/d or f/g on the mover's rank). Without this, a legal castle can look
+    illegal to the client, which only sees the masked FEN.
+    """
+    pieces = _square_piece_map(true_placement)
+    reveal: set[str] = set()
+    for move in legal_moves:
+        if "@" in move or len(move) < 4:
+            continue
+        from_sq, to_sq = move[:2], move[2:4]
+        from_piece = pieces.get(from_sq)
+        to_piece = pieces.get(to_sq)
+        if not from_piece or not to_piece or from_piece.isupper() != to_piece.isupper():
+            continue
+        rank = from_sq[1:]
+        if FILES.index(to_sq[0]) < FILES.index(from_sq[0]):
+            reveal.update({f"c{rank}", f"d{rank}"})
+        else:
+            reveal.update({f"f{rank}", f"g{rank}"})
+    return reveal
+
+
+def _reveal_squares(placement: str, true_placement: str, squares: set[str]) -> str:
+    if not squares:
+        return placement
+    board_part, bracket, holdings = placement.partition("[")
+    rows = board_part.split("/")
+    height = len(rows)
+    true_pieces = _square_piece_map(true_placement)
+    revealed_ranks = []
+    for rank_index, rank in enumerate(rows):
+        rank_number = height - rank_index
+        cells = _parse_fen_rank(rank)
+        revealed_ranks.append(
+            _fen_rank_from_squares(
+                [
+                    true_pieces.get(f"{FILES[file_index]}{rank_number}", ".")
+                    if f"{FILES[file_index]}{rank_number}" in squares
+                    else cell
+                    for file_index, cell in enumerate(cells)
+                ]
+            )
+        )
+    return "/".join(revealed_ranks) + bracket + holdings
+
+
 def _mask_invisible_squares(placement: str, visible_squares: set[str]) -> str:
     board_part, bracket, holdings = placement.partition("[")
+    rows = board_part.split("/")
+    height = len(rows)
     masked_ranks = []
-    for rank_index, rank in enumerate(board_part.split("/")):
-        rank_number = 8 - rank_index
+    for rank_index, rank in enumerate(rows):
+        rank_number = height - rank_index
         cells = _parse_fen_rank(rank)
         masked_ranks.append(
             _fen_rank_from_squares(
@@ -723,18 +795,26 @@ def get_fog_fen(
     else:
         parts[2] = "".join(letter for letter in parts[2] if letter.islower())
     doctored_fen = " ".join(parts)
+    true_placement = parts[0]
+    board = FairyBoard(variant, doctored_fen, chess960)
+    legal_moves = board.legal_moves()
 
     if drops_require_visibility:
         # Don't let fog_area() reveal drop-only terrain the player can't
         # actually drop on.
-        board = FairyBoard(variant, doctored_fen, chess960)
-        visible = _own_piece_squares(parts[0], persp_color)
-        visible |= {move[2:4] for move in board.legal_moves() if "@" not in move}
+        visible = _own_piece_squares(true_placement, persp_color)
+        visible |= {move[2:4] for move in legal_moves if "@" not in move}
         masked_parts = doctored_fen.split(" ")
         masked_parts[0] = _mask_invisible_squares(masked_parts[0], visible)
         fen = " ".join(masked_parts)
     else:
         fen = sf.get_fog_fen(doctored_fen, variant, chess960)
+
+    reveal = _castling_reveal_squares(true_placement, legal_moves)
+    if reveal:
+        revealed_parts = fen.split(" ")
+        revealed_parts[0] = _reveal_squares(revealed_parts[0], true_placement, reveal)
+        fen = " ".join(revealed_parts)
 
     # restore original FEN color
     parts = fen.split(" ")

@@ -423,6 +423,32 @@ def _ensure_catalogued_rules_supported(ini: str, *, for_replay: bool = False) ->
         if _ini_option_has_non_neutral_value(ini, key):
             unsupported.append(f"{key}: {reason}")
 
+    drops_visibility_requested = any(
+        value.strip().casefold() in {"true", "yes", "1", "on"}
+        for value in models.pychess_metadata_lines(
+            ini, models.PYCHESS_DROPS_REQUIRE_VISIBILITY_METADATA_KEY
+        )
+    )
+    if drops_visibility_requested:
+        # These are only read from this section's own ini text, not resolved
+        # through inheritance, so a parent variant (e.g. crazyhouse) setting
+        # them doesn't count - require the child to repeat them explicitly,
+        # with a clear error instead of silently doing nothing.
+        missing = [
+            option
+            for option, present in (
+                ("# pychessHiddenInfo = fog", catalogued_hidden_info_mode(ini) == "fog"),
+                ("pieceDrops = true", _ini_bool(ini, "pieceDrops")),
+            )
+            if not present
+        ]
+        if missing:
+            unsupported.append(
+                "pychessDropsRequireVisibility: set "
+                + " and ".join(missing)
+                + " directly in this section - inherited values from a parent variant are not enough."
+            )
+
     if unsupported:
         raise web.HTTPBadRequest(
             text=(

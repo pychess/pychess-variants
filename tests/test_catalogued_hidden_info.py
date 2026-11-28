@@ -2,7 +2,12 @@ from __future__ import annotations
 
 import unittest
 
-from catalogued.validation import catalogued_drops_require_visibility, catalogued_hidden_info_mode
+from aiohttp import web
+from catalogued.validation import (
+    _ensure_catalogued_rules_supported,
+    catalogued_drops_require_visibility,
+    catalogued_hidden_info_mode,
+)
 
 FOG_INI = """[myfow:chess]
 king = -
@@ -54,6 +59,31 @@ class CataloguedDropsRequireVisibilityTestCase(unittest.TestCase):
 
     def test_false_without_opt_in(self):
         self.assertFalse(catalogued_drops_require_visibility(FOG_INI))
+
+
+class CataloguedDropsRequireVisibilityUploadValidationTestCase(unittest.TestCase):
+    """Regression: pieceDrops/pychessHiddenInfo are only read from this ini
+    section's own text, not resolved through inheritance - a variant built on
+    top of crazyhouse (which already sets pieceDrops) without repeating it
+    used to silently disable pychessDropsRequireVisibility instead of
+    telling the author why."""
+
+    def test_rejects_drops_require_visibility_without_explicit_piece_drops(self):
+        ini = (
+            "[myfow:crazyhouse]\nking = -\ncommoner = k\ncastlingKingPiece = k\n"
+            "extinctionValue = loss\nextinctionPieceTypes = k\n"
+            "# pychessHiddenInfo = fog\n# pychessDropsRequireVisibility = true\n"
+        )
+        with self.assertRaises(web.HTTPBadRequest):
+            _ensure_catalogued_rules_supported(ini)
+
+    def test_accepts_it_once_piece_drops_is_explicit(self):
+        ini = (
+            "[myfow:crazyhouse]\nking = -\ncommoner = k\ncastlingKingPiece = k\n"
+            "extinctionValue = loss\nextinctionPieceTypes = k\npieceDrops = true\n"
+            "# pychessHiddenInfo = fog\n# pychessDropsRequireVisibility = true\n"
+        )
+        _ensure_catalogued_rules_supported(ini)
 
 
 if __name__ == "__main__":
