@@ -122,10 +122,10 @@ export class BoardSummaryView {
             .join(', ');
     }
 
-    // An event (a puzzle's "Best move!") is spoken even in the words the status already holds;
-    // the game result is set again on every move and must not be.
-    setStatus(status: string, event = false): void {
-        this.status = event ? respoken(this.status ?? '', status) : status;
+    // respeak: say it again even in the words already shown (a puzzle's second "Best move!"); the
+    // game result is set again on every move and must not be.
+    setStatus(status: string, respeak = false): void {
+        this.status = respeak ? respoken(this.status ?? '', status) : status;
         this.redraw();
     }
 
