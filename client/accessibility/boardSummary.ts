@@ -42,9 +42,10 @@ function elementId(boardName: BoardName): string {
 }
 
 // The variant's own square names, so the Pieces lines agree with the move list.
-export function squareName(key: cg.Key, notation: cg.Notation, bd: cg.BoardDimensions): string {
+export function squareName(variant: Variant, key: cg.Key): string {
     const [file, rank] = util.key2pos(key);
-    switch (notation) {
+    const bd = variant.board.dimensions;
+    switch (variant.notation) {
         case cg.Notation.SHOGI_ARBNUM: // files from the right, ranks from the top: "76"
             return `${bd.width - file}${bd.height - rank}`;
         case cg.Notation.JANGGI: // rank from the top (10th is 0), then file: "83"
@@ -118,7 +119,7 @@ export class BoardSummaryView {
     /** Both clocks in one line, for the board's `t` key; empty when the game has none. */
     clockText(): string {
         return COLORS.filter(color => this.clocks[color] !== undefined)
-            .map(color => `${this.colorName(color)}: ${this.clocks[color]}`)
+            .map(color => `${colorName(this.variant, color)}: ${this.clocks[color]}`)
             .join(', ');
     }
 
@@ -137,14 +138,6 @@ export class BoardSummaryView {
             this.vnode = el;
         }
         this.vnode = patch(this.vnode, this.render());
-    }
-
-    private squareName(key: cg.Key): string {
-        return squareName(key, this.variant.notation, this.variant.board.dimensions);
-    }
-
-    private colorName(color: cg.Color): string {
-        return colorName(this.variant, color);
     }
 
     // Roles in the variant's own piece order, anything else (promoted pieces) after it.
@@ -168,7 +161,7 @@ export class BoardSummaryView {
                 `${pieceName(this.variant, role, color)}: ${squares
                     .get(role)!
                     .sort(bySquare)
-                    .map(key => this.squareName(key))
+                    .map(key => squareName(this.variant, key))
                     .join(', ')}`,
         );
     }
@@ -189,7 +182,7 @@ export class BoardSummaryView {
         const byColor = (title: string, rows: (color: cg.Color) => string[]) =>
             COLORS.map(color =>
                 h('li', [
-                    `${title}: ${this.colorName(color)}`,
+                    `${title}: ${colorName(this.variant, color)}`,
                     h(
                         'ul',
                         rows(color).map(row => h('li', row)),

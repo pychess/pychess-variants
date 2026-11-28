@@ -372,7 +372,7 @@ export class ChessgroundKeyboard {
 
     // "e4 White pawn"; an empty square is just its name. Squares in the variant's own notation.
     private squareLabel(key: cg.Key): string {
-        const square = squareName(key, this.variant.notation, this.variant.board.dimensions);
+        const square = squareName(this.variant, key);
         const piece = this.chessground?.state.boardState.pieces.get(key);
         if (piece === undefined) return square;
         return `${square} ${colorName(this.variant, piece.color)} ${pieceName(this.variant, piece.role, piece.color)}`;
