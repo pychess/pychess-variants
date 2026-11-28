@@ -71,6 +71,7 @@ export function renderEmbedPage(
         h('div.embed-app', [
             h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
                 h('div.cg-wrap.' + variant.board.cg, { hook: { insert: mountBoard } }),
+                h('h2.sr-only', _('Board')),
                 keyboard.boardView(),
             ]),
 

@@ -61,8 +61,6 @@ export class ChessgroundKeyboard {
     constructor(
         private readonly variant: Variant,
         private readonly boardName: BoardName,
-        // Its heading's level: lower under a page's own section (the forum captcha).
-        private readonly level = 2,
     ) {}
 
     /** The square buttons; the page puts this beside the board's `.cg-wrap`. */
@@ -410,10 +408,7 @@ export class ChessgroundKeyboard {
         const choices = this.chooser()?.choices;
         const { width, height } = this.variant.board.dimensions;
         const suffix = this.boardName === '' ? '' : `-${this.boardName}`;
-        // .sr-only is absolutely positioned, so the heading takes no grid cell.
-        const heading = `${_('Board')} ${this.boardName.toUpperCase()}`.trim();
         const children: VNode[] = [
-            h(`h${this.level}.sr-only`, { key: 'heading' }, heading),
             ...this.squares().map(key => this.button(key, choices?.get(key)?.label ?? this.squareLabel(key))),
             h('p.sr-only', { key: 'notice', attrs: { 'aria-live': 'assertive', 'aria-atomic': 'true' } }, this.notice),
         ];

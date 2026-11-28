@@ -43,6 +43,7 @@ export function roundView(model: PyChessModel): VNode[] {
                     h('div.cg-wrap.' + variant.board.cg, {
                         hook: { insert: vnode => (mainboardVNode = vnode) },
                     }),
+                    h('h2.sr-only', _('Board')),
                     keyboard.boardView(),
                 ]),
                 !isAlice

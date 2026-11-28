@@ -320,6 +320,7 @@ export function analysisView(model: PyChessModel): VNode[] {
             h('div.cg-wrap.' + variant.board.cg, {
                 hook: { insert: vnode => (mainboardVNode = vnode) },
             }),
+            h('h2.sr-only', `${_('Board')} A`),
             keyboards.a.boardView(),
             keyboardMovePlaceholder('a'),
             ...mainClocks.bottom,
@@ -332,6 +333,7 @@ export function analysisView(model: PyChessModel): VNode[] {
             h('div.cg-wrap.' + variant.board.cg, {
                 hook: { insert: vnode => (bugboardVNode = vnode) },
             }),
+            h('h2.sr-only', `${_('Board')} B`),
             keyboards.b.boardView(),
             keyboardMovePlaceholder('b'),
             ...bugClocks.bottom,

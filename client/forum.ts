@@ -592,6 +592,7 @@ export function forumView(model: PyChessModel) {
                     h(
                         `selection.forum-captcha-board.${captchaVariant.boardFamily}.${captchaVariant.pieceFamily}.${captchaVariant.ui.boardMark}`,
                         [
+                            h(`h${level + 1}.sr-only`, _('Board')),
                             h(`div.cg-wrap.${captchaVariant.board.cg}.mini`, {
                                 hook: {
                                     insert(vnode) {
@@ -627,7 +628,7 @@ export function forumView(model: PyChessModel) {
                                         // The forum redraws the whole page on every change, so the
                                         // keyboard board goes into a host the redraw leaves empty.
                                         const summary = new BoardSummaryView(captchaVariant, '');
-                                        captchaKeyboard = new ChessgroundKeyboard(captchaVariant, '', level + 1);
+                                        captchaKeyboard = new ChessgroundKeyboard(captchaVariant, '');
                                         captchaKeyboard.attach(board, summary);
                                         const host = (vnode.elm as HTMLElement).nextElementSibling!;
                                         const slot = host.appendChild(document.createElement('div'));

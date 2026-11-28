@@ -53,6 +53,7 @@ export function renderAnalysisPage(model: PyChessModel, parts: AnalysisPageParts
                 h('div.cg-wrap.' + variant.board.cg, {
                     hook: { insert: vnode => parts.mountBoard(vnode, model) },
                 }),
+                h('h2.sr-only', _('Board')),
                 parts.keyboard.boardView(),
                 parts.boardBottom ?? h('div#anal-clock-bottom'),
             ]),

@@ -179,6 +179,7 @@ export function roundView(model: PyChessModel): VNode[] {
                                     h('div.cg-wrap.' + variant.board.cg, {
                                         hook: { insert: vnode => (bugboardVNode = vnode) },
                                     }),
+                                    h('h2.sr-only', `${_('Board')} B`),
                                     keyboards.b.boardView(),
                                     seats.myColor('b') ? keyboardMovePlaceholder('b') : '',
                                 ],
@@ -305,6 +306,7 @@ export function roundView(model: PyChessModel): VNode[] {
                         h('div.cg-wrap.' + variant.board.cg, {
                             hook: { insert: vnode => (mainboardVNode = vnode) /*runGround(vnode, model)*/ },
                         }),
+                        h('h2.sr-only', `${_('Board')} A`),
                         keyboards.a.boardView(),
                         seats.myColor('a') ? keyboardMovePlaceholder('a') : '',
                     ]),

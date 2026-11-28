@@ -51,6 +51,7 @@ export function puzzleView(model: PyChessModel): VNode[] {
             h('aside.sidebar-first', leftSide(model)),
             h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
                 h('div.cg-wrap.' + variant.board.cg, { hook: { insert: vnode => runPuzzle(vnode, model, keyboard) } }),
+                h('h2.sr-only', _('Board')),
                 keyboard.boardView(),
             ]),
             gauge(variant.colors),
