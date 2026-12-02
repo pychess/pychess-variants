@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import random
 import re
+from collections.abc import Callable, Iterable, Iterator
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -50,6 +51,10 @@ MANCHU_R_FEN = "m1bakab1r/9/9/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 
 JIEQI_FEN = "r~n~b~a~ka~b~n~r~/9/1c~5c~1/p~1p~1p~1p~1p~/9/9/P~1P~1P~1P~1P~/1C~5C~1/9/R~N~B~A~KA~B~N~R~ w - - 0 1"
 
 RANDOM_START_VARIANTS = frozenset(("ataxx", "paradigm"))
+
+# Double Fischer random: both sides draw a back rank independently instead of
+# mirroring one draw, so neither player knows the other's setup.
+DOUBLE_RANDOM_VARIANTS = frozenset(("fogofwardouble",))
 
 
 def _normalize_variant_and_chess960(variant: str | None, chess960: bool) -> tuple[str, bool]:
@@ -561,6 +566,17 @@ class FairyBoard:
             return random.choice(PARADIGM_FENS)
         elif variant == "racingkings":
             return "8/8/8/8/8/8/%s w - - 0 1" % random.choice(RACINGKINGS_FENS)
+        elif variant in DOUBLE_RANDOM_VARIANTS:
+            rank8_black = "".join(random.choice(CHESS960_FENS))
+            rank8_white = "".join(random.choice(CHESS960_FENS))
+            castl = (
+                FILES[rank8_white.index("r")].upper()
+                + FILES[rank8_white.rindex("r")].upper()
+                + FILES[rank8_black.index("r")]
+                + FILES[rank8_black.rindex("r")]
+            )
+            body = "/pppppppp/8/8/8/8/PPPPPPPP/"
+            return rank8_black + body + rank8_white.upper() + " w " + castl + " - 0 1"
 
         capa = variant in ("capablanca", "capahouse")
         seirawan = variant in ("seirawan", "shouse")
@@ -627,8 +643,114 @@ class FairyBoard:
 FOG_FEN_CACHE_SIZE = 4096
 
 
+def _parse_fen_rank(rank: str) -> list[str]:
+    """Expand one FEN rank (e.g. 'p2q~1K') into cells: pieces, '~'-suffixed pieces, or '.'."""
+    squares = []
+    i = 0
+    while i < len(rank):
+        ch = rank[i]
+        if ch.isdigit():
+            j = i
+            while j < len(rank) and rank[j].isdigit():
+                j += 1
+            squares.extend(["."] * int(rank[i:j]))
+            i = j
+        elif i + 1 < len(rank) and rank[i + 1] == "~":
+            squares.append(rank[i : i + 2])
+            i += 2
+        else:
+            squares.append(ch)
+            i += 1
+    return squares
+
+
+def _fen_rank_from_squares(squares: list[str]) -> str:
+    rank = ""
+    empty = 0
+    for square in squares:
+        if square == ".":
+            empty += 1
+        else:
+            if empty:
+                rank += str(empty)
+                empty = 0
+            rank += square
+    if empty:
+        rank += str(empty)
+    return rank
+
+
+def _iter_board_squares(placement: str) -> Iterator[tuple[str, str]]:
+    """Yield (square, cell) for every square, where cell is a piece or "."."""
+    rows = placement.partition("[")[0].split("/")
+    height = len(rows)
+    for rank_index, rank in enumerate(rows):
+        rank_number = height - rank_index
+        for file_index, cell in enumerate(_parse_fen_rank(rank)):
+            yield f"{FILES[file_index]}{rank_number}", cell
+
+
+def _rewrite_board(placement: str, cell_for: Callable[[str, str], str]) -> str:
+    """Rebuild the placement, replacing each cell with cell_for(square, cell)."""
+    board_part, bracket, holdings = placement.partition("[")
+    rows = board_part.split("/")
+    height = len(rows)
+    rewritten = []
+    for rank_index, rank in enumerate(rows):
+        rank_number = height - rank_index
+        rewritten.append(
+            _fen_rank_from_squares(
+                [
+                    cell_for(f"{FILES[file_index]}{rank_number}", cell)
+                    for file_index, cell in enumerate(_parse_fen_rank(rank))
+                ]
+            )
+        )
+    return "/".join(rewritten) + bracket + holdings
+
+
+def _square_piece_map(placement: str) -> dict[str, str]:
+    return {square: cell for square, cell in _iter_board_squares(placement) if cell != "."}
+
+
+def _castling_reveal_squares(true_placement: str, legal_moves: Iterable[str]) -> set[str]:
+    """Squares a legal castling move lands on, to unmask despite fog.
+
+    Fairy-Stockfish's chess960 castling notation reports a move as the king
+    "capturing" its own rook, so fog_area() only ever sees the rook's current
+    square as the move's destination - never the king's or rook's actual
+    post-castling squares (c/d or f/g on the mover's rank). Without this, a
+    legal castle looks illegal to the client, which only sees the masked FEN.
+    """
+    pieces = _square_piece_map(true_placement)
+    reveal: set[str] = set()
+    for move in legal_moves:
+        if "@" in move or len(move) < 4:
+            continue
+        from_sq, to_sq = move[:2], move[2:4]
+        from_piece = pieces.get(from_sq)
+        to_piece = pieces.get(to_sq)
+        if not from_piece or not to_piece or from_piece.isupper() != to_piece.isupper():
+            continue
+        rank = from_sq[1:]
+        if FILES.index(to_sq[0]) < FILES.index(from_sq[0]):
+            reveal.update({f"c{rank}", f"d{rank}"})
+        else:
+            reveal.update({f"f{rank}", f"g{rank}"})
+    return reveal
+
+
+def _reveal_squares(placement: str, true_placement: str, squares: set[str]) -> str:
+    if not squares:
+        return placement
+    true_pieces = _square_piece_map(true_placement)
+    return _rewrite_board(
+        placement, lambda square, cell: true_pieces.get(square, ".") if square in squares else cell
+    )
+
+
 @lru_cache(maxsize=FOG_FEN_CACHE_SIZE)
-def get_fog_fen(fen, persp_color):
+def get_fog_fen(fen, persp_color, variant="fogofwar", chess960=False):
     parts = fen.split(" ")
 
     fen_color = "w" if parts[1] == "w" else "b"
@@ -643,9 +765,18 @@ def get_fog_fen(fen, persp_color):
         parts[2] = "".join(letter for letter in parts[2] if letter.isupper())
     else:
         parts[2] = "".join(letter for letter in parts[2] if letter.islower())
-    fen = " ".join(parts)
+    doctored_fen = " ".join(parts)
+    true_placement = parts[0]
 
-    fen = sf.get_fog_fen(fen, "fogofwar")
+    fen = sf.get_fog_fen(doctored_fen, variant, chess960)
+
+    reveal = _castling_reveal_squares(
+        true_placement, FairyBoard(variant, doctored_fen, chess960).legal_moves()
+    )
+    if reveal:
+        revealed_parts = fen.split(" ")
+        revealed_parts[0] = _reveal_squares(revealed_parts[0], true_placement, reveal)
+        fen = " ".join(revealed_parts)
 
     # restore original FEN color
     parts = fen.split(" ")

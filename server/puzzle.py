@@ -50,6 +50,7 @@ NO_PUZZLE_VARIANTS = (
     "cannonshogi",
     "bughouse",
     "fogofwar",
+    "fogofwardouble",
     "supply",
     "makbug",
     "shoshogi",

@@ -128,6 +128,13 @@ class ServerVariants(Enum):
     DUCK = Variant("U", "duck", _("Duck Chess"), "🦆", move_encoding=encode_move_duck, move_decoding=decode_move_duck)  # fmt: skip
     ALICE = Variant("Y", "alice", _("Alice Chess"), "👧")
     FOGOFWAR = Variant("Q", "fogofwar", _("Fog of War"), "🌫", hidden_info=True, hidden_info_mode="fog")  # fmt: skip
+    FOGOFWAR960 = Variant("Q", "fogofwar", _("Fog of War 960"), "🌁", chess960=True, hidden_info=True, hidden_info_mode="fog")  # fmt: skip
+    # Double Fischer random: each side draws its own back rank. Needs its own
+    # uci_variant because server_name only distinguishes a plain and a "960"
+    # form per variant. The plain form exists only to pair with the 960 one
+    # and is hidden from the lobby through NO_VARIANTS.
+    FOGOFWARDOUBLE = Variant("‡", "fogofwardouble", _("Fog of War 960²"), "🎲", rating_enabled=False, hidden_info=True, hidden_info_mode="fog")  # fmt: skip
+    FOGOFWARDOUBLE960 = Variant("‡", "fogofwardouble", _("Fog of War 960²"), "🎲", chess960=True, rating_enabled=False, hidden_info=True, hidden_info_mode="fog")  # fmt: skip
 
     MAKRUK = Variant("m", "makruk", _("Makruk"), "Q")
     MAKRUKHOUSE = Variant("Ł", "makrukhouse", _("Makrukhouse"), "Q")
@@ -213,6 +220,8 @@ NO_VARIANTS: tuple[ServerVariants, ...] = (
     ServerVariants.SHINOBI,
     ServerVariants.MAKRUKHOUSE,
     ServerVariants.XIANGQIHOUSE,
+    # Only the 960 form is offered; see FOGOFWARDOUBLE.
+    ServerVariants.FOGOFWARDOUBLE,
 )
 
 TWO_BOARD_VARIANTS: tuple[ServerVariants, ...] = tuple(
