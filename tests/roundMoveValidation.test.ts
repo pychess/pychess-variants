@@ -13,6 +13,9 @@ const { RoundController } = await import('../client/roundCtrl');
 const roundProto = RoundController.prototype as unknown as MethodMap;
 
 function callRoundMethod(ctx: Record<string, unknown>, name: string, ...args: unknown[]): unknown {
+    // The fixtures are plain objects, so inherited helpers the method relies on
+    // have to be pulled in from the prototype chain explicitly.
+    ctx.currentLegalMoves ??= roundProto.currentLegalMoves;
     return roundProto[name].call(ctx, ...args);
 }
 
@@ -230,5 +233,46 @@ describe('round move validation', () => {
             },
         ]);
         expect(onMoveSubmitted).toHaveBeenCalledWith(20);
+    });
+
+    test('follows the server move list instead of the local engine when it has one', () => {
+        // Lao Tzu reveals the castling squares, so the engine running on the
+        // masked FEN offers drops there that the server would reject - and it
+        // cannot see drops the server does allow. The list the round showed
+        // destinations from has to be the one it validates against.
+        const makeCtrl = (serverLegalMoves: string[] | undefined, sent: SentMessage[]) =>
+            ({
+                gameId: 'game-laotzu',
+                clearDialog: jest.fn(),
+                corr: false,
+                flipped: () => false,
+                base: 5,
+                ply: 7,
+                clocks: [
+                    { duration: 180000, pause: jest.fn(), setTime: jest.fn(), start: jest.fn() },
+                    { duration: 180000, pause: jest.fn(), setTime: jest.fn(), start: jest.fn() },
+                ],
+                mycolor: 'white',
+                berserked: { wberserk: false, bberserk: false },
+                inc: 0,
+                byoyomi: false,
+                preaction: false,
+                clocktimes: [180000, 180000],
+                serverLegalMoves,
+                ffishBoard: { legalMoves: jest.fn(() => 'b1a1 Q@d1') },
+                clearLocalMoveQueueState: jest.fn(),
+                doSend: jest.fn((msg: SentMessage) => sent.push(msg)),
+                persistPendingMove: jest.fn(),
+                clockOn: false,
+                oppcolor: 'black',
+            }) as unknown as Record<string, unknown>;
+
+        const rejected: SentMessage[] = [];
+        callRoundMethod(makeCtrl(['b1a1'], rejected), 'doSendMove', 'Q@d1');
+        expect(rejected).toEqual([{ type: 'board', gameId: 'game-laotzu' }]);
+
+        const accepted: SentMessage[] = [];
+        callRoundMethod(makeCtrl(['b1a1', 'Q@a3'], accepted), 'doSendMove', 'Q@a3');
+        expect(accepted[0]).toMatchObject({ type: 'move', move: 'Q@a3' });
     });
 });

@@ -1243,6 +1243,29 @@ export const VARIANTS: Record<string, Variant> = {
         rules: { enPassant: true },
     }),
 
+    laotzu: variant({
+        name: 'laotzu',
+        displayName: 'lao tzu',
+        displayName960: 'lao tzu',
+        tooltip:
+            'Fog of War with crazyhouse drops and a double Fischer random start. Captured pieces return to your hand, but may only be dropped on squares you can already see.',
+        startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w KQkq - 0 1',
+        chess960: true,
+        randomStart: true,
+        ratingEnabled: false,
+        hiddenInfo: true,
+        hiddenInfoMode: 'fog',
+        icon: '☯',
+        boardFamily: 'standard8x8',
+        pieceFamily: 'standard',
+        pieceRow: ['k', 'q', 'r', 'b', 'n', 'p'],
+        pocket: {
+            roles: ['p', 'n', 'b', 'r', 'q'],
+            captureToHand: true,
+        },
+        rules: { enPassant: true },
+    }),
+
     makruk: variant({
         name: 'makruk',
         tooltip:
@@ -2212,6 +2235,7 @@ export const noPuzzleVariants = [
     'bughouse',
     'fogofwar',
     'fogofwardouble',
+    'laotzu',
     'antichess',
     'horde',
     'supply',
@@ -2225,7 +2249,7 @@ export const noPuzzleVariants = [
 export const twoBoarsVariants = variants.filter(v => VARIANTS[v].twoBoards);
 // Fairy-Stockfish cannot play these, but Random-Mover can, and both the lobby
 // and the server fall back to it, so they stay selectable in the AI dialog.
-export const randomMoverOnlyVariants = ['fogofwar', 'fogofwardouble'];
+export const randomMoverOnlyVariants = ['fogofwar', 'fogofwardouble', 'laotzu'];
 // Not offered against any AI at all.
 export const noAiVariants = ['jieqi'];
 export const unsupportedAiVariants = [...randomMoverOnlyVariants, ...noAiVariants];
@@ -3185,6 +3209,7 @@ export const variantGroups: { [key: string]: { variants: string[] } } = {
             'duck',
             'alice',
             'fogofwar',
+            'laotzu',
         ],
     },
     makruk: { variants: ['makruk', 'makbug', 'makpong', 'cambodian', 'sittuyin', 'asean'] },

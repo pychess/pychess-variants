@@ -1257,9 +1257,13 @@ async def play_move(
             await game.game_ended(user, first_move_timeout_reason(game, game.ply))
             invalid_move = True
 
-        if not user.bot and not invalid_move and move not in game.legal_moves:
+        # Bots are normally trusted here because their moves come from the
+        # engine's own list, but a variant that filters that list has a
+        # narrower idea of what is legal, so bot moves need checking too.
+        check_legality = not user.bot or game.server_variant.drops_require_visibility
+        if check_legality and not invalid_move and move not in game.legal_moves:
             log.warning(
-                "Rejecting illegal human move in %s by %s (move=%s ply=%s turn=%s fen=%s)",
+                "Rejecting illegal move in %s by %s (move=%s ply=%s turn=%s fen=%s)",
                 gameId,
                 user.username,
                 move,
@@ -1267,7 +1271,8 @@ async def play_move(
                 cur_player.username,
                 game.board.fen,
             )
-            await send_human_resync("illegal-human-move")
+            if not user.bot:
+                await send_human_resync("illegal-human-move")
             return
 
         if not invalid_move:

@@ -54,7 +54,7 @@ RANDOM_START_VARIANTS = frozenset(("ataxx", "paradigm"))
 
 # Double Fischer random: both sides draw a back rank independently instead of
 # mirroring one draw, so neither player knows the other's setup.
-DOUBLE_RANDOM_VARIANTS = frozenset(("fogofwardouble",))
+DOUBLE_RANDOM_VARIANTS = frozenset(("fogofwardouble", "laotzu"))
 
 
 def _normalize_variant_and_chess960(variant: str | None, chess960: bool) -> tuple[str, bool]:
@@ -411,6 +411,15 @@ class FairyBoard:
         # move legality can depend on history, but for bughouse we can't recreate history so we need this version
         return self.sf.legal_moves(self.variant, self.fen, [], self.chess960)
 
+    def visible_drop_squares(self) -> set[str]:
+        """Squares reachable by the side to move's non-drop moves.
+
+        drops_require_visibility variants may only drop onto these. Own-piece
+        squares are irrelevant: a drop destination is always empty, so it can
+        never coincide with a square one of your own pieces occupies.
+        """
+        return {move[2:4] for move in self.cached_legal_moves() if "@" not in move}
+
     def is_checked(self):
         return self.sf.gives_check(self.variant, self.fen, [], self.chess960)
 
@@ -576,7 +585,9 @@ class FairyBoard:
                 + FILES[rank8_black.rindex("r")]
             )
             body = "/pppppppp/8/8/8/8/PPPPPPPP/"
-            return rank8_black + body + rank8_white.upper() + " w " + castl + " - 0 1"
+            # Keep the variant's own pocket marker, if it has one.
+            holdings = "[]" if "[" in sf.start_fen(variant) else ""
+            return rank8_black + body + rank8_white.upper() + holdings + " w " + castl + " - 0 1"
 
         capa = variant in ("capablanca", "capahouse")
         seirawan = variant in ("seirawan", "shouse")
@@ -709,6 +720,20 @@ def _rewrite_board(placement: str, cell_for: Callable[[str, str], str]) -> str:
     return "/".join(rewritten) + bracket + holdings
 
 
+def _own_piece_squares(placement: str, persp_color: int) -> set[str]:
+    return {
+        square
+        for square, cell in _iter_board_squares(placement)
+        if cell != "." and (persp_color == WHITE) == cell[0].isupper()
+    }
+
+
+def _mask_invisible_squares(placement: str, visible_squares: set[str]) -> str:
+    return _rewrite_board(
+        placement, lambda square, cell: cell if square in visible_squares else "*"
+    )
+
+
 def _square_piece_map(placement: str) -> dict[str, str]:
     return {square: cell for square, cell in _iter_board_squares(placement) if cell != "."}
 
@@ -750,7 +775,9 @@ def _reveal_squares(placement: str, true_placement: str, squares: set[str]) -> s
 
 
 @lru_cache(maxsize=FOG_FEN_CACHE_SIZE)
-def get_fog_fen(fen, persp_color, variant="fogofwar", chess960=False):
+def get_fog_fen(
+    fen, persp_color, variant="fogofwar", chess960=False, drops_require_visibility=False
+):
     parts = fen.split(" ")
 
     fen_color = "w" if parts[1] == "w" else "b"
@@ -767,12 +794,22 @@ def get_fog_fen(fen, persp_color, variant="fogofwar", chess960=False):
         parts[2] = "".join(letter for letter in parts[2] if letter.islower())
     doctored_fen = " ".join(parts)
     true_placement = parts[0]
+    legal_moves = FairyBoard(variant, doctored_fen, chess960).legal_moves()
 
-    fen = sf.get_fog_fen(doctored_fen, variant, chess960)
+    if drops_require_visibility:
+        # The engine counts every square you could drop on as visible, so
+        # holding a piece would reveal the whole empty board. Here a drop only
+        # reaches already-visible squares, so derive visibility from non-drop
+        # moves alone and mask the rest ourselves.
+        visible = _own_piece_squares(true_placement, persp_color)
+        visible |= {move[2:4] for move in legal_moves if "@" not in move}
+        masked_parts = doctored_fen.split(" ")
+        masked_parts[0] = _mask_invisible_squares(masked_parts[0], visible)
+        fen = " ".join(masked_parts)
+    else:
+        fen = sf.get_fog_fen(doctored_fen, variant, chess960)
 
-    reveal = _castling_reveal_squares(
-        true_placement, FairyBoard(variant, doctored_fen, chess960).legal_moves()
-    )
+    reveal = _castling_reveal_squares(true_placement, legal_moves)
     if reveal:
         revealed_parts = fen.split(" ")
         revealed_parts[0] = _reveal_squares(revealed_parts[0], true_placement, reveal)

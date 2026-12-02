@@ -93,13 +93,19 @@ from ws_structs import LOBBY_TYPED_DECODERS
 
 log = logging.getLogger(__name__)
 
-UNSUPPORTED_FSF_AI_VARIANTS = ("fogofwar", "fogofwardouble", "jieqi")
+UNSUPPORTED_FSF_AI_VARIANTS = ("fogofwar", "fogofwardouble", "laotzu", "jieqi")
 # The BOT API streams the full position and move history and does not run
 # submitted moves through Game.legal_moves, so it cannot honour these
-# variants' visibility rules. Keyed on the server name (variant + "960") so a
-# randomized form can be closed without touching the plain one. Random-Mover
-# plays them in-process and is unaffected.
-UNSUPPORTED_BOT_API_VARIANTS = ("fogofwar960", "fogofwardouble", "fogofwardouble960")
+# variants' visibility or drop rules. Keyed on the server name (variant +
+# "960") so a randomized form can be closed without touching the plain one.
+# Random-Mover plays them in-process and is unaffected.
+UNSUPPORTED_BOT_API_VARIANTS = (
+    "fogofwar960",
+    "fogofwardouble",
+    "fogofwardouble960",
+    "laotzu",
+    "laotzu960",
+)
 BOT_LOBBY_ACTION_MESSAGE = "BOT accounts cannot create or join lobby games."
 BOT_UNSUPPORTED_VARIANT_MESSAGE = "This BOT does not support the selected variant."
 CATALOGUED_CASUAL_ONLY_MESSAGE = (
