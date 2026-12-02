@@ -287,6 +287,7 @@ class GameBoardResponse(TypedDict):
     ct: Crosstable | str
     berserk: dict[str, bool]
     by: str
+    legalMoves: NotRequired[list[str]]
     jieqiCaptures: NotRequired[list[str]]
     jieqiCaptureStack: NotRequired[list[str | None]]
     takeback: NotRequired[bool]

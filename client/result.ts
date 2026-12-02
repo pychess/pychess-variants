@@ -141,6 +141,7 @@ export function result(
                 case 'duck':
                 case 'fogofwar':
                 case 'fogofwardouble':
+                case 'laotzu':
                     text = _('King captured');
                     break;
                 case 'ataxx':

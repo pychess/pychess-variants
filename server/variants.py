@@ -35,6 +35,7 @@ class Variant:
     rating_enabled: bool = True
     hidden_info: bool = False
     hidden_info_mode: HiddenInfoMode = "none"
+    drops_require_visibility: bool = False
     base_variant: str = ""
     show_promoted: bool = False
     legal_moves_need_history: bool = False
@@ -66,6 +67,9 @@ class CataloguedServerVariant:
     rating_enabled: bool = False
     hidden_info: bool = False
     hidden_info_mode: HiddenInfoMode = "none"
+    # Uploaded variants cannot opt into this, but Game reads it off whichever
+    # variant kind it holds, so the attribute has to exist on both.
+    drops_require_visibility: bool = False
     base_variant: str = ""
     show_promoted: bool = False
     legal_moves_need_history: bool = False
@@ -98,6 +102,7 @@ class ServerVariants(Enum):
         self.rating_enabled = variant.rating_enabled
         self.hidden_info = variant.hidden_info
         self.hidden_info_mode = variant.hidden_info_mode
+        self.drops_require_visibility = variant.drops_require_visibility
         self.base_variant = variant.base_variant
         self.show_promoted = variant.show_promoted
         self.legal_moves_need_history = variant.legal_moves_need_history
@@ -135,6 +140,11 @@ class ServerVariants(Enum):
     # and is hidden from the lobby through NO_VARIANTS.
     FOGOFWARDOUBLE = Variant("‡", "fogofwardouble", _("Fog of War 960²"), "🎲", rating_enabled=False, hidden_info=True, hidden_info_mode="fog")  # fmt: skip
     FOGOFWARDOUBLE960 = Variant("‡", "fogofwardouble", _("Fog of War 960²"), "🎲", chess960=True, rating_enabled=False, hidden_info=True, hidden_info_mode="fog")  # fmt: skip
+    # Fog of war + crazyhouse drops + double Fischer random, where a drop is
+    # only legal onto a square already visible through ordinary moves. Always
+    # randomized, so only the 960 form is offered (see NO_VARIANTS).
+    LAOTZU = Variant("¤", "laotzu", _("Lao Tzu"), "☯", rating_enabled=False, hidden_info=True, hidden_info_mode="fog", drops_require_visibility=True)  # fmt: skip
+    LAOTZU960 = Variant("¤", "laotzu", _("Lao Tzu"), "☯", chess960=True, rating_enabled=False, hidden_info=True, hidden_info_mode="fog", drops_require_visibility=True)  # fmt: skip
 
     MAKRUK = Variant("m", "makruk", _("Makruk"), "Q")
     MAKRUKHOUSE = Variant("Ł", "makrukhouse", _("Makrukhouse"), "Q")
@@ -220,8 +230,9 @@ NO_VARIANTS: tuple[ServerVariants, ...] = (
     ServerVariants.SHINOBI,
     ServerVariants.MAKRUKHOUSE,
     ServerVariants.XIANGQIHOUSE,
-    # Only the 960 form is offered; see FOGOFWARDOUBLE.
+    # Only the 960 form is offered; see FOGOFWARDOUBLE / LAOTZU.
     ServerVariants.FOGOFWARDOUBLE,
+    ServerVariants.LAOTZU,
 )
 
 TWO_BOARD_VARIANTS: tuple[ServerVariants, ...] = tuple(

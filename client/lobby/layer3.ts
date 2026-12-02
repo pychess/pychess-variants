@@ -163,6 +163,8 @@ function proTip(variant: string, chess960: boolean) {
             return _('Kings are much more at risk than in Chess.');
         case 'fogofwar':
             return _('Castling is essential.');
+        case 'laotzu':
+            return _('Drops are only allowed on squares you can already see.');
         case 'fogofwardouble':
             return _('Each side gets its own random back rank, so you start out blind to the opponent’s setup.');
         // fairy

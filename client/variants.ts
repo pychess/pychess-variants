@@ -1243,6 +1243,29 @@ export const VARIANTS: Record<string, Variant> = {
         rules: { enPassant: true },
     }),
 
+    laotzu: variant({
+        name: 'laotzu',
+        displayName: 'lao tzu',
+        displayName960: 'lao tzu',
+        tooltip:
+            'Fog of War with crazyhouse drops and a double Fischer random start. Captured pieces return to your hand, but may only be dropped on squares you can already see.',
+        startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w KQkq - 0 1',
+        chess960: true,
+        randomStart: true,
+        ratingEnabled: false,
+        hiddenInfo: true,
+        hiddenInfoMode: 'fog',
+        icon: '☯',
+        boardFamily: 'standard8x8',
+        pieceFamily: 'standard',
+        pieceRow: ['k', 'q', 'r', 'b', 'n', 'p'],
+        pocket: {
+            roles: ['p', 'n', 'b', 'r', 'q'],
+            captureToHand: true,
+        },
+        rules: { enPassant: true },
+    }),
+
     makruk: variant({
         name: 'makruk',
         tooltip:
@@ -2212,6 +2235,7 @@ export const noPuzzleVariants = [
     'bughouse',
     'fogofwar',
     'fogofwardouble',
+    'laotzu',
     'antichess',
     'horde',
     'supply',
@@ -2223,7 +2247,7 @@ export const noPuzzleVariants = [
 ];
 
 export const twoBoarsVariants = variants.filter(v => VARIANTS[v].twoBoards);
-export const unsupportedAiVariants = ['fogofwar', 'fogofwardouble', 'jieqi'];
+export const unsupportedAiVariants = ['fogofwar', 'fogofwardouble', 'laotzu', 'jieqi'];
 
 export const devVariants = ['borderlands', 'cwda', 'makbug', 'supply'];
 export const CATALOGUED_VARIANT_ICON = '☐';
@@ -3180,6 +3204,7 @@ export const variantGroups: { [key: string]: { variants: string[] } } = {
             'duck',
             'alice',
             'fogofwar',
+            'laotzu',
         ],
     },
     makruk: { variants: ['makruk', 'makbug', 'makpong', 'cambodian', 'sittuyin', 'asean'] },

@@ -247,6 +247,7 @@ VARIANT_960_TO_PGN = {
     "grand": "Grand",
     "fogofwar": "Fog of War 960",
     "fogofwardouble": "Fog of War 960²",
+    "laotzu": "Lao Tzu",
 }
 
 CATEGORIES = {
@@ -275,6 +276,7 @@ CATEGORIES = {
         "fogofwar",
         "fogofwar960",
         "fogofwardouble960",
+        "laotzu960",
     ),
     "fairy": (
         "shatranj",

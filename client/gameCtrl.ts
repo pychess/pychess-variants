@@ -78,6 +78,10 @@ export abstract class GameController extends ChessgroundController implements Ch
     turnColor: cg.Color;
     suffix: string;
 
+    // Set from the board message for variants whose legality the client
+    // cannot derive from the (masked) FEN it receives. See setDests().
+    serverLegalMoves?: string[];
+
     setupFen: string;
 
     premove?: { orig: cg.Orig; dest: cg.Key; metadata?: cg.SetPremoveMetadata };
@@ -408,10 +412,15 @@ export abstract class GameController extends ChessgroundController implements Ch
             return;
         }
         // console.log("gameCtrl.setDests()");
-        const legalMoves = this.ffishBoard
-            .legalMoves()
-            .split(' ')
-            .filter(o => o);
+        // Under fog the client sees a masked FEN, which cannot express that an
+        // apparently empty square is not a legal drop target. When the server
+        // sent its own list for this position, it is authoritative.
+        const legalMoves =
+            this.serverLegalMoves ??
+            this.ffishBoard
+                .legalMoves()
+                .split(' ')
+                .filter(o => o);
         const fakeDrops = this.variant.name === 'ataxx';
         const pieces = this.chessground.state.boardState.pieces;
         const dests = moveDests(legalMoves as UCIMove[], fakeDrops, pieces, this.turnColor);
