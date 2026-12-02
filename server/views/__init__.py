@@ -23,7 +23,6 @@ from const import (
     CATEGORY_VARIANT_SETS,
     CATEGORY_VARIANTS,
     CREATED,
-    DARK_FEN,
     GAME_CATEGORY_ALL,
     HTTP_ANON_USER,
     STARTED,
@@ -402,7 +401,6 @@ def add_game_context(
     context["bpatron"] = game.bplayer.patron
     context["brating"] = game.brating
     context["brdiff"] = game.brdiff
-    context["fen"] = DARK_FEN if game.variant == "fogofwar" else game.fen
     context["posnum"] = game.posnum if game.status > STARTED else -1
     context["base"] = game.base
     context["inc"] = game.inc
@@ -425,6 +423,13 @@ def add_game_context(
             assert isinstance(game, Game)
         board_response = game.get_board(full=True, persp_color=user_color, client_history=True)
     context["board"] = json_dumps(board_response)
+    # get_board() already masks per viewer and game status, so reuse its result
+    # instead of repeating that logic here. Only ever replace the start FEN with
+    # a masked one; never fill in a value the page did not expose before, since
+    # an empty initialFen means "default start" to the client.
+    context["fen"] = board_response["fen"]
+    if game.initial_fen and board_response["steps"]:
+        context["initialFen"] = board_response["steps"][0]["fen"]
 
     if game.server_variant.two_boards:
         if TYPE_CHECKING:

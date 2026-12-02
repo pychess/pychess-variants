@@ -163,6 +163,7 @@ export function layer2chess(lobbyCtrl: LobbyController, containerId: string, sho
                     h('div.variant-title-l2', [
                         h('div.icon', { attrs: { 'data-icon': fogofwar.icon() } }),
                         h('h3', VARIANTS['fogofwar'].displayName()),
+                        h('div.icon', { attrs: { 'data-icon': 'V' } }),
                     ]),
                 ],
             ),

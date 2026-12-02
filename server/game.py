@@ -325,7 +325,10 @@ class Game:
 
         self.id: str = gameId
 
-        self.fow: bool = variant == "fogofwar"
+        # Fog hides board occupancy and needs redaction everywhere a position
+        # is exposed. Jieqi's hidden_info only hides piece identities, which
+        # its FEN already encodes safely, so it must not be redacted here.
+        self.fow: bool = self.server_variant.hidden_info_mode == "fog"
         self.jieqi: bool = self.variant == "jieqi"
 
         # Jieqi captures must be tracked per side; the opponent
@@ -2143,7 +2146,7 @@ class Game:
             crosstable = self.crosstable if self.status > STARTED else ""
 
         if self.fow and self.status <= STARTED:
-            steps = get_fog_steps(steps, persp_color)
+            steps = get_fog_steps(steps, persp_color, self.variant, bool(self.chess960))
             fen = steps[-1]["fen"]
             if (persp_color is None) or (persp_color == self.board.color):
                 lastmove = ""
@@ -2326,13 +2329,18 @@ class Game:
         self.messages.append(chat_message)
 
 
-def get_fog_steps(steps: Sequence[GameStep], persp_color: int | None) -> list[GameStep]:
+def get_fog_steps(
+    steps: Sequence[GameStep],
+    persp_color: int | None,
+    variant: str = "fogofwar",
+    chess960: bool = False,
+) -> list[GameStep]:
     if persp_color is None:
         return [{"fen": DARK_FEN} for step in steps]
     else:
         return [
             {
-                "fen": get_fog_fen(step["fen"], persp_color),
+                "fen": get_fog_fen(step["fen"], persp_color, variant, chess960),
                 "san": "?",
                 "turnColor": step["turnColor"],
             }

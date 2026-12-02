@@ -538,8 +538,18 @@ export class LobbyController {
         localStorage.seek_rating_max = e.value;
 
         e = document.getElementById('chess960') as HTMLInputElement;
-        const chess960 = fen.trim() === '' && (catalogued ? variant.randomStart : variant.chess960 && e.checked);
+        const doubleRandomInput = document.getElementById('double-random') as HTMLInputElement | null;
         localStorage.seek_chess960 = e.checked;
+        localStorage.seek_double_random = doubleRandomInput?.checked ?? false;
+
+        // A double Fischer random start lives in a sibling variant, so picking
+        // it changes which variant we seek rather than adding a third state to
+        // the chess960 flag.
+        const useDoubleRandom =
+            fen.trim() === '' && !!variant.doubleRandomVariant && !!doubleRandomInput?.checked;
+        const seekVariant = useDoubleRandom ? VARIANTS[variant.doubleRandomVariant!] : variant;
+        const chess960 =
+            fen.trim() === '' && (seekVariant.randomStart || (seekVariant.chess960 && e.checked));
 
         // console.log("CREATE SEEK variant, color, fen, minutes, increment, hide, chess960", variant, color, fen, minutes, increment, chess960, rated, rrMin, rrMax);
 
@@ -555,7 +565,7 @@ export class LobbyController {
                 }
                 const rm = e.checked;
                 this.createAIChallengeMsg(
-                    variant.name,
+                    seekVariant.name,
                     seekColor,
                     fen,
                     minutes,
@@ -569,7 +579,7 @@ export class LobbyController {
                 break;
             case 'playBOT':
                 this.createBOTChallengeMsg(
-                    variant.name,
+                    seekVariant.name,
                     seekColor,
                     fen,
                     minutes,
@@ -581,7 +591,7 @@ export class LobbyController {
                 break;
             case 'playFriend':
                 this.createInviteFriendMsg(
-                    variant.name,
+                    seekVariant.name,
                     seekColor,
                     fen,
                     minutes,
@@ -593,12 +603,12 @@ export class LobbyController {
                 );
                 break;
             case 'createHost':
-                this.createHostMsg(variant.name, seekColor, fen, minutes, increment, byoyomiPeriod, chess960, rated);
+                this.createHostMsg(seekVariant.name, seekColor, fen, minutes, increment, byoyomiPeriod, chess960, rated);
                 break;
             default:
                 if (
                     this.isNewSeek(
-                        variant.name,
+                        seekVariant.name,
                         seekColor,
                         fen,
                         minutes,
@@ -610,7 +620,7 @@ export class LobbyController {
                     )
                 )
                     this.createSeekMsg(
-                        variant.name,
+                        seekVariant.name,
                         seekColor,
                         fen,
                         minutes,
@@ -680,6 +690,7 @@ export class LobbyController {
         const vRatingMax = localStorage.seek_rating_max ?? 1000;
         const vLevel = Number(localStorage.seek_level ?? '1');
         const vChess960 = localStorage.seek_chess960 ?? 'false';
+        const vDoubleRandom = localStorage.seek_double_random ?? 'false';
         const vRMplay = localStorage.seek_rmplay ?? 'false';
         return h('dialog#id01.modal', [
             h('form.modal-content', [
@@ -725,6 +736,20 @@ export class LobbyController {
                                 attrs: {
                                     checked: vChess960 === 'true',
                                 },
+                                on: { change: () => this.syncRandomStartChoice('chess960') },
+                            }),
+                        ]),
+                        h('div#double-random-block', [
+                            h('label', { attrs: { for: 'double-random' } }, 'Chess960²'),
+                            h('input#double-random', {
+                                props: {
+                                    name: 'double-random',
+                                    type: 'checkbox',
+                                },
+                                attrs: {
+                                    checked: vDoubleRandom === 'true',
+                                },
+                                on: { change: () => this.syncRandomStartChoice('double-random') },
                             }),
                         ]),
                         h('div.tc-block', [
@@ -1127,6 +1152,43 @@ export class LobbyController {
         document.getElementById('rating-range-setting')!.style.display = visible ? 'block' : 'none';
     }
 
+    // The double-random option seeks a sibling variant, which may differ in
+    // whether it is rated, so resolve it the same way createSeek() does.
+    private selectedSeekVariant(variant: Variant): Variant {
+        const doubleRandom = document.getElementById('double-random') as HTMLInputElement | null;
+        return variant.doubleRandomVariant && doubleRandom?.checked
+            ? VARIANTS[variant.doubleRandomVariant]
+            : variant;
+    }
+
+    private updateRatedAvailabilityForVariant(variant: Variant) {
+        const seekVariant = this.selectedSeekVariant(variant);
+        const rated = document.getElementById('rated') as HTMLInputElement;
+        const casual = document.getElementById('casual') as HTMLInputElement;
+        if (!rated || !casual) return;
+        rated.disabled =
+            this.anon ||
+            seekVariant.twoBoards ||
+            isCataloguedVariant(seekVariant.name) ||
+            !seekVariant.ratingEnabled;
+        if (rated.disabled) {
+            casual.checked = true;
+            rated.checked = false;
+        }
+    }
+
+    // The two randomized-start options are alternatives, not a combination.
+    private syncRandomStartChoice(changed: 'chess960' | 'double-random') {
+        const other = changed === 'chess960' ? 'double-random' : 'chess960';
+        const changedInput = document.getElementById(changed) as HTMLInputElement | null;
+        const otherInput = document.getElementById(other) as HTMLInputElement | null;
+        if (changedInput?.checked && otherInput) otherInput.checked = false;
+
+        const select = document.getElementById('variant') as HTMLSelectElement | null;
+        const variant = select && VARIANTS[select.options[select.selectedIndex]?.value];
+        if (variant) this.updateRatedAvailabilityForVariant(variant);
+    }
+
     private setVariant() {
         let e;
         e = document.getElementById('variant') as HTMLSelectElement;
@@ -1134,7 +1196,6 @@ export class LobbyController {
         const variant = VARIANTS[e.options[e.selectedIndex].value];
         if (!variant) return;
         const byoyomi = variant.rules.defaultTimeControl === 'byoyomi';
-        const catalogued = isCataloguedVariant(variant.name);
         this.updateRatingRangeVisibility(variant.name);
         if (variant.twoBoards) {
             const select = document.getElementById('tc') as HTMLSelectElement;
@@ -1149,17 +1210,16 @@ export class LobbyController {
                 this.setIncrement(0);
             }
         }
-        const rated = document.getElementById('rated') as HTMLInputElement;
-        const casual = document.getElementById('casual') as HTMLInputElement;
-        if (rated && casual) {
-            rated.disabled = this.anon || variant.twoBoards || catalogued || !variant.ratingEnabled;
-            if (rated.disabled) {
-                casual.checked = true;
-                rated.checked = false;
-            }
-        }
+        this.updateRatedAvailabilityForVariant(variant);
         // TODO use toggle class instead of setting style directly
-        document.getElementById('chess960-block')!.style.display = variant.chess960 ? 'block' : 'none';
+        const offers960 = variant.chess960 && !variant.randomStart;
+        document.getElementById('chess960-block')!.style.display = offers960 ? 'block' : 'none';
+        document.getElementById('double-random-block')!.style.display = variant.doubleRandomVariant
+            ? 'block'
+            : 'none';
+        if (!variant.doubleRandomVariant) {
+            (document.getElementById('double-random') as HTMLInputElement).checked = false;
+        }
         document.getElementById('byoyomi-period')!.style.display = byoyomi ? 'block' : 'none';
         document.getElementById('corr')!.style.display = this.tcMode === 'corr' ? 'block' : 'none';
         e = document.getElementById('fen') as HTMLInputElement;
