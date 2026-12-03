@@ -23,7 +23,6 @@ from const import (
     CATEGORY_VARIANT_SETS,
     CATEGORY_VARIANTS,
     CREATED,
-    DARK_FEN,
     GAME_CATEGORY_ALL,
     HTTP_ANON_USER,
     STARTED,
@@ -402,7 +401,6 @@ def add_game_context(
     context["bpatron"] = game.bplayer.patron
     context["brating"] = game.brating
     context["brdiff"] = game.brdiff
-    context["fen"] = DARK_FEN if game.variant == "fogofwar" else game.fen
     context["posnum"] = game.posnum if game.status > STARTED else -1
     context["base"] = game.base
     context["inc"] = game.inc
@@ -415,7 +413,6 @@ def add_game_context(
     #       But also it gets overwritten anyway right after that so why send all this stuff at all here.
     #       just init client on 1st ws board msg received right after ws connection is established
     context["ply"] = ply if ply is not None else game.ply - 1
-    context["initialFen"] = game.initial_fen
 
     user_color = WHITE if user == game.wplayer else BLACK if user == game.bplayer else None
     if game.server_variant.two_boards:
@@ -425,6 +422,13 @@ def add_game_context(
             assert isinstance(game, Game)
         board_response = game.get_board(full=True, persp_color=user_color, client_history=True)
     context["board"] = json_dumps(board_response)
+    # Reuse get_board()'s own perspective-aware masking instead of a separate,
+    # easy-to-miss "is this variant hidden-info" check here: it already knows
+    # the right FEN (and starting FEN, via steps[0]) for this viewer/status.
+    context["fen"] = board_response["fen"]
+    context["initialFen"] = (
+        board_response["steps"][0]["fen"] if board_response["steps"] else game.initial_fen
+    )
 
     if game.server_variant.two_boards:
         if TYPE_CHECKING:

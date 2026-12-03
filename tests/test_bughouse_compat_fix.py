@@ -66,7 +66,13 @@ class BughouseContextTestCase(unittest.TestCase):
             def get_board(
                 self, full: bool = False, persp_color: int | None = None, *, client_history=False
             ) -> dict[str, object]:
-                return {"type": "board", "full": full, "persp": persp_color}
+                return {
+                    "type": "board",
+                    "full": full,
+                    "persp": persp_color,
+                    "fen": "fen-a | fen-b",
+                    "steps": [{"fen": "start-a | start-b"}],
+                }
 
         context: dict[str, object] = {}
         add_game_context(FakeBughouseGame(), None, SimpleNamespace(username="spectator"), context)
@@ -95,6 +101,7 @@ class GamesApiBughousePreviewTestCase(AioHTTPTestCase):
             lastmove = None
             turn_player = "whiteA"
             preview_fen = "fen-a"
+            server_variant = SimpleNamespace(hidden_info=False)
             wplayer = SimpleNamespace(username="whiteA", title="")
             bplayer = SimpleNamespace(username="blackA", title="")
             spectators: ClassVar[set[object]] = set()

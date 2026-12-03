@@ -1076,8 +1076,8 @@ async def insert_game_to_db(game, app_state: PychessGlobalAppState):
 
 
 async def publish_game_to_tv(game, app_state: PychessGlobalAppState) -> None:
-    # No corr and Fog of War games to TV
-    if game.persist_to_db and (not game.corr) and (game.variant != "fogofwar"):
+    # No corr and no hidden-info games to TV
+    if game.persist_to_db and (not game.corr) and (not game.server_variant.hidden_info):
         app_state.tv = game.id
         await app_state.lobby.lobby_broadcast(game.tv_game_json)
         game.wplayer.tv = game.id
@@ -1257,6 +1257,8 @@ async def play_move(
             await game.game_ended(user, first_move_timeout_reason(game, game.ply))
             invalid_move = True
 
+        # game.legal_moves already excludes drops_require_visibility violations
+        # (see Game.legal_moves), so this one check covers both cases.
         if not user.bot and not invalid_move and move not in game.legal_moves:
             log.warning(
                 "Rejecting illegal human move in %s by %s (move=%s ply=%s turn=%s fen=%s)",
@@ -1936,8 +1938,8 @@ def corr_games(games):
         {
             "gameId": game.id,
             "variant": game.variant,
-            "fen": DARK_FEN if game.variant == "fogofwar" else game.board.fen,
-            "lastMove": "" if game.variant == "fogofwar" else game.lastmove,
+            "fen": DARK_FEN if game.server_variant.hidden_info else game.board.fen,
+            "lastMove": "" if game.server_variant.hidden_info else game.lastmove,
             "tp": game.turn_player,
             "w": game.wplayer.username,
             "wTitle": game.wplayer.title,
@@ -1959,8 +1961,8 @@ def simul_games(games):
         {
             "gameId": game.id,
             "variant": game.variant,
-            "fen": DARK_FEN if game.variant == "fogofwar" else game.board.fen,
-            "lastMove": "" if game.variant == "fogofwar" else game.lastmove,
+            "fen": DARK_FEN if game.server_variant.hidden_info else game.board.fen,
+            "lastMove": "" if game.server_variant.hidden_info else game.lastmove,
             "tp": game.turn_player,
             "w": game.wplayer.username,
             "wTitle": game.wplayer.title,
