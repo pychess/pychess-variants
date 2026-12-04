@@ -4666,14 +4666,16 @@ div button.login-btn {
   overflow: hidden;
 }
 
-.provider-icon svg {
+.provider-icon svg,
+.provider-icon img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   transition: transform 0.2s ease;
 }
 
-.login-option:hover .provider-icon svg {
+.login-option:hover .provider-icon svg,
+.login-option:hover .provider-icon img {
   transform: scale(1.05);
 }
 
@@ -4683,6 +4685,10 @@ div button.login-btn {
 
 .lichess-icon svg, .lishogi-icon svg {
   fill: #fff;
+}
+
+.lixiangqi-icon {
+  background: #f2f2f2;
 }
 
 .google-icon {
