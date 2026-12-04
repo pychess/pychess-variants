@@ -123,6 +123,8 @@ class RequestProtectionState:
     )
 
     _PROFILE_LIMIT = RouteRateLimit("profile", max_requests=40, window_seconds=30.0)
+    _OAUTH_CONSENT_LIMIT = RouteRateLimit("oauth_consent", max_requests=30, window_seconds=60.0)
+    _OAUTH_API_LIMIT = RouteRateLimit("oauth_api", max_requests=120, window_seconds=60.0)
     # Distributed crawlers can evade a per-IP budget by using one address per
     # request. Keep a second, application-wide admission budget for anonymous
     # profile rendering, plus a hard cap on concurrently executing profiles.
@@ -248,6 +250,10 @@ class RequestProtectionState:
 
     def classify(self, path: str) -> RouteRateLimit | None:
         # Keep checks cheap and explicit; this runs on every request.
+        if path in {"/oauth", "/oauth/consent"}:
+            return self._OAUTH_CONSENT_LIMIT
+        if path in {"/api/token", "/api/oauth/account"}:
+            return self._OAUTH_API_LIMIT
         if path.startswith("/@/"):
             return self._PROFILE_LIMIT
         if path.startswith("/wsr/"):

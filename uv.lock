@@ -3,6 +3,18 @@ revision = 5
 requires-python = ">=3.14"
 
 [[package]]
+name = "aioauth"
+version = "2.0.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a9/ca/7def778acb4bd130f6e76e4f7d91d2b7355dc955039eb93c179959ca60b1/aioauth-2.0.1.tar.gz", hash = "sha256:3168d970566af26938bc5d740e68e9ec2313f89b049991fa05f3e95a7c78baa9", size = 28488, upload-time = "2026-07-26T15:01:33.494Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/84/98/a46aee7c89d67ef0cd60d4c6197bf479e038acbd1d082d47c9a5fc5ca2fc/aioauth-2.0.1-py3-none-any.whl", hash = "sha256:518199bbe4c54911a707bc5302ce8520bef6976343d42132c4ad51be4a174847", size = 29037, upload-time = "2026-07-26T15:01:32.491Z" },
+]
+
+[[package]]
 name = "aiohappyeyeballs"
 version = "2.6.1"
 source = { registry = "https://pypi.org/simple" }
@@ -880,6 +892,7 @@ name = "pychess-variants"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "aioauth" },
     { name = "aiohttp" },
     { name = "aiohttp-cors" },
     { name = "aiohttp-jinja2" },
@@ -924,6 +937,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "aioauth", specifier = "==2.0.1" },
     { name = "aiohttp", specifier = "==3.14.5" },
     { name = "aiohttp-cors", specifier = "==0.8.1" },
     { name = "aiohttp-jinja2", specifier = "==1.6" },

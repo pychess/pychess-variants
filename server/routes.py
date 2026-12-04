@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import TypeAlias
 
+import oauth_provider
 from account_api import (
     account_bot_token_create,
     account_bot_token_revoke,
@@ -263,6 +264,8 @@ get_routes: tuple[RouteDef, ...] = (
     ("/api/external-engine", list_engines),
     ("/login", login_choice),
     ("/login/{provider}", login),
+    ("/oauth", oauth_provider.authorize),
+    ("/oauth/consent", oauth_provider.consent),
     ("/oauth/{provider}", oauth),
     ("/account", account_view.account_home),
     ("/account/personal-data", account_view.account_personal_data),
@@ -447,6 +450,7 @@ get_routes: tuple[RouteDef, ...] = (
     ("/wst", tournament_socket_handler),
     ("/wss", simul_socket_handler),
     ("/api/account", account),
+    ("/api/oauth/account", oauth_provider.identity),
     ("/api/account/playing", playing),
     ("/api/stream/event", event_stream),
     ("/api/bot/game/stream/{gameId}", game_stream),
@@ -495,6 +499,8 @@ get_routes: tuple[RouteDef, ...] = (
 )
 
 post_routes: tuple[RouteDef, ...] = (
+    ("/oauth/consent", oauth_provider.decide_consent),
+    ("/api/token", oauth_provider.token),
     ("/account/engines/token/create", account_engine_token_create),
     (r"/account/engines/token/{tokenId:\w{8}}/revoke", account_engine_token_revoke),
     ("/api/external-engine", register_engine),

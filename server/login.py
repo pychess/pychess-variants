@@ -6,7 +6,7 @@ import hashlib
 import logging
 import secrets
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, NotRequired, TypedDict
 from urllib.parse import urlencode
 
 import aiohttp
@@ -17,6 +17,12 @@ from const import STARTED, reserved
 from json_utils import json_response
 from newid import new_id
 from oauth_config import oauth_config
+from oauth_provider_flow import (
+    SIGNUP_CONSENT_SESSION_KEY,
+    consent_login_providers,
+    consent_url,
+    pending_consent,
+)
 from pychess_global_app_state_utils import get_app_state
 from pymongo.errors import DuplicateKeyError
 from request_utils import read_json_data
@@ -57,6 +63,7 @@ class OAuthUserData(TypedDict, total=False):
 class OAuthFlowData(TypedDict):
     provider: str
     code_verifier: str
+    consent_request: NotRequired[str]
 
 
 def normalized_username(username: str) -> str:
@@ -82,13 +89,17 @@ async def username_exists(app_state, username: str) -> bool:
     return existing_user is not None
 
 
-def oauth_authorization_redirect(session: aiohttp_session.Session, provider: str) -> web.HTTPFound:
+def oauth_authorization_redirect(
+    session: aiohttp_session.Session, provider: str, consent_request: str | None = None
+) -> web.HTTPFound:
     config = oauth_config.get(provider)
     if config is None:
         raise web.HTTPBadRequest(text="Unknown sign-in provider")
     state = secrets.token_urlsafe(32)
     code_verifier = secrets.token_urlsafe(64)
     flow: OAuthFlowData = {"provider": provider, "code_verifier": code_verifier}
+    if consent_request is not None:
+        flow["consent_request"] = consent_request
     params = {
         "state": state,
         "client_id": config["client_id"],
@@ -125,7 +136,12 @@ async def oauth(request: web.Request) -> web.StreamResponse:
     code = request.rel_url.query.get("code")
 
     if code is None and "error" not in request.rel_url.query:
-        return oauth_authorization_redirect(session, provider)
+        consent_request = request.query.get("consent_request")
+        if consent_request is not None:
+            pending = pending_consent(session, consent_request)
+            if pending is None or provider not in consent_login_providers(pending):
+                raise web.HTTPBadRequest(text="Invalid or expired OAuth consent request.")
+        return oauth_authorization_redirect(session, provider, consent_request)
     else:
         returned_state = request.rel_url.query.get("state")
         oauth_flows: dict[str, OAuthFlowData] = dict(session.get("oauth_flows", {}))
@@ -134,6 +150,7 @@ async def oauth(request: web.Request) -> web.StreamResponse:
                 saved_state
                 for saved_state in oauth_flows
                 if returned_state is not None
+                and returned_state.isascii()
                 and secrets.compare_digest(returned_state, saved_state)
             ),
             None,
@@ -150,7 +167,7 @@ async def oauth(request: web.Request) -> web.StreamResponse:
             return web.HTTPFound("/")
 
         if request.rel_url.query.get("error") is not None or not code:
-            return web.HTTPFound("/")
+            return web.HTTPFound(consent_url(session, flow.get("consent_request")) or "/")
         data: dict[str, str] = {
             "grant_type": "authorization_code",
             "code": code,
@@ -175,6 +192,10 @@ async def oauth(request: web.Request) -> web.StreamResponse:
             # print("OAUTH_DATA=", data)
             token = token_data.get("access_token")
             if token is not None:
+                if "consent_request" in flow:
+                    return await _finish_login(
+                        request, session, provider, token, flow["consent_request"]
+                    )
                 session["token"] = token
                 return web.HTTPFound("/login/%s" % provider)
             else:
@@ -201,12 +222,20 @@ async def login(request: web.Request) -> web.StreamResponse:
     if "token" not in session:
         return web.HTTPFound(redirect_path)
 
-    account_api_url = config["account_api_url"]
-
     token: str = session["token"]
-    user_data = await get_user_data(account_api_url, token)
-
     del session["token"]
+    return await _finish_login(request, session, provider, token)
+
+
+async def _finish_login(
+    request: web.Request,
+    session: aiohttp_session.Session,
+    provider: str,
+    token: str,
+    consent_request: str | None = None,
+) -> web.StreamResponse:
+    user_data = await get_user_data(oauth_config[provider]["account_api_url"], token)
+    session.pop(SIGNUP_CONSENT_SESSION_KEY, None)
 
     user_id = user_data.get("id")
     username = user_data.get("username", user_id)
@@ -268,6 +297,9 @@ async def login(request: web.Request) -> web.StreamResponse:
                         "createdAt": now,
                         "expiresAt": now + timedelta(minutes=REOPEN_TOKEN_TTL_MINUTES),
                         "oauthProvider": provider,
+                        **(
+                            {"oauthConsent": consent_request} if consent_request is not None else {}
+                        ),
                     }
                 )
                 session["closed_account_user"] = closed_username
@@ -299,10 +331,12 @@ async def login(request: web.Request) -> web.StreamResponse:
         session["oauth_provider"] = provider
         session["oauth_username"] = username
         session["oauth_title"] = title
+        if consent_request is not None:
+            session[SIGNUP_CONSENT_SESSION_KEY] = consent_request
         session.pop("closed_account_user", None)
         return web.HTTPFound("/select-username")
 
-    return web.HTTPFound("/")
+    return web.HTTPFound(consent_url(session, consent_request) or "/")
 
 
 async def get_user_data(url: str, token: str) -> OAuthUserData:
@@ -508,6 +542,7 @@ async def confirm_username(request: web.Request) -> web.StreamResponse:
         session.pop("oauth_provider", None)
         session.pop("oauth_username", None)
         session.pop("oauth_title", None)
+        session.pop(SIGNUP_CONSENT_SESSION_KEY, None)
         return json_response(
             {
                 "error": (
@@ -544,10 +579,11 @@ async def confirm_username(request: web.Request) -> web.StreamResponse:
         session.pop("oauth_provider", None)
         session.pop("oauth_username", None)
         session.pop("oauth_title", None)
+        redirect = consent_url(session, session.pop(SIGNUP_CONSENT_SESSION_KEY, None))
         await remember_user_signals(app_state.db, username, signals)
 
         log.info("Created new user %s via OAuth signup", username)
-        return json_response({"success": True})
+        return json_response({"success": True, **({"redirect": redirect} if redirect else {})})
 
     except DuplicateKeyError:
         log.info("Duplicate username rejected during OAuth signup: %s", username)

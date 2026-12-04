@@ -74,6 +74,7 @@ class UserDocument(TypedDict, total=False):
     cvf: list[str]
     oauth_id: str
     oauth_provider: str
+    oauthSubject: str
     security: dict[str, object]
 
 
