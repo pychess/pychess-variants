@@ -3709,7 +3709,7 @@ div.ctable-container {
   justify-content: center;
   display: flex;
 }
-/* The keyboard layer over a pocket (chessgroundKeyboard.ts) is sized by the rule of the row it covers. */
+/* Also sizes the keyboard layer over a pocket (accessibility.css). */
 .pocketrow, .cg-keyboard-pocket {
     width: calc(var(--cg-width)/var(--files) * var(--pocketLength));
     height: calc(var(--piecerows) * var(--cg-height) / var(--ranks));

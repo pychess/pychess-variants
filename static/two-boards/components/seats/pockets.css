@@ -40,13 +40,8 @@
     --fs: var(--bug-stack-sq);
     font-size: var(--fs);
 }
-/* THE WRAPPER IS A BLOCK THE POCKET'S SIZE, in every mode of both pages. It is `display: inline`
-   in extensions.css, and an inline box ignores a width and makes a line box whose leading shows
-   as a band between a board and its pocket (measured with the strip rotated: inline 48.67px and a
-   28px gap, block 20.67px and 0). max-content, not a computed width: only the inner element
-   carries the variant's real --pocketLength, which chessgroundx writes there. The page prefixes
-   are specificity: `.cg-wrap` carries `.pocket` too, so the pocket rules match it, and this has to
-   win over them (it ties the analysis rule above and wins by coming after it). */
+/* The wrapper is a block the pocket's size, in every mode of both pages: inline (extensions.css)
+   it ignores a width and adds a gap. The page prefixes outrank the .pocket rules that match it too. */
 .analysis-app.bug .twoboards .cg-wrap.pocket,
 .round-app.bug .twoboards .cg-wrap.pocket {
     display: block;
