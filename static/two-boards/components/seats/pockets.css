@@ -52,11 +52,6 @@
     display: block;
     width: max-content;
 }
-/* The keyboard layer over a pocket (chessgroundKeyboard.ts) fills the wrapper. */
-.twoboards .cg-keyboard-pocket {
-    width: 100%;
-    height: 100%;
-}
 .seat-strip0 > .pocket-top, .seat-strip0 > .pocket-top-partner,
 .seat-strip1 > .pocket-bot, .seat-strip1 > .pocket-bot-partner {
   flex: 0 0 auto;

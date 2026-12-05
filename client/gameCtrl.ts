@@ -40,6 +40,7 @@ import { BoardSummaryView } from './accessibility/boardSummary';
 import { ChessgroundKeyboard } from './accessibility/chessgroundKeyboard';
 import { KeyboardMove, KeyboardMoveCommands } from './accessibility/keyboardMove';
 import { buildKeyboardMoveSections } from './accessibility/keyboardMoveCommands';
+import { placeAfter } from './accessibility/accessibility';
 import { result } from './result';
 
 export abstract class GameController extends ChessgroundController implements ChatController {
@@ -909,10 +910,4 @@ export abstract class GameController extends ChessgroundController implements Ch
                 break;
         }
     }
-}
-
-function placeAfter(anchor: HTMLElement, view: VNode) {
-    const spot = document.createElement('div');
-    anchor.after(spot);
-    patch(spot, view);
 }
