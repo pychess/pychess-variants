@@ -1,8 +1,10 @@
 import re
+from datetime import UTC, datetime, timedelta
 
 import test_logger
 from aiohttp.test_utils import AioHTTPTestCase
 from mongomock_motor import AsyncMongoMockClient
+from pychess_global_app_state_utils import get_app_state
 
 from server import make_app
 
@@ -102,6 +104,33 @@ class OpenApiSpecTestCase(AioHTTPTestCase):
             set(form["required"]),
             {"grant_type", "code", "client_id", "redirect_uri", "code_verifier"},
         )
+
+    async def test_openapi_documents_tournament_calendar_events(self):
+        payload = await self._openapi_payload()
+        operation = payload["paths"]["/api/calendar"]["get"]
+        self.assertEqual(operation["tags"], ["Tournaments"])
+        schema = operation["responses"]["200"]["content"]["application/json"]["schema"]
+        self.assertEqual(schema["type"], "array")
+        event_schema = schema["items"]
+
+        start = datetime(2026, 12, 11, 13, tzinfo=UTC)
+        event = {
+            "title": "xiangqi",
+            "start": start,
+            "end": start + timedelta(minutes=90),
+            "classNames": "w",
+        }
+        get_app_state(self.app).tourney_calendar = [
+            {**event, "url": "/tournament/sample01"},
+            {**event, "borderColor": "gray"},
+        ]
+        response = await self.client.get("/api/calendar")
+        self.assertEqual(response.status, 200)
+        linked, planned = await response.json()
+        self.assertEqual(set(event_schema["required"]), linked.keys() & planned.keys())
+        self.assertEqual(set(event_schema["properties"]), linked.keys() | planned.keys())
+        self.assertEqual(event_schema["properties"]["start"]["format"], "date-time")
+        self.assertEqual(linked["start"], "2026-12-11T13:00:00Z")
 
     async def test_openapi_generic_sanity_for_all_documented_operations(self):
         payload = await self._openapi_payload()

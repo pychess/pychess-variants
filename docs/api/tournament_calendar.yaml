@@ -1,0 +1,56 @@
+summary: Get the tournament calendar
+description: |
+  Returns the recurring PyChess arena schedule for approximately the next year,
+  starting on the current UTC date. The calendar is available without signing in.
+  A saved game-category preference can filter which variants appear.
+
+  Scheduled entries can appear before their tournament pages are available.
+  Use `url` when present to link to a tournament page.
+
+tags:
+  - Tournaments
+
+operationId: getTournamentCalendar
+
+responses:
+  "200":
+    description: Calendar events with UTC timestamps.
+    content:
+      application/json:
+        schema:
+          type: array
+          items:
+            type: object
+            required: [title, start, end, classNames]
+            properties:
+              title:
+                type: string
+                description: Variant key, with a `960` suffix for randomized starting positions.
+              start:
+                type: string
+                format: date-time
+                description: Scheduled start time in UTC.
+              end:
+                type: string
+                format: date-time
+                description: Scheduled end time in UTC.
+              classNames:
+                type: string
+                description: Schedule frequency code, such as `w` for weekly, `m` for monthly, or `s` for Shield.
+              url:
+                type: string
+                description: Site-relative tournament page path, when available.
+              borderColor:
+                type: string
+                description: Calendar display hint. The value is `gray` for entries without an available tournament page.
+        example:
+          - title: xiangqi
+            start: "2026-12-11T13:00:00Z"
+            end: "2026-12-11T14:30:00Z"
+            classNames: w
+            url: /tournament/sample01
+          - title: xiangqi
+            start: "2026-12-18T13:00:00Z"
+            end: "2026-12-18T14:30:00Z"
+            classNames: w
+            borderColor: gray

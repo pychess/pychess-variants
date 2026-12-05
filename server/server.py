@@ -145,6 +145,7 @@ def make_app(
     with startup.phase("register routes"):
         # Setup routes.
         swagger_get_routes = {
+            "/api/calendar",
             "/oauth",
             "/api/oauth/account",
             "/api/games",
