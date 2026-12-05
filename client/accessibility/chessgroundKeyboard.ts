@@ -63,11 +63,10 @@ export class ChessgroundKeyboard {
         private readonly boardName: BoardName,
     ) {}
 
-    /** The square buttons; the page puts this beside the board's `.cg-wrap`. */
+    /** The square buttons, placed right after the board's `.cg-wrap`. */
     boardView(): VNode {
         const view = this.renderBoard();
-        // The controller may have attached first (it is built in the board's own insert hook), so
-        // the layer paints once it is in place.
+        // attach() may already have run, so the layer paints once it is in place.
         view.data!.hook = {
             insert: vnode => {
                 this.boardVNode = vnode;

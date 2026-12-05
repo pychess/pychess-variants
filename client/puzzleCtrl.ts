@@ -11,7 +11,6 @@ import { variants } from './variants';
 import { RatedSettings, AutoNextSettings } from './puzzleSettings';
 import { boardSettings } from './boardSettings';
 import { updatePoint } from './info';
-import { ChessgroundKeyboard } from './accessibility/chessgroundKeyboard';
 import type { KeyboardMoveCommands } from './accessibility/keyboardMove';
 
 export class PuzzleController extends AnalysisController {
@@ -39,8 +38,8 @@ export class PuzzleController extends AnalysisController {
     // hint/solution reveal must be cancellable to avoid patching dead nodes.
     private hintRevealTimeout?: number;
 
-    constructor(el: HTMLElement, model: PyChessModel, keyboard: ChessgroundKeyboard) {
-        super(el, model, keyboard);
+    constructor(el: HTMLElement, model: PyChessModel) {
+        super(el, model);
         const data = JSON.parse(model.puzzle);
         this._id = data._id;
         this.gameId = data.g;

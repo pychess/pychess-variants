@@ -6,14 +6,13 @@ import { renderTimeago } from './datetime';
 import { VARIANTS } from './variants';
 import { PyChessModel } from './types';
 import { BoardSummaryView } from './accessibility/boardSummary';
-import { ChessgroundKeyboard } from './accessibility/chessgroundKeyboard';
 import { keyboardMovePlaceholder } from './accessibility/keyboardMove';
 import { _ } from './i18n';
 import { pageHeading, srHeading } from './accessibility/headings';
 
-function runGround(vnode: VNode, model: PyChessModel, keyboard: ChessgroundKeyboard, aliceBoardVNode?: VNode) {
+function runGround(vnode: VNode, model: PyChessModel, aliceBoardVNode?: VNode) {
     const el = vnode.elm as HTMLElement;
-    const ctrl = new RoundController(el, model, keyboard, aliceBoardVNode?.elm as HTMLElement | undefined);
+    const ctrl = new RoundController(el, model, aliceBoardVNode?.elm as HTMLElement | undefined);
     const cg = ctrl.chessground;
     window['cg'] = cg;
 }
@@ -23,7 +22,6 @@ export function roundView(model: PyChessModel): VNode[] {
     const isAlice = variant.name === 'alice';
     let mainboardVNode: VNode;
     let aliceBoardVNode: VNode | undefined;
-    const keyboard = new ChessgroundKeyboard(variant, '');
     // Typing moves is for the players, as lichess's.
     const playing = model.username === model.wplayer || model.username === model.bplayer;
 
@@ -36,15 +34,14 @@ export function roundView(model: PyChessModel): VNode[] {
             'div.round-app',
             {
                 class: { 'alice-round': isAlice },
-                hook: { insert: () => runGround(mainboardVNode, model, keyboard, aliceBoardVNode) },
+                hook: { insert: () => runGround(mainboardVNode, model, aliceBoardVNode) },
             },
             [
                 h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
+                    h('h2.sr-only', _('Board')),
                     h('div.cg-wrap.' + variant.board.cg, {
                         hook: { insert: vnode => (mainboardVNode = vnode) },
                     }),
-                    h('h2.sr-only', _('Board')),
-                    keyboard.boardView(),
                 ]),
                 !isAlice
                     ? ''
@@ -61,7 +58,7 @@ export function roundView(model: PyChessModel): VNode[] {
                 h('div.material.material-top.' + variant.pieceFamily + '.disabled'),
                 h('div.pocket-top', [
                     h('div.' + variant.pieceFamily + '.' + model['variant'], [
-                        h('div.cg-wrap.pocket', [h('div#pocket0.pocketrow'), keyboard.pocketView('top')]),
+                        h('div.cg-wrap.pocket', [h('div#pocket0.pocketrow')]),
                     ]),
                 ]),
                 h('div.info-wrap0', [
@@ -81,7 +78,7 @@ export function roundView(model: PyChessModel): VNode[] {
                 h('div.info-wrap1', [h('div.clock-wrap', [h('div#clock1'), h('div#berserk1')]), h('div#misc-info1')]),
                 h('div.pocket-bot', [
                     h('div.' + variant.pieceFamily + '.' + model['variant'], [
-                        h('div.cg-wrap.pocket', [h('div#pocket1.pocketrow'), keyboard.pocketView('bottom')]),
+                        h('div.cg-wrap.pocket', [h('div#pocket1.pocketrow')]),
                     ]),
                 ]),
                 h('div.material.material-bottom.' + variant.pieceFamily + '.disabled'),

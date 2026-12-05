@@ -3,7 +3,6 @@ import * as cg from 'chessgroundx/types';
 import { uci2LastMove } from '../chess';
 import { Step } from '../messages';
 import { BugBoardName, PyChessModel } from '../types';
-import { ChessgroundKeyboard } from '../accessibility/chessgroundKeyboard';
 import type { KeyboardMoveCommands } from '../accessibility/keyboardMove';
 import { _ } from '../i18n';
 import {
@@ -108,7 +107,6 @@ export abstract class TwoBoardController {
         el2Pocket1: HTMLElement,
         el2Pocket2: HTMLElement,
         model: PyChessModel,
-        keyboards: Record<BugBoardName, ChessgroundKeyboard>,
         movelistView: MovelistView,
         gameInfoView: GameInfoView,
     ) {
@@ -125,8 +123,8 @@ export abstract class TwoBoardController {
 
         this.seats = twoBoardSeats(model, this.username);
 
-        this.boardA = new GameControllerBughouse(el1, el1Pocket1, el1Pocket2, 'a', model, keyboards.a);
-        this.boardB = new GameControllerBughouse(el2, el2Pocket1, el2Pocket2, 'b', model, keyboards.b);
+        this.boardA = new GameControllerBughouse(el1, el1Pocket1, el1Pocket2, 'a', model);
+        this.boardB = new GameControllerBughouse(el2, el2Pocket1, el2Pocket2, 'b', model);
         this.boardA.partnerCC = this.boardB;
         this.boardB.partnerCC = this.boardA;
         this.boardA.parent = this;
@@ -313,8 +311,9 @@ export function switchBoards(ctrl: TwoBoardController) {
     let bugboardPocket0 = document.getElementById('pocket10');
     let bugboardPocket1 = document.getElementById('pocket11');
 
-    swap(mainboardPocket0!, bugboardPocket0!);
-    swap(mainboardPocket1!, bugboardPocket1!);
+    // The wrappers, so each pocket's keyboard layer moves with it.
+    swap(mainboardPocket0!.parentElement!, bugboardPocket0!.parentElement!);
+    swap(mainboardPocket1!.parentElement!, bugboardPocket1!.parentElement!);
 
     redrawBoards(ctrl);
 }

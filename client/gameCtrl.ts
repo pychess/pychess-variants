@@ -139,14 +139,17 @@ export abstract class GameController extends ChessgroundController implements Ch
         fullfen: string,
         pocket0: HTMLElement,
         pocket1: HTMLElement,
-        boardName: BoardName,
-        aliceBoardEl: HTMLElement | undefined,
-        keyboard: ChessgroundKeyboard,
+        boardName: BoardName = '',
+        aliceBoardEl?: HTMLElement,
     ) {
         super(el, model, fullfen, pocket0, pocket1, boardName);
         this.boardSummary = new BoardSummaryView(this.variant, boardName);
-        this.keyboard = keyboard;
-        keyboard.attach(this.chessground, this.boardSummary);
+        // The keyboard layers go right after the board and each pocket row they cover.
+        this.keyboard = new ChessgroundKeyboard(this.variant, boardName);
+        placeAfter(el, this.keyboard.boardView());
+        placeAfter(pocket0, this.keyboard.pocketView('top'));
+        placeAfter(pocket1, this.keyboard.pocketView('bottom'));
+        this.keyboard.attach(this.chessground, this.boardSummary);
         this.keyboardMove = new KeyboardMove(this);
 
         this.gameId = model['gameId'] as string;
@@ -905,4 +908,10 @@ export abstract class GameController extends ChessgroundController implements Ch
                 break;
         }
     }
+}
+
+function placeAfter(anchor: HTMLElement, view: VNode) {
+    const spot = document.createElement('div');
+    anchor.after(spot);
+    patch(spot, view);
 }

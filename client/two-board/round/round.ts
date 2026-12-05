@@ -4,8 +4,7 @@ import { VARIANTS } from '../../variants';
 import { GameInfoView } from '../common/gameInfo';
 import { SpectatorsView } from '../common/spectatorsView';
 import { renderTimeago } from '../../datetime';
-import { BugBoardName, PyChessModel } from '../../types';
-import { ChessgroundKeyboard } from '../../accessibility/chessgroundKeyboard';
+import { PyChessModel } from '../../types';
 import { RoundControllerBughouse } from './roundCtrl';
 import { MovelistView } from '../common/movelist';
 import { RoundSeatView, RoundSeatViews } from './roundSeatView';
@@ -40,7 +39,6 @@ function createBoards(
     bugboardPocket0: VNode,
     bugboardPocket1: VNode,
     model: PyChessModel,
-    keyboards: Record<BugBoardName, ChessgroundKeyboard>,
     movelistView: MovelistView,
     gameInfoView: GameInfoView,
     spectatorsView: SpectatorsView,
@@ -55,7 +53,6 @@ function createBoards(
         bugboardPocket0.elm as HTMLElement,
         bugboardPocket1.elm as HTMLElement,
         model,
-        keyboards,
         movelistView,
         gameInfoView,
         spectatorsView,
@@ -94,7 +91,6 @@ export function roundView(model: PyChessModel): VNode[] {
 
     const movelistView = new MovelistView();
     const gameInfoView = new GameInfoView();
-    const keyboards = { a: new ChessgroundKeyboard(variant, 'a'), b: new ChessgroundKeyboard(variant, 'b') };
     const spectatorsView = new SpectatorsView();
 
     // A spectator has no partner to tell anything, so they get no presets — the
@@ -115,37 +111,17 @@ export function roundView(model: PyChessModel): VNode[] {
     // One pocket per seat, handed to that seat's strip. The element itself still
     // belongs to the caller — chessgroundx is constructed against it below — but
     // where it sits is the strip's business, not the grid's.
-    const pocket = (cls: string, id: string, keep: (vnode: VNode) => void, layer: VNode): VNode =>
+    const pocket = (cls: string, id: string, keep: (vnode: VNode) => void): VNode =>
         h(`div.${cls}`, [
             h('div.' + variant.pieceFamily + '.twoboards', [
-                h('div.cg-wrap.pocket', [h(`div#${id}`, { hook: { insert: keep } }), layer]),
+                h('div.cg-wrap.pocket', [h(`div#${id}`, { hook: { insert: keep } })]),
             ]),
         ]);
 
-    const pocketA0 = pocket(
-        'pocket-top',
-        'pocket00',
-        vnode => (mainboardPocket0 = vnode),
-        keyboards.a.pocketView('top'),
-    );
-    const pocketA1 = pocket(
-        'pocket-bot',
-        'pocket01',
-        vnode => (mainboardPocket1 = vnode),
-        keyboards.a.pocketView('bottom'),
-    );
-    const pocketB0 = pocket(
-        'pocket-top-partner',
-        'pocket10',
-        vnode => (bugboardPocket0 = vnode),
-        keyboards.b.pocketView('top'),
-    );
-    const pocketB1 = pocket(
-        'pocket-bot-partner',
-        'pocket11',
-        vnode => (bugboardPocket1 = vnode),
-        keyboards.b.pocketView('bottom'),
-    );
+    const pocketA0 = pocket('pocket-top', 'pocket00', vnode => (mainboardPocket0 = vnode));
+    const pocketA1 = pocket('pocket-bot', 'pocket01', vnode => (mainboardPocket1 = vnode));
+    const pocketB0 = pocket('pocket-top-partner', 'pocket10', vnode => (bugboardPocket0 = vnode));
+    const pocketB1 = pocket('pocket-bot-partner', 'pocket11', vnode => (bugboardPocket1 = vnode));
 
     // Each panel holds exactly one existing element, embedded as it is defined
     // elsewhere — their own `grid-area` declarations come along and are simply
@@ -176,11 +152,10 @@ export function roundView(model: PyChessModel): VNode[] {
                             h(
                                 `selection#bugboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`,
                                 [
+                                    h('h2.sr-only', `${_('Board')} B`),
                                     h('div.cg-wrap.' + variant.board.cg, {
                                         hook: { insert: vnode => (bugboardVNode = vnode) },
                                     }),
-                                    h('h2.sr-only', `${_('Board')} B`),
-                                    keyboards.b.boardView(),
                                     seats.myColor('b') ? keyboardMovePlaceholder('b') : '',
                                 ],
                             ),
@@ -278,7 +253,6 @@ export function roundView(model: PyChessModel): VNode[] {
                             bugboardPocket0,
                             bugboardPocket1,
                             model,
-                            keyboards,
                             movelistView,
                             gameInfoView,
                             spectatorsView,
@@ -303,11 +277,10 @@ export function roundView(model: PyChessModel): VNode[] {
                 h('div.bug-own-stack', [
                     seatViews.a[0].view(pocketA0),
                     h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
+                        h('h2.sr-only', `${_('Board')} A`),
                         h('div.cg-wrap.' + variant.board.cg, {
                             hook: { insert: vnode => (mainboardVNode = vnode) /*runGround(vnode, model)*/ },
                         }),
-                        h('h2.sr-only', `${_('Board')} A`),
-                        keyboards.a.boardView(),
                         seats.myColor('a') ? keyboardMovePlaceholder('a') : '',
                     ]),
                     seatViews.a[1].view(pocketA1),

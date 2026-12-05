@@ -2,7 +2,6 @@ import * as cg from 'chessgroundx/types';
 import * as util from 'chessgroundx/util';
 import { GameController } from '../../gameCtrl';
 import { BugBoardName, PyChessModel } from '../../types';
-import { ChessgroundKeyboard } from '../../accessibility/chessgroundKeyboard';
 import type { TwoBoardController } from '../twoBoardCtrl';
 import { premove } from 'chessgroundx/premove';
 import { predrop } from 'chessgroundx/predrop';
@@ -28,7 +27,6 @@ export class GameControllerBughouse extends GameController {
         elPocket2: HTMLElement,
         boardName: BugBoardName,
         model: PyChessModel,
-        keyboard: ChessgroundKeyboard,
     ) {
         super(
             el,
@@ -37,8 +35,6 @@ export class GameControllerBughouse extends GameController {
             elPocket1,
             elPocket2,
             boardName,
-            undefined,
-            keyboard,
         );
         this.setGround();
         this.mycolor = 'white';

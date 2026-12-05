@@ -10,7 +10,6 @@ import { JSONObject } from './types';
 import { _, ngettext } from './i18n';
 import { patch } from './document';
 import { ariaHiddenAttr } from './accessibility/aria';
-import { ChessgroundKeyboard } from './accessibility/chessgroundKeyboard';
 import type { KeyboardMoveCommands } from './accessibility/keyboardMove';
 import { boardSettings } from './boardSettings';
 import { Clock } from './clock';
@@ -126,7 +125,7 @@ export class RoundController extends GameController {
     lastMaybeSentMsgMove: MsgMove | undefined;
     ongoingRoundGames?: OngoingRoundGamesController;
 
-    constructor(el: HTMLElement, model: PyChessModel, keyboard: ChessgroundKeyboard, aliceBoardEl?: HTMLElement) {
+    constructor(el: HTMLElement, model: PyChessModel, aliceBoardEl?: HTMLElement) {
         super(
             el,
             model,
@@ -135,7 +134,6 @@ export class RoundController extends GameController {
             document.getElementById('pocket1') as HTMLElement,
             '',
             aliceBoardEl,
-            keyboard,
         );
         this.focus = !document.hidden;
         document.addEventListener('visibilitychange', () => {
