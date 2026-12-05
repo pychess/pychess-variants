@@ -1,6 +1,6 @@
 import { h, VNode } from 'snabbdom';
 import { BoardSummaryView } from '../../accessibility/boardSummary';
-import { pageHeading } from '../../accessibility/headings';
+import { pageHeading, srHeading } from '../../accessibility/headings';
 
 import { _ } from '../../i18n';
 import { GameInfoView } from '../common/gameInfo';
@@ -313,7 +313,7 @@ export function analysisView(model: PyChessModel): VNode[] {
         `selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`,
         [
             ...mainClocks.top,
-            h('h2.sr-only', `${_('Board')} A`),
+            srHeading('h2', `${_('Board')} A`),
             h('div.cg-wrap.' + variant.board.cg, {
                 hook: { insert: vnode => (mainboardVNode = vnode) },
             }),
@@ -325,7 +325,7 @@ export function analysisView(model: PyChessModel): VNode[] {
         `selection#bugboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`,
         [
             ...bugClocks.top,
-            h('h2.sr-only', `${_('Board')} B`),
+            srHeading('h2', `${_('Board')} B`),
             h('div.cg-wrap.' + variant.board.cg, {
                 hook: { insert: vnode => (bugboardVNode = vnode) },
             }),
@@ -531,9 +531,9 @@ export function analysisView(model: PyChessModel): VNode[] {
                 ]),
             ],
         ),
-        h('h2.sr-only', `${_('Board')} A: ${_('Summary')}`),
+        srHeading('h2', `${_('Board')} A: ${_('Summary')}`),
         BoardSummaryView.placeholder('a', 'polite'),
-        h('h2.sr-only', `${_('Board')} B: ${_('Summary')}`),
+        srHeading('h2', `${_('Board')} B: ${_('Summary')}`),
         BoardSummaryView.placeholder('b', 'polite'),
     ];
 }

@@ -9,7 +9,7 @@ import { pieceName, Variant } from '@/variants';
 import { BoardName } from '@/types';
 import { pocketShape } from '@/pocketRow';
 import { sound } from '@/sound';
-import { BoardSummaryView, colorName, squareName } from './boardSummary';
+import { BoardSummaryView, colorName, liveNotice, respoken, squareName } from './boardSummary';
 
 const ARROWS: Record<string, [number, number]> = {
     ArrowUp: [0, 1],
@@ -54,8 +54,7 @@ export class ChessgroundKeyboard {
     private moveOrig: cg.Key | undefined;
     private moveDest: cg.Key | undefined;
     private lastSound = 0;
-    // What the board last said in answer to a key (l, t, m). A trailing no-break space alternates so the
-    // same answer twice is still announced.
+    // What the board last said in answer to a key (l, t, m).
     private notice = '';
 
     constructor(
@@ -76,7 +75,7 @@ export class ChessgroundKeyboard {
         return view;
     }
 
-    /** One pocket's role buttons; the page puts this beside that pocket's row (`#pocket0`, `#pocket1`). */
+    /** One pocket's role buttons, placed right after that pocket's row. */
     pocketView(position: PocketPosition): VNode {
         const view = this.renderPocket(position);
         view.data!.hook = {
@@ -209,7 +208,7 @@ export class ChessgroundKeyboard {
     }
 
     private say(text: string): void {
-        this.notice = this.notice.endsWith('\u00a0') ? text : `${text}\u00a0`;
+        this.notice = respoken(this.notice, text);
         this.update();
     }
 
@@ -242,22 +241,23 @@ export class ChessgroundKeyboard {
         this.focusCursor();
     }
 
-    // The promotion or gating chooser pychess draws over board squares (client/input/promotion.ts,
-    // gating.ts), keyed by the square each choice covers, in the order drawn. Undefined when none is
-    // open. It is read from that DOM: each choice is a `square` placed by top/left percentages.
-    private chooser(): { el: HTMLElement; choices: Map<cg.Key, { el: HTMLElement; label: string }> } | undefined {
+    /**
+     * The open promotion or gating chooser (client/input/promotion.ts, gating.ts), keyed by the
+     * square each choice covers, in the order drawn; also used by the move input. Read from its DOM:
+     * each choice is a `square` placed by top/left percentages.
+     */
+    chooser(): { el: HTMLElement; choices: Map<cg.Key, { el: HTMLElement; role: cg.Role | undefined; label: string }> } | undefined {
         const state = this.chessground?.state;
         const el = state?.dom.elements.container.querySelector<HTMLElement>('#extension_choice');
         if (state === undefined || el === null || el === undefined) return undefined;
         const gating = el.classList.contains('top') || el.classList.contains('bottom');
         const moved = this.moveDest === undefined ? undefined : state.boardState.pieces.get(this.moveDest)?.role;
         const { width, height } = this.variant.board.dimensions;
-        const asWhite = state.orientation === 'white';
-        const choices = new Map<cg.Key, { el: HTMLElement; label: string }>();
+        const choices = new Map<cg.Key, { el: HTMLElement; role: cg.Role | undefined; label: string }>();
         for (const square of el.querySelectorAll<HTMLElement>('square')) {
             const col = Math.round(parseFloat(square.style.left) / (100 / width));
             const row = Math.round(parseFloat(square.style.top) / (100 / height));
-            const key = util.pos2key(asWhite ? [col, height - 1 - row] : [width - 1 - col, row]);
+            const key = this.keyAt(col, row);
             const piece = square.firstElementChild;
             const role = [...(piece?.classList ?? [])].find(c => c.endsWith('-piece')) as cg.Role | undefined;
             const color: cg.Color = piece?.classList.contains('white') ? 'white' : 'black';
@@ -269,7 +269,7 @@ export class ChessgroundKeyboard {
                 : role === moved
                   ? _('Do not promote')
                   : _('Promote to %1', name);
-            choices.set(key, { el: square, label });
+            choices.set(key, { el: square, role, label });
         }
         return choices.size === 0 ? undefined : { el, choices };
     }
@@ -376,7 +376,7 @@ export class ChessgroundKeyboard {
         const suffix = this.boardName === '' ? '' : `-${this.boardName}`;
         const children: VNode[] = [
             ...this.squares().map(key => this.button(key, choices?.get(key)?.label ?? this.squareLabel(key))),
-            h('p.sr-only', { key: 'notice', attrs: { 'aria-live': 'assertive', 'aria-atomic': 'true' } }, this.notice),
+            liveNotice(this.notice),
         ];
         return h(
             'div.cg-keyboard',
@@ -400,14 +400,18 @@ export class ChessgroundKeyboard {
     // Every square, rows top to bottom as the player sees them.
     private squares(): cg.Key[] {
         const { width, height } = this.variant.board.dimensions;
-        const asWhite = (this.chessground?.state.orientation ?? 'white') === 'white';
         const keys: cg.Key[] = [];
         for (let row = 0; row < height; row++) {
-            for (let col = 0; col < width; col++) {
-                keys.push(util.pos2key(asWhite ? [col, height - 1 - row] : [width - 1 - col, row]));
-            }
+            for (let col = 0; col < width; col++) keys.push(this.keyAt(col, row));
         }
         return keys;
+    }
+
+    // The square drawn in that column and row, counted from the top left as the player sees it.
+    private keyAt(col: number, row: number): cg.Key {
+        const { width, height } = this.variant.board.dimensions;
+        const asWhite = (this.chessground?.state.orientation ?? 'white') === 'white';
+        return util.pos2key(asWhite ? [col, height - 1 - row] : [width - 1 - col, row]);
     }
 
     // Laid out like chessgroundx's pocket row (`pocketShape`), which shows the top player's

@@ -48,7 +48,7 @@ export function renderAnalysisPage(model: PyChessModel, parts: AnalysisPageParts
             h('aside.sidebar-first', parts.side),
             h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
                 parts.boardTop ?? h('div#anal-clock-top'),
-                h('h2.sr-only', _('Board')),
+                srHeading('h2', _('Board')),
                 h('div.cg-wrap.' + variant.board.cg, {
                     hook: { insert: vnode => parts.mountBoard(vnode, model) },
                 }),
@@ -70,7 +70,7 @@ export function renderAnalysisPage(model: PyChessModel, parts: AnalysisPageParts
             ]),
             h('under-left#spectators'),
             h('under-board', [keyboardMovePlaceholder(''), ...[parts.underboard].flat()]),
-            h('h2.sr-only', `${_('Board')}: ${_('Summary')}`),
+            srHeading('h2', `${_('Board')}: ${_('Summary')}`),
             BoardSummaryView.placeholder('', 'polite'),
         ]),
     ];

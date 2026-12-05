@@ -11,6 +11,7 @@ import { patch } from '@/document';
 import { _ } from '@/i18n';
 import { BoardName } from '@/types';
 import { sound } from '@/sound';
+import { liveNotice, respoken } from './boardSummary';
 
 const placeholderId = (boardName: BoardName) => 'keyboard-move' + (boardName ? '-' + boardName : '');
 
@@ -25,14 +26,8 @@ function focusNextKeyboardMove(): void {
     inputs[(inputs.indexOf(document.activeElement as HTMLInputElement) + 1) % inputs.length]?.focus();
 }
 
-/** Lichess's typed commands, each offered only by a page that can do it. */
-export type KeyboardMoveCommand = 'clock' | 'who' | 'draw' | 'resign' | 'zerk' | 'next' | 'upv' | 'downv';
-
-/** A command's action; a text it returns is read out. */
-export type KeyboardMoveCommands = Partial<Record<KeyboardMoveCommand, () => string | void>>;
-
 /** What the text typed so far asks for. Squares and moves are in Fairy-Stockfish's UCI. */
-export type Typed =
+type Typed =
     | { kind: 'move'; uci: string }
     | { kind: 'select'; key: string }
     | { kind: 'wait' }
@@ -54,7 +49,7 @@ interface MoveTable {
  * notation works: a move is played once the text names it and nothing longer; a lone square is
  * selected, so UCI is typed as two squares; '0' is 'O' in castling; 'x' is optional.
  */
-export function parseTyped(typed: string, table: MoveTable, selected: string | undefined, force: boolean): Typed {
+function parseTyped(typed: string, table: MoveTable, selected: string | undefined, force: boolean): Typed {
     let text = typed.trim();
     if (text === '') return { kind: 'wait' };
     if (/^[0o](-[0o]){1,2}$/i.test(text)) text = text.replace(/[0o]/gi, 'O');
@@ -123,8 +118,7 @@ function iccfToUci(digits: string): string {
 export class KeyboardMove {
     private vnode: VNode | undefined;
     private readonly boardName: BoardName;
-    // The last answer read out; a trailing no-break space alternates so the same answer twice is
-    // still announced.
+    // The last answer read out.
     private notice = '';
 
     constructor(private readonly ctrl: GameController) {
@@ -159,12 +153,12 @@ export class KeyboardMove {
         return (this.vnode?.elm as HTMLElement | undefined)?.querySelector('input') ?? null;
     }
 
-    private submit(force: boolean, yourMove = false): void {
+    private submit(force: boolean, afterPositionChange = false): void {
         const input = this.input();
         if (!input) return;
         // As lichess: red, with the error sound once as the text turns wrong. Also aria-invalid,
         // which lichess lacks, so that a screen reader can tell.
-        const wrong = this.interpret(input, force, yourMove);
+        const wrong = this.interpret(input, force, afterPositionChange);
         if (wrong && !input.classList.contains('wrong')) sound.error();
         input.classList.toggle('wrong', wrong);
         input.setAttribute('aria-invalid', String(wrong));
@@ -173,7 +167,7 @@ export class KeyboardMove {
     // In lichess's order: '/' goes to the chat, "resign" is waited for before any move (so "r" is not
     // yet a rook), then moves, then the other commands. Commands work on either side's turn.
     // True when the text can become nothing: no legal move and no command starts with it.
-    private interpret(input: HTMLInputElement, force: boolean, yourMove: boolean): boolean {
+    private interpret(input: HTMLInputElement, force: boolean, afterPositionChange: boolean): boolean {
         if (input.value === '') {
             if (force) this.ctrl.confirmPendingMove();
             return false;
@@ -212,7 +206,7 @@ export class KeyboardMove {
         if (word in commands) return run(word);
         if (Object.keys(commands).some(name => name.startsWith(word))) return false;
         // Typed ahead and still wrong once the turn came: dropped, as lichess's.
-        if (yourMove) {
+        if (afterPositionChange) {
             input.value = '';
             sound.error();
             return false;
@@ -242,7 +236,7 @@ export class KeyboardMove {
     }
 
     private say(text: string): void {
-        this.notice = this.notice.endsWith('\u00a0') ? text : `${text}\u00a0`;
+        this.notice = respoken(this.notice, text);
         this.redraw();
     }
 
@@ -275,16 +269,14 @@ export class KeyboardMove {
 
     // The promotion or gating choice the typed move already named.
     private choose(suffix: string, moved: cg.Role | undefined): void {
-        const chooser = this.ctrl.chessground.state.dom.elements.container.querySelector('#extension_choice');
-        for (const square of chooser?.querySelectorAll<HTMLElement>('square') ?? []) {
-            const role = [...(square.firstElementChild?.classList ?? [])].find(c => c.endsWith('-piece'));
+        for (const { el, role } of this.ctrl.keyboard.chooser()?.choices.values() ?? []) {
             const named =
                 suffix === '+'
                     ? role !== undefined && role !== moved
                     : suffix === '' || suffix === '='
                       ? role === moved || role === undefined
                       : role === `${suffix.toLowerCase()}-piece`;
-            if (named) return square.click();
+            if (named) return el.click();
         }
     }
 
@@ -334,7 +326,7 @@ export class KeyboardMove {
             }),
             h('strong', [before, h('kbd', 'm'), after]),
             h(`em#${id}-help`, _('Enter SAN (Nc3) or UCI (b1c3) moves, type ? to learn more')),
-            h('p.sr-only', { attrs: { 'aria-live': 'assertive', 'aria-atomic': 'true' } }, this.notice),
+            liveNotice(this.notice),
         ]);
     }
 }

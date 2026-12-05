@@ -38,7 +38,7 @@ export function roundView(model: PyChessModel): VNode[] {
             },
             [
                 h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
-                    h('h2.sr-only', _('Board')),
+                    srHeading('h2', _('Board')),
                     h('div.cg-wrap.' + variant.board.cg, {
                         hook: { insert: vnode => (mainboardVNode = vnode) },
                     }),
@@ -86,7 +86,7 @@ export function roundView(model: PyChessModel): VNode[] {
         ),
         h('under-left#spectators'),
         h('under-board', [playing ? keyboardMovePlaceholder('') : '', h('div.ctable-container'), h('div.games-container')]),
-        h('h2.sr-only', `${_('Board')}: ${_('Summary')}`),
+        srHeading('h2', `${_('Board')}: ${_('Summary')}`),
         BoardSummaryView.placeholder('', 'assertive'),
     ];
 }

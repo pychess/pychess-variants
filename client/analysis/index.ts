@@ -63,7 +63,7 @@ export function renderEmbedPage(
     return [
         h('div.embed-app', [
             h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
-                h('h2.sr-only', _('Board')),
+                srHeading('h2', _('Board')),
                 h('div.cg-wrap.' + variant.board.cg, { hook: { insert: mountBoard } }),
             ]),
 

@@ -152,7 +152,7 @@ export function roundView(model: PyChessModel): VNode[] {
                             h(
                                 `selection#bugboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`,
                                 [
-                                    h('h2.sr-only', `${_('Board')} B`),
+                                    srHeading('h2', `${_('Board')} B`),
                                     h('div.cg-wrap.' + variant.board.cg, {
                                         hook: { insert: vnode => (bugboardVNode = vnode) },
                                     }),
@@ -277,7 +277,7 @@ export function roundView(model: PyChessModel): VNode[] {
                 h('div.bug-own-stack', [
                     seatViews.a[0].view(pocketA0),
                     h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
-                        h('h2.sr-only', `${_('Board')} A`),
+                        srHeading('h2', `${_('Board')} A`),
                         h('div.cg-wrap.' + variant.board.cg, {
                             hook: { insert: vnode => (mainboardVNode = vnode) /*runGround(vnode, model)*/ },
                         }),
@@ -399,9 +399,9 @@ export function roundView(model: PyChessModel): VNode[] {
         // A crosstable here would be worth having — the stylesheet's comments call its absence a
         // cost. But it was never a cost this markup was paying: nothing was ever drawn in it, so
         // building one is a feature, not the restoration of something these lines provided.
-        h('h2.sr-only', `${_('Board')} A: ${_('Summary')}`),
+        srHeading('h2', `${_('Board')} A: ${_('Summary')}`),
         BoardSummaryView.placeholder('a', 'assertive'),
-        h('h2.sr-only', `${_('Board')} B: ${_('Summary')}`),
+        srHeading('h2', `${_('Board')} B: ${_('Summary')}`),
         BoardSummaryView.placeholder('b', 'assertive'),
     ];
 }

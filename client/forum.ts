@@ -12,6 +12,7 @@ import { expandGameEmbeds, makeExternalLinkPopups, renderRichText } from './rich
 import { boardSettings } from './boardSettings';
 import { VARIANTS } from './variants';
 import { accessibleBoard } from './accessibility/accessibility';
+import { srHeading } from './accessibility/headings';
 import { isSameDocumentForumRedirect } from './forumNavigation';
 import { infiniteScroll } from './infiniteScroll';
 
@@ -509,7 +510,7 @@ export function forumView(model: PyChessModel) {
     }
 
     /** Render captcha widget used by topic creation and reply forms; level is its heading's. */
-    function renderCaptcha(level: number) {
+    function renderCaptcha(level: 'h2' | 'h3') {
         if (loadingCaptcha) return h('div.forum-captcha-loading', _('Loading captcha...'));
         if (captchaError) {
             return h('div.forum-captcha-error', [
@@ -550,7 +551,7 @@ export function forumView(model: PyChessModel) {
                     h(
                         `selection.forum-captcha-board.${captchaVariant.boardFamily}.${captchaVariant.pieceFamily}.${captchaVariant.ui.boardMark}`,
                         [
-                            h(`h${level}.sr-only`, _('%1 to checkmate in one move', sideLabel)),
+                            srHeading(level, _('%1 to checkmate in one move', sideLabel)),
                             h(`div.cg-wrap.${captchaVariant.board.cg}.mini`, {
                                 hook: {
                                     insert(vnode) {
@@ -1827,7 +1828,7 @@ export function forumView(model: PyChessModel) {
                                   ),
                               ]),
                               formSubmitError ? h('div.forum-form-error.error', formSubmitError) : null,
-                              renderCaptcha(3),
+                              renderCaptcha('h3'),
                               h('div.form-actions', [
                                   h('a.button.button-empty', { attrs: { href: backHref } }, _('Cancel')),
                                   h(
@@ -1913,7 +1914,7 @@ export function forumView(model: PyChessModel) {
                         ),
                     ]),
                     formSubmitError ? h('div.forum-form-error.error', formSubmitError) : null,
-                    renderCaptcha(2),
+                    renderCaptcha('h2'),
                     h('div.form-actions', [
                         h(
                             'a.button.button-empty',

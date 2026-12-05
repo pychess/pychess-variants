@@ -3,7 +3,13 @@ import type { RoundController } from '../roundCtrl';
 import type { PuzzleController } from '../puzzleCtrl';
 import type { RoundControllerBughouse } from '../two-board/round/roundCtrl';
 import type { GameControllerBughouse } from '../two-board/common/gameCtrl';
-import type { KeyboardMove, KeyboardMoveCommands } from './keyboardMove';
+import type { KeyboardMove } from './keyboardMove';
+
+/** Lichess's typed commands, each offered only by a page that can do it. */
+type KeyboardMoveCommand = 'clock' | 'who' | 'draw' | 'resign' | 'zerk' | 'next' | 'upv' | 'downv';
+
+/** A command's action; a text it returns is read out. */
+export type KeyboardMoveCommands = Partial<Record<KeyboardMoveCommand, () => string | void>>;
 
 // Typed "draw" and "resign" send at once, as lichess's; the buttons ask first.
 export function roundCommands(ctrl: RoundController): KeyboardMoveCommands {

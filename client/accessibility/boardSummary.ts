@@ -33,8 +33,13 @@ const COLORS: cg.Color[] = ['white', 'black'];
 
 // A live region speaks only when its text changes, so the same words again (Nxd5 answered by Nxd5)
 // get a trailing no-break space, added and dropped in turn.
-function respoken(shown: string, text: string): string {
+export function respoken(shown: string, text: string): string {
     return shown === text ? `${text}\u00a0` : text;
+}
+
+/** A hidden line read out at once whenever its text changes. */
+export function liveNotice(text: string): VNode {
+    return h('p.sr-only', { key: 'notice', attrs: { 'aria-live': 'assertive', 'aria-atomic': 'true' } }, text);
 }
 
 function elementId(boardName: BoardName): string {

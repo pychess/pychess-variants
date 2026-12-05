@@ -38,8 +38,8 @@ import { aliceBoardFen } from './aliceBoard';
 import type { AliceBoardName } from './aliceBoard';
 import { BoardSummaryView } from './accessibility/boardSummary';
 import { ChessgroundKeyboard } from './accessibility/chessgroundKeyboard';
-import { KeyboardMove, KeyboardMoveCommands } from './accessibility/keyboardMove';
-import { buildKeyboardMoveSections } from './accessibility/keyboardMoveCommands';
+import { KeyboardMove } from './accessibility/keyboardMove';
+import { buildKeyboardMoveSections, type KeyboardMoveCommands } from './accessibility/keyboardMoveCommands';
 import { placeAfter } from './accessibility/accessibility';
 import { result } from './result';
 

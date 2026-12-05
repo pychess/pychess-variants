@@ -7,7 +7,7 @@ import { PyChessModel } from './types';
 import { analysisTools, gauge } from './analysis';
 import { analysisSettings } from './analysis/analysisSettings';
 import { BoardSummaryView } from './accessibility/boardSummary';
-import { pageHeading } from './accessibility/headings';
+import { pageHeading, srHeading } from './accessibility/headings';
 import { keyboardMovePlaceholder } from './accessibility/keyboardMove';
 
 function runPuzzle(vnode: VNode, model: PyChessModel) {
@@ -48,7 +48,7 @@ export function puzzleView(model: PyChessModel): VNode[] {
             pageHeading(),
             h('aside.sidebar-first', leftSide(model)),
             h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
-                h('h2.sr-only', _('Board')),
+                srHeading('h2', _('Board')),
                 h('div.cg-wrap.' + variant.board.cg, { hook: { insert: vnode => runPuzzle(vnode, model) } }),
             ]),
             gauge(variant.colors),
@@ -63,7 +63,7 @@ export function puzzleView(model: PyChessModel): VNode[] {
             ]),
             h('under-left#spectators'),
             h('under-board', [keyboardMovePlaceholder('')]),
-            h('h2.sr-only', `${_('Board')}: ${_('Summary')}`),
+            srHeading('h2', `${_('Board')}: ${_('Summary')}`),
             BoardSummaryView.placeholder('', 'polite'),
         ]),
     ];
