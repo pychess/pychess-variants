@@ -132,6 +132,45 @@ class OpenApiSpecTestCase(AioHTTPTestCase):
         self.assertEqual(event_schema["properties"]["start"]["format"], "date-time")
         self.assertEqual(linked["start"], "2026-12-11T13:00:00Z")
 
+    async def test_openapi_documents_tournament_exports(self):
+        payload = await self._openapi_payload()
+        export_path = "/games/export/tournament/{tournamentId}"
+        for path, content_type in ((export_path, "text/pgn"), (export_path + "/trf", "text/plain")):
+            operation = payload["paths"][path]["get"]
+            self.assertEqual(operation["tags"], ["Tournaments"])
+            self.assertIn(content_type, operation["responses"]["200"]["content"])
+
+        response = await self.client.get("/games/export/tournament/abcd1234")
+        self.assertEqual(response.status, 200)
+        self.assertEqual(response.content_type, "text/pgn")
+
+    async def test_openapi_documents_bot_workflow(self):
+        payload = await self._openapi_payload()
+        paths = payload["paths"]
+        bot_scheme = payload["components"]["securitySchemes"]["BotToken"]
+        self.assertEqual((bot_scheme["type"], bot_scheme["scheme"]), ("http", "bearer"))
+
+        for path in ("/api/stream/event", "/api/bot/game/stream/{gameId}"):
+            operation = paths[path]["get"]
+            self.assertEqual(operation["security"], [{"BotToken": []}])
+            self.assertIn("application/x-ndjson", operation["responses"]["200"]["content"])
+        header = paths["/api/stream/event"]["get"]["parameters"][0]
+        self.assertEqual((header["name"], header["in"]), ("X-PyChess-Bot-Capabilities", "header"))
+        self.assertTrue(header["required"])
+
+        for path in (
+            "/api/challenge/{gameId}/accept",
+            "/api/challenge/{gameId}/decline",
+            "/api/bot/game/{gameId}/move/{move}",
+        ):
+            self.assertEqual(paths[path]["post"]["security"], [{"BotToken": []}])
+        token_test = paths["/api/token/test"]["post"]
+        self.assertNotIn("security", token_test)
+        self.assertIn("text/plain", token_test["requestBody"]["content"])
+
+        response = await self.client.post("/api/challenge/abcd1234/accept")
+        self.assertEqual(response.status, 403)
+
     async def test_openapi_generic_sanity_for_all_documented_operations(self):
         payload = await self._openapi_payload()
         paths = payload["paths"]
@@ -168,6 +207,12 @@ class OpenApiSpecTestCase(AioHTTPTestCase):
                 seen_param_keys: set[tuple[str, str]] = set()
                 for param in all_parameters:
                     self.assertIsInstance(param, dict)
+                    if "$ref" in param:
+                        prefix = "#/components/parameters/"
+                        self.assertTrue(param["$ref"].startswith(prefix))
+                        param = payload["components"]["parameters"][
+                            param["$ref"].removeprefix(prefix)
+                        ]
                     self.assertIn("name", param)
                     self.assertIn("in", param)
                     self.assertIsInstance(param["name"], str)
@@ -182,6 +227,6 @@ class OpenApiSpecTestCase(AioHTTPTestCase):
                         self.assertIn(param["name"], path_placeholders)
 
                 documented_path_params = {
-                    param["name"] for param in all_parameters if param.get("in") == "path"
+                    name for name, location in seen_param_keys if location == "path"
                 }
                 self.assertTrue(path_placeholders.issubset(documented_path_params))

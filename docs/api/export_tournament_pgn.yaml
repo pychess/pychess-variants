@@ -1,0 +1,19 @@
+summary: Export tournament games as PGN
+description: |
+  Streams the stored games of a tournament as PGN. Get the tournament ID from
+  its PyChess URL or from a linked entry in the tournament calendar.
+
+tags:
+  - Tournaments
+operationId: exportTournamentPgn
+
+parameters:
+  - $ref: "#/components/parameters/TournamentId"
+
+responses:
+  "200":
+    description: PGN text. The stream is empty when there are no games to export.
+    content:
+      text/pgn:
+        schema:
+          type: string

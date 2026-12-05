@@ -1,0 +1,77 @@
+tags:
+  - name: Games
+  - name: OAuth
+    description: |
+      Let users sign in to your site with their PyChess account. Choose a client ID and bring
+      your own HTTPS callback. Public clients can integrate without registration or a secret.
+
+      Use the authorization code flow with S256 PKCE. PyChess issues short-lived access tokens
+      for account identity. See the [integration guide](https://github.com/pychess/pychess-variants/blob/master/docs/oauth-provider.md)
+      for the complete flow.
+  - name: Tournaments
+  - name: Bots
+    description: |
+      To run a bot, create a token in [BOT account tools](https://www.pychess.org/account/bot)
+      and upgrade an unused account to BOT. Send the token as `Authorization: Bearer <token>`.
+
+      Connect to the account event stream with your bot's supported variants. Accept or
+      decline incoming challenges. When a game starts, open its game stream and submit
+      moves on the bot's turn. The [pychess-bot client](https://github.com/gbtami/pychess-bot)
+      is a working example.
+
+components:
+  securitySchemes:
+    PyChessOAuth:
+      type: oauth2
+      description: Requires S256 PKCE. The access token grants access to the OAuth account endpoint.
+      flows:
+        authorizationCode:
+          authorizationUrl: https://www.pychess.org/oauth
+          tokenUrl: https://www.pychess.org/api/token
+          scopes: {}
+    BotToken:
+      type: http
+      scheme: bearer
+      description: A PyChess BOT API token with the `bot:play` scope.
+
+  parameters:
+    TournamentId:
+      name: tournamentId
+      in: path
+      required: true
+      schema:
+        type: string
+      example: abcd1234
+    BotGameId:
+      name: gameId
+      in: path
+      required: true
+      description: Game ID from a `gameStart` event.
+      schema:
+        type: string
+      example: abcd1234
+    BotChallengeId:
+      name: gameId
+      in: path
+      required: true
+      description: Challenge ID from the `challenge.id` field of an account event.
+      schema:
+        type: string
+      example: abcd1234
+
+  responses:
+    BotOK:
+      description: The request was acknowledged.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ok]
+            properties:
+              ok:
+                type: boolean
+                example: true
+    BotForbidden:
+      description: The token or account lacks permission for this request.
+    BotGameNotFound:
+      description: The game was not found or is unsupported by this endpoint.

@@ -1,0 +1,28 @@
+summary: Export Swiss tournament pairing state as TRF
+description: |
+  Downloads the Tournament Report File (TRF) for a Swiss tournament. Use it
+  to inspect the pairing state or import the event into software that reads TRF.
+
+tags:
+  - Tournaments
+operationId: exportTournamentTrf
+
+parameters:
+  - $ref: "#/components/parameters/TournamentId"
+
+responses:
+  "200":
+    description: TRF attachment. An unknown tournament ID returns an empty text response.
+    headers:
+      Content-Disposition:
+        schema:
+          type: string
+          example: 'attachment; filename="pychess_tournament_abcd1234.trf"'
+    content:
+      text/plain:
+        schema:
+          type: string
+  "400":
+    description: The tournament uses a pairing system other than Swiss.
+  "500":
+    description: The report could not be generated.
