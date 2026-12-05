@@ -40,7 +40,7 @@ import { BoardSummaryView } from './accessibility/boardSummary';
 import { ChessgroundKeyboard } from './accessibility/chessgroundKeyboard';
 import { KeyboardMove } from './accessibility/keyboardMove';
 import { buildKeyboardMoveSections, type KeyboardMoveCommands } from './accessibility/keyboardMoveCommands';
-import { placeAfter } from './accessibility/accessibility';
+import { placeAfter, showPosition } from './accessibility/accessibility';
 import { result } from './result';
 
 export abstract class GameController extends ChessgroundController implements ChatController {
@@ -662,9 +662,7 @@ export abstract class GameController extends ChessgroundController implements Ch
     // A page without a game (a bare analysis board) has no status to report.
     updateBoardSummary(lastMove: string | undefined): void {
         if (this.gameId) this.boardSummary.setStatus(result(this.variant, this.status, this.result));
-        this.boardSummary.setPosition(this.chessground.state.boardState, lastMove);
-        this.keyboard.update();
-        this.keyboardMove.positionChanged();
+        showPosition(this, lastMove);
     }
 
     doSend = (message: JSONObject) => {

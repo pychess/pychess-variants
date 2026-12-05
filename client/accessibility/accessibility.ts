@@ -5,6 +5,7 @@ import { patch } from '../document';
 import type { Variant } from '../variants';
 import { BoardSummaryView } from './boardSummary';
 import { ChessgroundKeyboard } from './chessgroundKeyboard';
+import type { KeyboardMove } from './keyboardMove';
 
 /** Renders view as the element right after anchor. */
 export function placeAfter(anchor: Element, view: VNode): void {
@@ -26,4 +27,14 @@ export function accessibleBoard(chessground: Api, variant: Variant, host: Elemen
     patch(host.children[1], BoardSummaryView.placeholder('', 'polite'));
     summary.setPosition(chessground.state.boardState, undefined);
     return { keyboard, summary };
+}
+
+/** A new position for a board's summary, its keyboard board, and text typed ahead in its move input. */
+export function showPosition(
+    ctrl: { chessground: Api; boardSummary: BoardSummaryView; keyboard: ChessgroundKeyboard; keyboardMove: KeyboardMove },
+    lastMove: string | undefined,
+): void {
+    ctrl.boardSummary.setPosition(ctrl.chessground.state.boardState, lastMove);
+    ctrl.keyboard.update();
+    ctrl.keyboardMove.positionChanged();
 }

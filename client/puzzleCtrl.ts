@@ -12,6 +12,7 @@ import { RatedSettings, AutoNextSettings } from './puzzleSettings';
 import { boardSettings } from './boardSettings';
 import { updatePoint } from './info';
 import { puzzleCommands } from './accessibility/keyboardMoveCommands';
+import { showPosition } from './accessibility/accessibility';
 
 export class PuzzleController extends AnalysisController {
     username: string;
@@ -325,8 +326,7 @@ export class PuzzleController extends AnalysisController {
     // The status line is the puzzle's own feedback; gameId names the source game, whose result
     // would otherwise overwrite it on every move.
     updateBoardSummary(lastMove: string | undefined): void {
-        this.boardSummary.setPosition(this.chessground.state.boardState, lastMove);
-        this.keyboard.update();
+        showPosition(this, lastMove);
     }
 
     makeMove(move: string) {
