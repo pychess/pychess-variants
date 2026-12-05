@@ -453,16 +453,18 @@ export class ChessgroundKeyboard {
         const color = position === 'top' ? util.opposite(orientation) : orientation;
         const { width, height } = this.variant.board.dimensions;
         const { pieceRows, pocketLength } = pocketShape(this.variant, color);
-        const suffix = this.boardName !== '';
         return h(
             'div.cg-keyboard-pocket',
             {
                 key,
                 on: this.handlers(),
-                // The two-board pages size their pockets per layout and their wrapper to the pocket.
+                // The page's stylesheet sizes the layer like the pocket it covers. These are the
+                // variables its rules read; chessgroundx sets them only on the pocket itself.
                 style: {
-                    width: suffix ? '100%' : `calc(var(--cg-width) / ${width} * ${pocketLength})`,
-                    height: suffix ? '100%' : `calc(var(--cg-height) / ${height} * ${pieceRows})`,
+                    '--files': `${width}`,
+                    '--ranks': `${height}`,
+                    '--pocketLength': `${pocketLength}`,
+                    '--piecerows': `${pieceRows}`,
                     gridTemplateColumns: `repeat(${pocketLength}, 1fr)`,
                     gridTemplateRows: `repeat(${pieceRows}, 1fr)`,
                 },
