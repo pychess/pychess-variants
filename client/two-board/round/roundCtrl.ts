@@ -263,7 +263,6 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
         // last so when it receive initial messages on connect all dom is ready to be updated
         this.socket = new RoundControllerBughouseSocket(this);
 
-
         Mousetrap.bind('left', () => this.movelistView.selectMove(this, this.movelistView.ply() - 1));
         Mousetrap.bind('right', () => this.movelistView.selectMove(this, this.movelistView.ply() + 1));
         Mousetrap.bind('up', () => this.movelistView.selectMove(this, 0));
