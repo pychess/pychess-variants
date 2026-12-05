@@ -69,7 +69,7 @@ export function renderAnalysisPage(model: PyChessModel, parts: AnalysisPageParts
                 ]),
             ]),
             h('under-left#spectators'),
-            h('under-board', [keyboardMovePlaceholder(''), ...[parts.underboard].flat()]),
+            h('under-board', [keyboardMovePlaceholder(''), parts.underboard].flat()),
             srHeading('h2', `${_('Board')}: ${_('Summary')}`),
             BoardSummaryView.placeholder('', 'polite'),
         ]),
