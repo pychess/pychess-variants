@@ -141,12 +141,22 @@ export class ChessgroundKeyboard {
             return;
         }
         if (e.altKey || e.ctrlKey || e.metaKey) return;
-        const command = this.command(e);
-        if (command === undefined) return;
+        // The board's keys, as lichess's; the rest are left to the page (f flips, ? is help).
+        const arrow = e.shiftKey ? undefined : ARROWS[e.key];
+        const key = e.shiftKey ? '' : e.key.toLowerCase();
+        const text =
+            key === 'l'
+                ? this.summary?.lastMoveText()
+                : key === 't'
+                  ? this.summary?.clockText()
+                  : key === 'm'
+                    ? this.legalMoves()
+                    : undefined;
+        if (arrow === undefined && !text) return;
         e.preventDefault();
         e.stopPropagation();
-        if (typeof command === 'string') return this.say(command);
-        const next = command();
+        if (text) return this.say(text);
+        const next = this.step(arrow!);
         // While a chooser is open the cursor moves only between its choices; leaving never cancels.
         if (next === undefined || (chooser !== undefined && !chooser.choices.has(next as cg.Key))) {
             this.play(() => sound.outOfBound());
@@ -199,29 +209,6 @@ export class ChessgroundKeyboard {
         this.play(picked ? () => sound.confirmation() : () => sound.error());
     }
 
-    // The board's keys, as lichess's: what to say, or where the cursor goes (undefined: nowhere,
-    // which bumps). Keys the board does not use are left to the page (f flips, ? is help).
-    private command(e: KeyboardEvent): string | (() => Spot | undefined) | undefined {
-        const arrow = ARROWS[e.key];
-        if (arrow !== undefined) return e.shiftKey ? undefined : () => this.step(arrow);
-        const key = e.key.toLowerCase();
-        if (key === 'l' && !e.shiftKey) return this.summary?.lastMoveText() || undefined;
-        if (key === 't' && !e.shiftKey) return this.summary?.clockText() || undefined;
-        if (key === 'm' && !e.shiftKey) return this.legalMoves();
-        // 1-9 and 0 (the tenth) go to that rank in the cursor's file; with Shift, that file in its
-        // rank. By the key's place, so Shift does not change the character on any layout.
-        const digit = /^Digit(\d)$/.exec(e.code)?.[1];
-        if (digit !== undefined) return () => this.jumpToLine(digit === '0' ? 9 : Number(digit) - 1, e.shiftKey);
-        // A piece letter goes to the next piece of that kind, either colour, in reading order;
-        // with Shift, the previous one.
-        const role = `${key}-piece` as cg.Role;
-        const pieceRow = this.variant.pieceRow;
-        if (pieceRow.white.includes(role) || pieceRow.black.includes(role)) {
-            return () => this.jumpToPiece(role, e.shiftKey ? -1 : 1);
-        }
-        return undefined;
-    }
-
     private say(text: string): void {
         this.notice = this.notice.endsWith('\u00a0') ? text : `${text}\u00a0`;
         this.update();
@@ -240,26 +227,6 @@ export class ChessgroundKeyboard {
         const dests = own ? state?.movable.dests?.get(orig) : undefined;
         if (dests === undefined || dests.length === 0) return _('No legal moves');
         return dests.map(key => this.squareLabel(key)).join(', ');
-    }
-
-    // From a pocket, relative to the square it was entered from: pick a piece, then jump to the drop.
-    private jumpToLine(index: number, file: boolean): Spot | undefined {
-        const from = this.cursor !== undefined && parsePocketSpot(this.cursor) ? this.pocketOrigin : this.cursor;
-        if (from === undefined) return undefined;
-        const { width, height } = this.variant.board.dimensions;
-        const [f, r] = util.key2pos(from as cg.Key);
-        if (index >= (file ? width : height)) return undefined;
-        return util.pos2key(file ? [index, r] : [f, index]);
-    }
-
-    private jumpToPiece(role: cg.Role, direction: 1 | -1): Spot | undefined {
-        const pieces = this.chessground?.state.boardState.pieces;
-        const keys = this.squares().filter(key => pieces?.get(key)?.role === role);
-        if (keys.length === 0) return undefined;
-        const i = keys.indexOf(this.cursor as cg.Key);
-        // From the cursor, wrapping; off a piece of that kind, the first (or last) one.
-        if (i === -1) return direction === 1 ? keys[0] : keys[keys.length - 1];
-        return keys[(i + direction + keys.length) % keys.length];
     }
 
     // As lichess does: at most one cue per 100ms, so a held arrow at the edge does not machine-gun.
