@@ -7,7 +7,8 @@ from typing import TypedDict
 from urllib.parse import urlsplit
 
 from aiohttp_session import Session
-from oauth_config import oauth_config
+
+from .config import oauth_config
 
 CONSENT_SESSION_KEY = "oauth_consent"
 SIGNUP_CONSENT_SESSION_KEY = "oauth_signup_consent"

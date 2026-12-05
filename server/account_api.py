@@ -17,7 +17,7 @@ from bot_accounts import (
 from forum.constants import ERASED_POST_TEXT, ERASED_POST_USER, KEY_TO_REACTION
 from forum.storage import recompute_categ_summary, recompute_topic_summary
 from login import logout
-from oauth_provider_flow import consent_url
+from oauth.consent import consent_url
 from pychess_global_app_state_utils import get_app_state
 from request_utils import read_post_data
 from session_security import auth_version_from_user_document, authenticate_session

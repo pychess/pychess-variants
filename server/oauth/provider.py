@@ -23,15 +23,9 @@ from aioauth.server import AuthorizationServer
 from aioauth.storage import BaseStorage
 from aioauth.utils import create_s256_code_challenge
 from aiohttp import web
+from aiohttp_swagger3 import swagger_doc
 from csrf import CSRF_FORM_FIELD, CSRF_SESSION_KEY, csrf_exempt, ensure_csrf_token
 from json_utils import json_response
-from oauth_provider_flow import (
-    CONSENT_LIFETIME,
-    CONSENT_SESSION_KEY,
-    PendingConsent,
-    consent_login_providers,
-    pending_consent,
-)
 from pychess_global_app_state_utils import get_app_state
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
@@ -39,6 +33,14 @@ from session_security import AUTH_VERSION_SESSION_KEY, auth_version_from_user_do
 from settings import URI
 from views import get_user_context
 from yarl import URL
+
+from .consent import (
+    CONSENT_LIFETIME,
+    CONSENT_SESSION_KEY,
+    PendingConsent,
+    consent_login_providers,
+    pending_consent,
+)
 
 if TYPE_CHECKING:
     from aioauth.types import CodeChallengeMethod
@@ -213,6 +215,7 @@ def _server(request: web.Request) -> AuthorizationServer:
     )
 
 
+@swagger_doc("docs/api/oauth_authorize.yaml")
 async def authorize(request: web.Request) -> web.StreamResponse:
     query = request.query
     client_id = query.get("client_id", "")
@@ -373,6 +376,7 @@ async def _approve(
 
 
 @csrf_exempt
+@swagger_doc("docs/api/oauth_token.yaml")
 async def token(request: web.Request) -> web.StreamResponse:
     if request.content_type != "application/x-www-form-urlencoded":
         return json_response({"error": "invalid_request"}, status=400, headers=PRIVATE_HEADERS)
@@ -385,6 +389,15 @@ async def token(request: web.Request) -> web.StreamResponse:
     if form.get("grant_type") != "authorization_code":
         return json_response(
             {"error": "unsupported_grant_type"}, status=400, headers=PRIVATE_HEADERS
+        )
+    if request.headers.get("Authorization", "").partition(" ")[0].lower() == "basic":
+        return json_response(
+            {
+                "error": "invalid_client",
+                "error_description": "Send client_id in the form body with no client authentication.",
+            },
+            status=401,
+            headers={**PRIVATE_HEADERS, "WWW-Authenticate": 'Basic realm="PyChess"'},
         )
     if "Authorization" in request.headers or "client_secret" in form:
         return json_response({"error": "invalid_client"}, status=400, headers=PRIVATE_HEADERS)
@@ -424,6 +437,7 @@ async def token(request: web.Request) -> web.StreamResponse:
     )
 
 
+@swagger_doc("docs/api/oauth_account.yaml")
 async def identity(request: web.Request) -> web.StreamResponse:
     scheme, _, credential = request.headers.get("Authorization", "").partition(" ")
     token = credential.lstrip(" ")

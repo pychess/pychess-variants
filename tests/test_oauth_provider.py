@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from aiohttp import BasicAuth
 from aiohttp.test_utils import AioHTTPTestCase
 from csrf import CSRF_FORM_FIELD
 from login import get_code_challenge
@@ -50,18 +51,17 @@ class OAuthProviderTest(AioHTTPTestCase):
             }
         )
 
-    async def start(self, **overrides):
-        query = urlencode(
-            {
-                "client_id": CLIENT_ID,
-                "redirect_uri": CALLBACK,
-                "response_type": "code",
-                "code_challenge": get_code_challenge(VERIFIER),
-                "code_challenge_method": "S256",
-                "state": STATE,
-                **overrides,
-            }
-        )
+    async def start(self, *, extra_params=(), **overrides):
+        params = {
+            "client_id": CLIENT_ID,
+            "redirect_uri": CALLBACK,
+            "response_type": "code",
+            "code_challenge": get_code_challenge(VERIFIER),
+            "code_challenge_method": "S256",
+            "state": STATE,
+            **overrides,
+        }
+        query = urlencode([*params.items(), *extra_params])
         return await self.client.get(f"/oauth?{query}", allow_redirects=False)
 
     async def prompt(self, **overrides):
@@ -108,7 +108,7 @@ class OAuthProviderTest(AioHTTPTestCase):
         self.assertEqual(params["state"], [STATE])
         return params["code"][0]
 
-    async def exchange(self, code, **overrides):
+    async def exchange(self, code, *, headers=None, **overrides):
         return await self.client.post(
             "/api/token",
             data={
@@ -119,6 +119,7 @@ class OAuthProviderTest(AioHTTPTestCase):
                 "code_verifier": VERIFIER,
                 **overrides,
             },
+            headers=headers,
         )
 
     async def identity(self, token):
@@ -178,6 +179,51 @@ class OAuthProviderTest(AioHTTPTestCase):
         response = await self.exchange(code)
         self.assertEqual(response.status, 200)
 
+    async def test_http_basic_receives_public_client_instructions(self):
+        self.sign_in()
+        code = await self.authorize()
+        response = await self.exchange(
+            code, headers={"Authorization": BasicAuth(CLIENT_ID).encode()}
+        )
+        self.assertEqual(response.status, 401)
+        self.assertEqual(response.headers["WWW-Authenticate"], 'Basic realm="PyChess"')
+        error = await response.json()
+        self.assertEqual(error["error"], "invalid_client")
+        self.assertIn("Send client_id in the form body", error["error_description"])
+        self.assertEqual((await self.exchange(code)).status, 200)
+
+    async def test_rejects_duplicate_parameters_and_json_token_requests(self):
+        duplicate_query = await self.start(extra_params=[("client_id", CLIENT_ID)])
+        self.assertEqual(duplicate_query.status, 400)
+        self.assertNotIn("Location", duplicate_query.headers)
+
+        duplicate_form = await self.client.post(
+            "/api/token",
+            data=[("grant_type", "authorization_code"), ("code", "one"), ("code", "two")],
+        )
+        json_body = await self.client.post("/api/token", json={"grant_type": "authorization_code"})
+        for response in (duplicate_form, json_body):
+            self.assertEqual(response.status, 400)
+            self.assertEqual((await response.json())["error"], "invalid_request")
+
+    async def test_https_callback_preserves_ipv6_and_explicit_ports(self):
+        self.sign_in()
+        for authority in ("xiangqi.example:8443", "[2001:db8::1]:8443"):
+            with self.subTest(authority=authority):
+                callback = f"https://{authority}/login/callback"
+                _, page, form = await self.prompt(redirect_uri=callback)
+                self.assertIn(authority, page)
+                approval = await self.decide(form)
+                self.assertEqual(approval.status, 303)
+                location = urlsplit(approval.headers["Location"])
+                self.assertEqual(location.netloc, authority)
+                code = parse_qs(location.query)["code"][0]
+                mismatch = await self.exchange(
+                    code, redirect_uri=callback.replace(":8443", ":9443")
+                )
+                self.assertEqual((await mismatch.json())["error"], "invalid_grant")
+                self.assertEqual((await self.exchange(code, redirect_uri=callback)).status, 200)
+
     async def test_consent_requires_csrf_and_is_single_use(self):
         self.sign_in()
         _, _, form = await self.prompt()
@@ -214,6 +260,7 @@ class OAuthProviderTest(AioHTTPTestCase):
             {"code_challenge": ""},
             {"response_type": "token"},
             {"scope": "bot:play"},
+            {"scope": "openid"},
         ):
             with self.subTest(override=override):
                 response = await self.start(**override)

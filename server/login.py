@@ -16,8 +16,8 @@ from broadcast import round_broadcast
 from const import STARTED, reserved
 from json_utils import json_response
 from newid import new_id
-from oauth_config import oauth_config
-from oauth_provider_flow import (
+from oauth.config import oauth_config
+from oauth.consent import (
     SIGNUP_CONSENT_SESSION_KEY,
     consent_login_providers,
     consent_url,

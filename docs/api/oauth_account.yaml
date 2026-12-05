@@ -1,0 +1,33 @@
+summary: Get the authorized PyChess account
+description: |
+  Send the access token in the `Authorization: Bearer` header. Use the stable `id`
+  to identify the account in your application and `username` for display.
+
+tags:
+  - OAuth
+operationId: getPyChessOAuthAccount
+security:
+  - PyChessOAuth: []
+
+responses:
+  "200":
+    description: PyChess account identity.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [id, username]
+          properties:
+            id:
+              type: string
+              description: Stable, opaque PyChess account identifier.
+            username:
+              type: string
+              description: Public PyChess username.
+  "401":
+    description: Missing, invalid, expired or revoked access token.
+    headers:
+      WWW-Authenticate:
+        schema:
+          type: string
+          example: 'Bearer realm="PyChess"'

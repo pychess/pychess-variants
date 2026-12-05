@@ -1,0 +1,21 @@
+tags:
+  - name: Games
+  - name: OAuth
+    description: |
+      Let users sign in to your site with their PyChess account. Choose a client ID and bring
+      your own HTTPS callback. Public clients can integrate without registration or a secret.
+
+      Use the authorization code flow with S256 PKCE. PyChess issues short-lived access tokens
+      for account identity. See the [integration guide](https://github.com/pychess/pychess-variants/blob/master/docs/oauth-provider.md)
+      for the complete flow.
+
+components:
+  securitySchemes:
+    PyChessOAuth:
+      type: oauth2
+      description: Requires S256 PKCE. The access token grants access to the OAuth account endpoint.
+      flows:
+        authorizationCode:
+          authorizationUrl: https://www.pychess.org/oauth
+          tokenUrl: https://www.pychess.org/api/token
+          scopes: {}

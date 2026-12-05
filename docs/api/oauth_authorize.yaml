@@ -1,0 +1,73 @@
+summary: Start Sign in with PyChess
+description: |
+  Send the user's browser to this URL. PyChess asks the user to sign in and approve sharing
+  their account ID and public username with the requesting site.
+
+  After approval, PyChess redirects to the callback with a single-use `code` that expires
+  after 120 seconds. If the user cancels, the callback receives `error=access_denied`.
+  PyChess echoes `state` when supplied. Verify it against the value saved for that browser
+  session before exchanging the code.
+
+tags:
+  - OAuth
+operationId: authorizePyChessOAuth
+
+parameters:
+  - name: client_id
+    in: query
+    required: true
+    description: An identifier you choose for your site, such as your domain.
+    schema:
+      type: string
+      pattern: '^[A-Za-z0-9._~-]{1,128}$'
+    example: example.com
+  - name: redirect_uri
+    in: query
+    required: true
+    description: HTTPS callback URL without a fragment. Pass the same URL at the token endpoint.
+    schema:
+      type: string
+      format: uri
+      maxLength: 1024
+    example: https://example.com/auth/pychess/callback
+  - name: response_type
+    in: query
+    required: true
+    schema:
+      type: string
+      enum: [code]
+  - name: code_challenge
+    in: query
+    required: true
+    description: Base64url-encoded SHA-256 hash of the PKCE verifier, without padding.
+    schema:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{43}$'
+  - name: code_challenge_method
+    in: query
+    required: true
+    schema:
+      type: string
+      enum: [S256]
+  - name: state
+    in: query
+    description: A fresh value associated with the client's browser session. Strongly recommended.
+    schema:
+      type: string
+      maxLength: 256
+  - name: scope
+    in: query
+    description: Omit this parameter or pass an empty value for basic account identity.
+    schema:
+      type: string
+      enum: [""]
+
+responses:
+  "303":
+    description: Redirect to the PyChess consent page.
+    headers:
+      Location:
+        schema:
+          type: string
+  "400":
+    description: Invalid authorization request. PyChess shows an error on its own site.

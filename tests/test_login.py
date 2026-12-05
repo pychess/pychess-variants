@@ -10,7 +10,7 @@ from aiohttp import WSMsgType, WSServerHandshakeError
 from aiohttp.test_utils import AioHTTPTestCase
 from csrf import CSRF_HEADER
 from mongomock_motor import AsyncMongoMockClient
-from oauth_config import oauth_config
+from oauth.config import oauth_config
 from pychess_global_app_state_utils import get_app_state
 from session_security import AUTHENTICATED_AT_SESSION_KEY
 from settings import MAX_AGE, URI

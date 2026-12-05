@@ -74,6 +74,7 @@ def make_app(
                 app,
                 validate=False,
                 info=SwaggerInfo(title="Pychess API", version="1.0.0"),
+                components="docs/api/oauth_components.yaml",
             )
             if with_openapi
             else None
@@ -144,6 +145,8 @@ def make_app(
     with startup.phase("register routes"):
         # Setup routes.
         swagger_get_routes = {
+            "/oauth",
+            "/api/oauth/account",
             "/api/games",
             "/api/games/{variant}",
             "/api/games/user/{profileId}",
@@ -162,7 +165,10 @@ def make_app(
 
         for route in post_routes:
             path, handler = route
-            app.router.add_post(path, handler)
+            if path == "/api/token" and swagger is not None:
+                swagger.add_post(path, handler)
+            else:
+                app.router.add_post(path, handler)
 
         app.router.add_static("/static", "static", append_version=True)
         app.middlewares.append(handle_404)

@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import TypeAlias
 
-import oauth_provider
 from account_api import (
     account_bot_token_create,
     account_bot_token_revoke,
@@ -131,6 +130,7 @@ from login import (
     select_username,
 )
 from mod_public_chat_api import public_chat_timeout
+from oauth import provider as oauth_provider
 from push_notifications import push_subscribe, push_unsubscribe, service_worker
 from puzzle import puzzle_complete, puzzle_vote
 from report_api import (

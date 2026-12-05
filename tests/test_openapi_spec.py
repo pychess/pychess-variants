@@ -73,6 +73,36 @@ class OpenApiSpecTestCase(AioHTTPTestCase):
             self.assertEqual("query", param["in"])
             self.assertFalse(param["required"])
 
+    async def test_openapi_documents_public_oauth_flow(self):
+        payload = await self._openapi_payload()
+        paths = payload["paths"]
+        authorize = paths["/oauth"]["get"]
+        token = paths["/api/token"]["post"]
+        account = paths["/api/oauth/account"]["get"]
+        for operation in (authorize, token, account):
+            self.assertEqual(operation["tags"], ["OAuth"])
+        self.assertNotIn("/oauth/consent", paths)
+        self.assertNotIn("security", payload)
+        self.assertNotIn("security", authorize)
+        self.assertNotIn("security", token)
+
+        flow = payload["components"]["securitySchemes"]["PyChessOAuth"]["flows"][
+            "authorizationCode"
+        ]
+        self.assertEqual(flow["authorizationUrl"], "https://www.pychess.org/oauth")
+        self.assertEqual(flow["tokenUrl"], "https://www.pychess.org/api/token")
+        self.assertEqual(flow["scopes"], {})
+        self.assertEqual(account["security"], [{"PyChessOAuth": []}])
+
+        params = {param["name"]: param for param in authorize["parameters"]}
+        self.assertTrue(params["code_challenge_method"]["required"])
+        self.assertEqual(params["code_challenge_method"]["schema"]["enum"], ["S256"])
+        form = token["requestBody"]["content"]["application/x-www-form-urlencoded"]["schema"]
+        self.assertEqual(
+            set(form["required"]),
+            {"grant_type", "code", "client_id", "redirect_uri", "code_verifier"},
+        )
+
     async def test_openapi_generic_sanity_for_all_documented_operations(self):
         payload = await self._openapi_payload()
         paths = payload["paths"]

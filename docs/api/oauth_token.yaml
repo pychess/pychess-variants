@@ -1,0 +1,88 @@
+summary: Exchange an authorization code
+description: |
+  Exchange the code from the browser callback on your server. Use the same client ID
+  and exact callback URL supplied at authorization, along with the original PKCE
+  verifier. The code can be redeemed once. The access token expires after 300 seconds.
+
+  Configure your client with token endpoint authentication method `none` and send
+  `client_id` in the form body.
+
+tags:
+  - OAuth
+operationId: exchangePyChessOAuthCode
+
+requestBody:
+  required: true
+  content:
+    application/x-www-form-urlencoded:
+      schema:
+        type: object
+        required: [grant_type, code, client_id, redirect_uri, code_verifier]
+        properties:
+          grant_type:
+            type: string
+            enum: [authorization_code]
+          code:
+            type: string
+            description: Single-use code returned in the callback.
+          client_id:
+            type: string
+            example: example.com
+          redirect_uri:
+            type: string
+            format: uri
+            example: https://example.com/auth/pychess/callback
+          code_verifier:
+            type: string
+            description: The original verifier used to generate the S256 challenge.
+            pattern: '^[A-Za-z0-9._~-]{43,128}$'
+
+responses:
+  "200":
+    description: Identity access token.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [access_token, token_type, expires_in]
+          properties:
+            access_token:
+              type: string
+            token_type:
+              type: string
+              enum: [Bearer]
+            expires_in:
+              type: integer
+              description: Token lifetime in seconds.
+              example: 300
+  "400":
+    description: Malformed request, unsupported grant, or an invalid, expired or redeemed code.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [error]
+          properties:
+            error:
+              type: string
+              example: invalid_grant
+            error_description:
+              type: string
+  "401":
+    description: Missing or invalid client ID, or an attempt to authenticate with HTTP Basic.
+    headers:
+      WWW-Authenticate:
+        schema:
+          type: string
+          example: 'Basic realm="PyChess"'
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [error]
+          properties:
+            error:
+              type: string
+              example: invalid_client
+            error_description:
+              type: string
