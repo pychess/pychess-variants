@@ -39,6 +39,7 @@ import type { AliceBoardName } from './aliceBoard';
 import { BoardSummaryView } from './accessibility/boardSummary';
 import { ChessgroundKeyboard } from './accessibility/chessgroundKeyboard';
 import { KeyboardMove, KeyboardMoveCommands } from './accessibility/keyboardMove';
+import { buildKeyboardMoveSections } from './accessibility/keyboardMoveCommands';
 import { result } from './result';
 
 export abstract class GameController extends ChessgroundController implements ChatController {
@@ -400,7 +401,7 @@ export abstract class GameController extends ChessgroundController implements Ch
     openKeyboardHelp() {
         this.keyboardHelpOpen = true;
         document.addEventListener('keydown', this.onGameKeyboardHelpKeyDown, true);
-        showGameKeyboardHelp(this, buildGameKeyboardHelpSections(this));
+        showGameKeyboardHelp(this, [...buildGameKeyboardHelpSections(this), ...buildKeyboardMoveSections(this)]);
     }
 
     closeKeyboardHelp() {

@@ -3,7 +3,7 @@ import { h, type VNode } from 'snabbdom';
 import { _ } from '../i18n';
 import { patch } from '../document';
 import type { AnalysisController } from './analysisCtrl';
-import { buildKeyboardMoveSections } from '../gameKeyboardHelp';
+import { buildKeyboardMoveSections } from '../accessibility/keyboardMoveCommands';
 
 interface ShortcutItem {
     keys: string[];
@@ -23,24 +23,19 @@ export function isKeyboardHelpShortcut(event: KeyboardEvent) {
     return event.key === '?' || (event.key === '/' && event.shiftKey);
 }
 
-// Whole names only, per part of a combination: the move input's words ("upv", "downv") are keys too.
+// Whole words only: the move input's words ("upv", "downv") are keys too.
 function formatKeyLabel(key: string) {
-    const names: Record<string, string> = {
-        left: _('Left arrow'),
-        right: _('Right arrow'),
-        up: _('Up arrow'),
-        down: _('Down arrow'),
-        home: _('Home'),
-        end: _('End'),
-        shift: _('Shift'),
-        enter: _('Enter'),
-        space: _('Space'),
-        escape: _('Escape'),
-    };
     return key
-        .split('+')
-        .map(part => names[part] ?? part)
-        .join('+');
+        .replace(/\bleft\b/i, _('Left arrow'))
+        .replace(/\bright\b/i, _('Right arrow'))
+        .replace(/\bup\b/i, _('Up arrow'))
+        .replace(/\bdown\b/i, _('Down arrow'))
+        .replace(/\bhome\b/i, _('Home'))
+        .replace(/\bend\b/i, _('End'))
+        .replace(/\bshift\b/i, _('Shift'))
+        .replace(/\benter\b/i, _('Enter'))
+        .replace(/\bspace\b/i, _('Space'))
+        .replace(/\bescape\b/i, _('Escape'));
 }
 
 function renderKey(key: string): VNode {

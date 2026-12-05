@@ -10,7 +10,7 @@ import { JSONObject } from './types';
 import { _, ngettext } from './i18n';
 import { patch } from './document';
 import { ariaHiddenAttr } from './accessibility/aria';
-import type { KeyboardMoveCommands } from './accessibility/keyboardMove';
+import { roundCommands } from './accessibility/keyboardMoveCommands';
 import { boardSettings } from './boardSettings';
 import { Clock } from './clock';
 import { materializeGameHistory } from './analysis/gameHistory';
@@ -815,7 +815,7 @@ export class RoundController extends GameController {
         );
     };
 
-    private goBerserk = () => {
+    goBerserk = () => {
         if (this.berserkable) {
             this.berserkable = false;
             this.berserk(this.mycolor);
@@ -823,27 +823,17 @@ export class RoundController extends GameController {
         }
     };
 
-    // Typed "draw" and "resign" act at once, as lichess's; a click asks first.
-    keyboardMoveCommands(): KeyboardMoveCommands {
-        const playing = !this.spectator && this.status < 0;
-        const opponent = this.mycolor === 'white' ? this.bplayer : this.wplayer;
-        return {
-            clock: () => this.boardSummary.clockText(),
-            ...(this.spectator ? {} : { who: () => opponent }),
-            ...(playing ? { draw: () => void this.draw(true), resign: () => void this.resign(true) } : {}),
-            ...(playing && this.berserkable ? { zerk: this.goBerserk } : {}),
-        };
+    keyboardMoveCommands() {
+        return roundCommands(this);
     }
 
-    private draw = async (immediately = false) => {
-        if (!immediately) {
-            const confirmed = await confirmDialog({
-                text: _('Are you sure you want to draw?'),
-                confirmText: _('Offer draw'),
-                cancelText: _('Cancel'),
-            });
-            if (!confirmed) return;
-        }
+    private draw = async () => {
+        const confirmed = await confirmDialog({
+            text: _('Are you sure you want to draw?'),
+            confirmText: _('Offer draw'),
+            cancelText: _('Cancel'),
+        });
+        if (!confirmed) return;
         this.doSend({ type: 'draw', gameId: this.gameId });
         this.setDialog(_('Draw offer sent'));
     };
@@ -942,8 +932,8 @@ export class RoundController extends GameController {
         if (el) el.style.display = 'flex';
     };
 
-    private resign = async (immediately = false) => {
-        const skipConfirm = immediately || localStorage.getItem('confirmresign') === 'false';
+    private resign = async () => {
+        const skipConfirm = localStorage.getItem('confirmresign') === 'false';
         if (!skipConfirm) {
             const confirmed = await confirmDialog({
                 text: _('Are you sure you want to resign?'),

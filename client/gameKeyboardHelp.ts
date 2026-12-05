@@ -5,7 +5,6 @@ import { _ } from './i18n';
 import { patch } from './document';
 import type { Variant } from './variants';
 import { POCKET_HOTKEYS } from './pocketHotkeys';
-import type { KeyboardMove, KeyboardMoveCommands } from './accessibility/keyboardMove';
 
 interface ShortcutItem {
     keys: string[];
@@ -23,8 +22,6 @@ export interface GameKeyboardHelpHost {
     closeKeyboardHelp(): void;
     variant: Variant;
     pocketHotkeyRoles?: readonly cg.Role[];
-    keyboardMove?: KeyboardMove;
-    keyboardMoveCommands?(): KeyboardMoveCommands;
 }
 
 let keyboardHelpVNode: VNode | null = null;
@@ -35,17 +32,15 @@ export function isKeyboardHelpShortcut(event: KeyboardEvent) {
     return event.key === '?' || (event.key === '/' && event.shiftKey);
 }
 
-// Whole names only: the move input's words ("upv", "downv") are keys too.
+// Whole words only: the move input's words ("upv", "downv") are keys too.
 function formatKeyLabel(key: string) {
-    const names: Record<string, string> = {
-        left: _('Left arrow'),
-        right: _('Right arrow'),
-        up: _('Up arrow'),
-        down: _('Down arrow'),
-        enter: _('Enter'),
-        escape: _('Escape'),
-    };
-    return names[key] ?? key;
+    return key
+        .replace(/\bleft\b/i, _('Left arrow'))
+        .replace(/\bright\b/i, _('Right arrow'))
+        .replace(/\bup\b/i, _('Up arrow'))
+        .replace(/\bdown\b/i, _('Down arrow'))
+        .replace(/\benter\b/i, _('Enter'))
+        .replace(/\bescape\b/i, _('Escape'));
 }
 
 function renderKey(key: string): VNode {
@@ -78,43 +73,6 @@ function buildPocketShortcutSection(ctrl: GameKeyboardHelpHost): ShortcutSection
             },
         ],
     };
-}
-
-// Lichess's help for its keyboard move input, when this page shows one: the moves, with an example
-// from the current position so that it is in the variant's own notation, and the page's words.
-export function buildKeyboardMoveSections(ctrl: GameKeyboardHelpHost): ShortcutSection[] {
-    if (!ctrl.keyboardMove?.active()) return [];
-    const [san, uci] = ctrl.keyboardMove.example() ?? ['Nc3', 'b1c3'];
-    const words: Record<string, string> = {
-        clock: _('Read out the clocks'),
-        who: _("Read out the opponent's name"),
-        draw: _('Offer a draw'),
-        resign: _('Resign'),
-        zerk: _('Berserk'),
-        next: _('Next puzzle'),
-        upv: _('Vote up'),
-        downv: _('Vote down'),
-    };
-    const offered = Object.keys(ctrl.keyboardMoveCommands?.() ?? {});
-    return [
-        {
-            title: _('Typing moves'),
-            items: [
-                { keys: ['m'], description: _('Focus the move input') },
-                { keys: [san, uci], description: _('Play a move, as the move list writes it or by its squares') },
-                { keys: ['enter'], description: _('Play the move typed so far, or confirm a correspondence move') },
-                { keys: ['escape'], description: _('Leave the move input') },
-            ],
-        },
-        {
-            title: _('Typing commands'),
-            items: [
-                ...offered.map(word => ({ keys: [word], description: words[word] })),
-                ...(document.getElementById('chat-entry') ? [{ keys: ['/'], description: _('Focus the chat') }] : []),
-                { keys: ['help', '?'], description: _('Show keyboard shortcuts') },
-            ],
-        },
-    ];
 }
 
 export function buildGameKeyboardHelpSections(
@@ -151,7 +109,6 @@ export function buildGameKeyboardHelpSections(
         });
     }
 
-    sections.push(...buildKeyboardMoveSections(ctrl));
     return sections;
 }
 

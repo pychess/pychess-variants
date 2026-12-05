@@ -4,10 +4,10 @@ import { uci2LastMove } from '../chess';
 import { Step } from '../messages';
 import { BugBoardName, PyChessModel } from '../types';
 import type { KeyboardMoveCommands } from '../accessibility/keyboardMove';
+import { buildKeyboardMoveSections } from '../accessibility/keyboardMoveCommands';
 import { _ } from '../i18n';
 import {
     buildGameKeyboardHelpSections,
-    buildKeyboardMoveSections,
     hideGameKeyboardHelp,
     isKeyboardHelpShortcut,
     showGameKeyboardHelp,

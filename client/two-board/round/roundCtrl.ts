@@ -29,7 +29,7 @@ import {
     MsgViewRematch,
 } from '../../roundType';
 import { BoardName, BugBoardName, JSONObject, PyChessModel } from '../../types';
-import type { KeyboardMoveCommands } from '../../accessibility/keyboardMove';
+import { bughouseRoundCommands } from '../../accessibility/keyboardMoveCommands';
 import { GameControllerBughouse } from '../common/gameCtrl';
 import { BLACK, WHITE, getTurnColor, uci2LastMove } from '../../chess';
 import { result } from '../../result';
@@ -527,16 +527,8 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
         this.socket.doSend({ type: 'draw', gameId: this.gameId });
     };
 
-    // As the single-board round's; draw and resign ask no confirmation here to begin with.
-    override boardKeyboardMoveCommands(board: GameControllerBughouse): KeyboardMoveCommands {
-        const color = this.seats.myColor(board.boardName);
-        if (color === undefined) return {};
-        const opponent = this.seats.byBoardAndColor(board.boardName, color === 'white' ? 'black' : 'white').player.username;
-        return {
-            clock: () => board.boardSummary.clockText(),
-            who: () => opponent,
-            ...(this.isGameOver() ? {} : { draw: this.draw, resign: this.resign }),
-        };
+    override boardKeyboardMoveCommands(board: GameControllerBughouse) {
+        return bughouseRoundCommands(this, board);
     }
     //
     // Accepting sends the same message; the server knows it is an acceptance because it

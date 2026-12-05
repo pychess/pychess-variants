@@ -11,7 +11,7 @@ import { variants } from './variants';
 import { RatedSettings, AutoNextSettings } from './puzzleSettings';
 import { boardSettings } from './boardSettings';
 import { updatePoint } from './info';
-import type { KeyboardMoveCommands } from './accessibility/keyboardMove';
+import { puzzleCommands } from './accessibility/keyboardMoveCommands';
 
 export class PuzzleController extends AnalysisController {
     username: string;
@@ -531,14 +531,8 @@ export class PuzzleController extends AnalysisController {
         }
     }
 
-    // Lichess's puzzle words, once the puzzle is over and its vote and continue links are shown.
-    keyboardMoveCommands(): KeyboardMoveCommands {
-        if (!this.completed) return {};
-        return {
-            next: () => this.continueTraining(this.variant.name),
-            upv: () => this.postVote(true),
-            downv: () => this.postVote(false),
-        };
+    keyboardMoveCommands() {
+        return puzzleCommands(this);
     }
 
     continueTraining(variant: string) {
