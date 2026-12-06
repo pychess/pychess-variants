@@ -3,9 +3,8 @@ import * as cg from 'chessgroundx/types';
 import { uci2LastMove } from '../chess';
 import { Step } from '../messages';
 import { BugBoardName, PyChessModel } from '../types';
-import { buildKeyboardMoveSections, type KeyboardMoveCommands } from '../accessibility/keyboardMoveCommands';
-import { _ } from '../i18n';
-import { buildGameKeyboardHelpSections, KeyboardHelp } from '../keyboardHelp';
+import type { KeyboardMoveCommands } from '../accessibility/keyboardMoveCommands';
+import { TwoBoardKeyboardHelp } from '../keyboardHelp';
 import { Variant, VARIANTS } from '../variants';
 import { boardSettings } from '@/boardSettings';
 import { ChessgroundController } from '@/cgCtrl';
@@ -142,12 +141,8 @@ export abstract class TwoBoardController {
         return undefined;
     }
 
-    // One dialog for the page, whichever '?' opened it: the page's keys, then the move input of
-    // the viewer's own board.
-    keyboardHelp = new KeyboardHelp(() => [
-        ...buildGameKeyboardHelpSections(this, { flipDescription: _('Flip boards') }),
-        ...buildKeyboardMoveSections(ownBoardName(this.seats) === 'a' ? this.boardA : this.boardB),
-    ]);
+    // One dialog for the page, whichever '?' opened it.
+    keyboardHelp = new TwoBoardKeyboardHelp(this, () => (ownBoardName(this.seats) === 'a' ? this.boardA : this.boardB));
 
     openKeyboardHelp() {
         this.keyboardHelp.show();

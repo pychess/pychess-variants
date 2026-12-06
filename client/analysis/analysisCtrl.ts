@@ -37,7 +37,7 @@ import { createWebsocket } from '@/socket/webSocketUtils';
 import { setPocketRowCssVars } from '../pocketRow';
 import { updateCount, updatePoint } from '../info';
 import { fogFen, variantConfigIni } from '../variants';
-import { buildKeyboardHelpSections } from './keyboardHelp';
+import { AnalysisKeyboardHelp, type KeyboardHelp } from '../keyboardHelp';
 import { PvHoverPreview } from './pvHoverPreview';
 import { alertDialog } from '../alertDialog';
 import { confirmDialog } from '../confirmDialog';
@@ -144,6 +144,7 @@ export class AnalysisController extends GameController {
     readonly tree: AnalysisTreeController;
     readonly analysisContext: AnalysisContext;
     readonly analysisExtension?: AnalysisExtension;
+    keyboardHelp: KeyboardHelp = new AnalysisKeyboardHelp(this);
     private readonly pvHoverPreview: PvHoverPreview;
     private readonly browserSearch: BrowserSearchBackend;
     private searchBackend: AnalysisSearchBackend;
@@ -497,9 +498,6 @@ export class AnalysisController extends GameController {
         super.destroy();
     }
 
-    keyboardHelpSections() {
-        return buildKeyboardHelpSections(this);
-    }
 
     get analysisTree() {
         return this.tree.analysisTree;

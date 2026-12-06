@@ -27,14 +27,14 @@ import type { Config } from 'chessgroundx/config';
 import { fogFen, Variant } from './variants';
 import { renderSpectators } from './spectators';
 import { animatePassMove } from './passMove';
-import { buildGameKeyboardHelpSections, KeyboardHelp, type ShortcutSection } from './keyboardHelp';
+import { GameKeyboardHelp, type KeyboardHelp } from './keyboardHelp';
 import { boardSettings } from './boardSettings';
 import { aliceBoardFen } from './aliceBoard';
 import type { AliceBoardName } from './aliceBoard';
 import { BoardSummaryView } from './accessibility/boardSummary';
 import { ChessgroundKeyboard } from './accessibility/chessgroundKeyboard';
 import { KeyboardMove } from './accessibility/keyboardMove';
-import { buildKeyboardMoveSections, type KeyboardMoveCommands } from './accessibility/keyboardMoveCommands';
+import type { KeyboardMoveCommands } from './accessibility/keyboardMoveCommands';
 import { placeAfter, showPosition } from './accessibility/accessibility';
 import { result } from './result';
 
@@ -118,7 +118,7 @@ export abstract class GameController extends ChessgroundController implements Ch
 
     undo?: any;
 
-    keyboardHelp = new KeyboardHelp(() => this.keyboardHelpSections());
+    keyboardHelp: KeyboardHelp = new GameKeyboardHelp(this);
     boardSummary: BoardSummaryView;
     keyboard: ChessgroundKeyboard;
     keyboardMove: KeyboardMove;
@@ -365,11 +365,6 @@ export abstract class GameController extends ChessgroundController implements Ch
     /** The typed commands this page can do (the move input adds help and '/'). */
     keyboardMoveCommands(): KeyboardMoveCommands {
         return {};
-    }
-
-    /** This page's lists for the keyboard help dialog; the analysis page has its own. */
-    keyboardHelpSections(): ShortcutSection[] {
-        return [...buildGameKeyboardHelpSections(this), ...buildKeyboardMoveSections(this)];
     }
 
     openKeyboardHelp() {

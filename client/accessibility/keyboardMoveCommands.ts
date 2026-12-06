@@ -56,7 +56,7 @@ export function puzzleCommands(ctrl: PuzzleController): KeyboardMoveCommands {
     };
 }
 
-interface KeyboardMoveHost {
+export interface KeyboardMoveHost {
     keyboardMove?: KeyboardMove;
     keyboardMoveCommands?(): KeyboardMoveCommands;
 }

@@ -5,21 +5,22 @@ import { _ } from './i18n';
 import { patch } from './document';
 import type { Variant } from './variants';
 import { POCKET_HOTKEYS } from './pocketHotkeys';
+import { buildKeyboardMoveSections, type KeyboardMoveHost } from './accessibility/keyboardMoveCommands';
 
-export interface ShortcutItem {
+interface ShortcutItem {
     keys: string[];
     description: string;
     compactKeys?: boolean;
 }
 
-export interface ShortcutSection {
+interface ShortcutSection {
     title: string;
     items: ShortcutItem[];
     wide?: boolean;
 }
 
-/** What the game pages' list reads from the page's controller. */
-export interface GameKeyboardHelpHost {
+/** What the lists read from the page's controller. */
+interface KeyboardHelpHost extends KeyboardMoveHost {
     variant: Variant;
     pocketHotkeyRoles?: readonly cg.Role[];
 }
@@ -58,7 +59,7 @@ function renderKeys(keys: string[], compact = false): VNode {
     );
 }
 
-function buildPocketShortcutSection(ctrl: GameKeyboardHelpHost): ShortcutSection | null {
+function buildPocketShortcutSection(ctrl: KeyboardHelpHost): ShortcutSection | null {
     const roles = ctrl.pocketHotkeyRoles;
     if (!roles?.length) return null;
 
@@ -75,8 +76,8 @@ function buildPocketShortcutSection(ctrl: GameKeyboardHelpHost): ShortcutSection
     };
 }
 
-export function buildGameKeyboardHelpSections(
-    ctrl: GameKeyboardHelpHost,
+function buildGameKeyboardHelpSections(
+    ctrl: KeyboardHelpHost,
     options: { flipDescription?: string } = {},
 ): ShortcutSection[] {
     const sections: ShortcutSection[] = [
@@ -112,15 +113,62 @@ export function buildGameKeyboardHelpSections(
     return sections;
 }
 
+function buildAnalysisKeyboardHelpSections(ctrl: KeyboardHelpHost): ShortcutSection[] {
+    const sections: ShortcutSection[] = [
+        {
+            title: _('Navigation'),
+            items: [
+                { keys: ['left'], description: _('Previous move') },
+                { keys: ['right'], description: _('Next move') },
+                { keys: ['up', 'home', '0'], description: _('First move') },
+                { keys: ['down', 'end', '$'], description: _('Last move') },
+                { keys: ['shift+left'], description: _('Previous variation') },
+                { keys: ['shift+right'], description: _('Next variation') },
+                { keys: ['shift+up'], description: _('Start of variation') },
+                { keys: ['shift+down'], description: _('End of variation') },
+            ],
+        },
+        {
+            title: _('Board'),
+            items: [
+                { keys: ['f'], description: _('Flip board') },
+                { keys: ['p'], description: _('Copy position reference') },
+                { keys: ['?'], description: _('Show keyboard shortcuts') },
+            ],
+        },
+    ];
+
+    if (ctrl.variant.rules.gate || ctrl.variant.name === 'duck' || ctrl.variant.name === 'supply') {
+        sections.push({
+            title: _('Input'),
+            items: [{ keys: ['enter'], description: _('Confirm current move input') }],
+        });
+    }
+
+    return sections;
+}
+
 /**
- * The keyboard shortcuts dialog. The page supplies its sections; Escape or `?` closes it, the
- * other keys stay in it but Tab, and focus goes back to where it was.
+ * The keyboard shortcuts dialog; each kind of page has its subclass, below. While it is open it
+ * keeps every key but Tab; Escape or `?` closes it and gives focus back.
  */
-export class KeyboardHelp {
+export abstract class KeyboardHelp {
     private vnode: VNode | null = null;
     private returnFocus: HTMLElement | null = null;
 
-    constructor(private readonly sections: () => ShortcutSection[]) {}
+    constructor(protected readonly host: KeyboardHelpHost) {}
+
+    /** The page's own shortcuts; the move input's follow them. */
+    protected abstract pageSections(): ShortcutSection[];
+
+    /** The controller whose move input the dialog describes. */
+    protected moveInput(): KeyboardMoveHost {
+        return this.host;
+    }
+
+    sections(): ShortcutSection[] {
+        return [...this.pageSections(), ...buildKeyboardMoveSections(this.moveInput())];
+    }
 
     toggle(): void {
         if (this.vnode) this.hide();
@@ -159,6 +207,36 @@ export class KeyboardHelp {
         event.stopPropagation();
         if (event.key === 'Escape' || isKeyboardHelpShortcut(event)) this.hide();
     };
+}
+
+export class GameKeyboardHelp extends KeyboardHelp {
+    protected pageSections(): ShortcutSection[] {
+        return buildGameKeyboardHelpSections(this.host);
+    }
+}
+
+export class AnalysisKeyboardHelp extends KeyboardHelp {
+    protected pageSections(): ShortcutSection[] {
+        return buildAnalysisKeyboardHelpSections(this.host);
+    }
+}
+
+/** One dialog for a two-board page: its keys, then the move input of the viewer's own board. */
+export class TwoBoardKeyboardHelp extends KeyboardHelp {
+    constructor(
+        host: KeyboardHelpHost,
+        private readonly ownBoard: () => KeyboardMoveHost,
+    ) {
+        super(host);
+    }
+
+    protected pageSections(): ShortcutSection[] {
+        return buildGameKeyboardHelpSections(this.host, { flipDescription: _('Flip boards') });
+    }
+
+    protected moveInput(): KeyboardMoveHost {
+        return this.ownBoard();
+    }
 }
 
 function view(close: () => void, sections: ShortcutSection[]): VNode {
