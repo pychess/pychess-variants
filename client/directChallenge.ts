@@ -94,8 +94,7 @@ export function directChallengeView(model: PyChessModel): VNode[] {
         if (action === 'cancel' && challenge !== null) {
             challenge = { ...challenge, status: 'canceled' };
         } else if (action === 'decline' && challenge !== null) {
-            const declineReason = DECLINE_REASONS.find(item => item.key === declineReasonKey)?.label ?? '';
-            challenge = { ...challenge, status: 'declined', declineReason };
+            challenge = { ...challenge, status: 'declined', declineReason: declineReasonKey };
         }
         redraw();
 
@@ -209,8 +208,11 @@ export function directChallengeView(model: PyChessModel): VNode[] {
     }
 
     function terminalInfo(current: HeaderChallenge) {
-        if (current.status === 'declined' && current.declineReason) {
-            return h('div.inviteinfo', [h('div', current.declineReason)]);
+        // The server sends the key; text stored before keys is shown as it is.
+        const declineReason =
+            DECLINE_REASONS.find(item => item.key === current.declineReason)?.label ?? current.declineReason;
+        if (current.status === 'declined' && declineReason) {
+            return h('div.inviteinfo', [h('div', declineReason)]);
         }
         if (current.status === 'canceled') {
             return h('div');

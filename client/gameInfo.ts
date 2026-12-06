@@ -6,7 +6,7 @@ import { aiDisplayName, aiLevel, gameType, renderRdiff } from './result';
 import { timeago } from './datetime';
 import { alternateStartName, timeControlStr } from './view';
 import { PyChessModel } from './types';
-import { alternateStartLabel, VARIANTS, variantKey } from './variants';
+import { VARIANTS, variantKey } from './variants';
 import { displayUsername, userLink } from './user';
 
 export function gameInfo(model: PyChessModel): VNode {
@@ -34,7 +34,7 @@ export function gameInfo(model: PyChessModel): VNode {
                             variant.displayName(chess960),
                         ),
                     ]),
-                    h('div', altStartName ? alternateStartLabel(altStartName) : ''),
+                    h('div', altStartName ? variant.alternateStart![altStartName].label : ''),
                     h(
                         'div',
                         Number(model['status']) >= 0

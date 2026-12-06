@@ -5,7 +5,7 @@ import * as cg from 'chessgroundx/types';
 
 import { _, ngettext, pgettext, languageSettings } from './i18n';
 import { alertDialog } from './alertDialog';
-import { alternateStartLabel, ensureCataloguedVariantsLoaded, getLastMoveFen, VARIANTS } from './variants';
+import { ensureCataloguedVariantsLoaded, getLastMoveFen, VARIANTS } from './variants';
 import { patch } from './document';
 import { updateTimeago } from './datetime';
 import { infiniteScroll } from './infiniteScroll';
@@ -157,7 +157,7 @@ export function renderGames(model: PyChessModel, games: Game[]) {
                         // h('div.info1.icon', { attrs: { "data-icon": (game["z"] === 1) ? "V" : "" } }),
                         h('div.info2', [
                             h('div.tc', tc + ' • ' + gameType(game['y']) + ' • ' + variant.displayName(chess960)),
-                            h('div', altStartName ? alternateStartLabel(altStartName) : ''),
+                            h('div', altStartName ? variant.alternateStart![altStartName].label : ''),
                             h('div', tournamentInfo(game)),
                         ]),
                     ]),

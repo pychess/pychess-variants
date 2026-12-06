@@ -11,7 +11,6 @@ import { colorName } from './variantColor';
 import { patch } from './document';
 import { boardSettings } from './boardSettings';
 import {
-    alternateStartLabel,
     canRateStart,
     CATALOGUED_VARIANT_ICON,
     devVariants,
@@ -1190,8 +1189,8 @@ export class LobbyController {
                             on: { input: () => this.setAlternateStart(variant) },
                             hook: { insert: () => this.setAlternateStart(variant) },
                         },
-                        Object.keys(variant.alternateStart).map(alt =>
-                            h('option', { props: { value: alt } }, alternateStartLabel(alt)),
+                        Object.entries(variant.alternateStart).map(([alt, start]) =>
+                            h('option', { props: { value: alt } }, start.label),
                         ),
                     ),
                 ]),
