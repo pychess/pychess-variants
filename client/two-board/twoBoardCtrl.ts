@@ -142,8 +142,12 @@ export abstract class TwoBoardController {
         return undefined;
     }
 
+    board(name: BugBoardName): GameControllerBughouse {
+        return name === 'a' ? this.boardA : this.boardB;
+    }
+
     // One dialog for the page, whichever '?' opened it.
-    keyboardHelp = new TwoBoardKeyboardHelp(this, () => (ownBoardName(this.seats) === 'a' ? this.boardA : this.boardB));
+    keyboardHelp = new TwoBoardKeyboardHelp(this, () => this.board(ownBoardName(this.seats)));
 
     openKeyboardHelp() {
         this.keyboardHelp.show();
@@ -165,8 +169,7 @@ export abstract class TwoBoardController {
             teams[0].name(displayUsername),
             teams[1].name(displayUsername),
         );
-        const own = ownBoardName(this.seats) === 'a' ? this.boardA : this.boardB;
-        own.boardSummary.setStatus(text);
+        this.board(ownBoardName(this.seats)).boardSummary.setStatus(text);
     }
 
     protected stampStepPlys = (step: Step, idx: number): void => {
@@ -195,13 +198,15 @@ export abstract class TwoBoardController {
     };
 
     protected goPlyCore = (step: Step) => {
-        const board = step.boardName === 'a' ? this.boardA : this.boardB;
+        // The first step has no board name; treat it as board A's, so each board gets its own position.
+        const name = step.boardName || 'a';
+        const board = this.board(name);
 
-        const fen = step.boardName === 'a' ? step.fen : step.fenB;
-        const fenPartner = step.boardName === 'b' ? step.fen : step.fenB;
+        const fen = name === 'a' ? step.fen : step.fenB;
+        const fenPartner = name === 'b' ? step.fen : step.fenB;
 
-        const move = step.boardName === 'a' ? uci2LastMove(step.move) : uci2LastMove(step.moveB);
-        const movePartner = step.boardName === 'b' ? uci2LastMove(step.move) : uci2LastMove(step.moveB);
+        const move = name === 'a' ? uci2LastMove(step.move) : uci2LastMove(step.moveB);
+        const movePartner = name === 'b' ? uci2LastMove(step.move) : uci2LastMove(step.moveB);
 
         return { board, fen, fenPartner, move, movePartner };
     };

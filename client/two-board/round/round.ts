@@ -287,10 +287,12 @@ export function roundView(model: PyChessModel): VNode[] {
                 ]),
                 // The draw/rematch prompt used to be here, as `.bug-offer-dialog`
                 // holding `#offer-dialog` in its own full-width `toolsB` row below
-                // both boards. An offer is now a look on the control that made it —
-                // the draw button turns green to be accepted, the rematch button is
-                // replaced in place by an accept/decline pair — so there is nothing
-                // left for a strip to hold, and the row went with the element.
+                // both boards. An offer is now a look on the Draw and Rematch controls
+                // themselves — the draw button turns green for the team asked, and is
+                // disabled for the offering team until the other team accepts, declines
+                // or moves; the rematch button is replaced in place by an accept/decline
+                // pair — so there is nothing left for a strip to hold, and the row went
+                // with the element.
                 // The tools column is this page's own element, carrying its
                 // `grid-area: tools` and the `min-width: 0` that makes the column
                 // yield before a board is pushed off screen; the widget supplies

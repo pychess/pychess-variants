@@ -275,7 +275,7 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
             if (myBoards.length === 1) {
                 const boardName = myBoards[0];
                 const color = this.seats.myColor(boardName)!;
-                const board = boardName === 'a' ? this.boardA : this.boardB;
+                const board = this.board(boardName);
                 bindPocketHotkeys(board.chessground, color, this.variant.pocket.roles[color]);
             }
         }
@@ -297,7 +297,7 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
             const view = this.viewOf(seat);
             const clock = view.createClock(this.base, this.inc);
             seat.clock = clock;
-            const summary = (seat.boardName === 'a' ? this.boardA : this.boardB).boardSummary;
+            const summary = this.board(seat.boardName).boardSummary;
             summary.followClock(clock, () => seat.color);
             view.renderPlayerBar(seat.player, this.level);
         });
@@ -922,14 +922,14 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
             // for ever, and 1.2.3.4 heals itself the way the tree says it does: the move goes, the
             // board reopens, and the reader can play again.
             (board, move) => {
-                const ground = board === 'a' ? this.boardA : this.boardB;
+                const ground = this.board(board);
                 return ground.ffishBoard.legalMoves().split(' ').includes(move);
             },
             // Whose turn the arriving position leaves it — the other fact the controller cannot
             // hold, and the one that decides whether an armed premove goes now. Read after the
             // repaint for the same reason the legality question is: this must describe the
             // position the server just sent.
-            board => (board === 'a' ? this.boardA : this.boardB).turnColor === this.seats.myColor(board),
+            board => this.board(board).turnColor === this.seats.myColor(board),
         );
 
         // BRANCH 1.1.4 — the server has sent us a position older than one it had already shown us,
@@ -1024,7 +1024,7 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
      */
     private replayPendingMove = (boardName: BugBoardName, move: string | undefined) => {
         if (move === undefined) return;
-        const board = boardName === 'a' ? this.boardA : this.boardB;
+        const board = this.board(boardName);
         const dest = move.slice(-2) as cg.Key;
 
         // A DROP TAKES NOTHING AND COMES OUT OF OUR OWN POCKET. `P@e4` has no origin square, so it
@@ -1344,7 +1344,7 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
              */
             const msgStep = msg.steps[msg.steps.length - 1];
             const boardName = msgStep.boardName as BugBoardName;
-            const board = boardName === 'a' ? this.boardA : this.boardB;
+            const board = this.board(boardName);
             const check = boardName == 'a' ? msg.check : msg.checkB!;
             const clocks = boardName == 'a' ? msg.clocks : msg.clocksB!;
             const fen = boardName == 'a' ? msgStep.fen : msgStep.fenB!;

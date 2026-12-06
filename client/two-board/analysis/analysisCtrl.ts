@@ -329,7 +329,7 @@ export default class AnalysisControllerBughouse extends TwoBoardController {
             if (!node) return;
 
             const step = node.step;
-            const activeBoard = step.boardName === 'b' ? this.boardB : this.boardA;
+            const activeBoard = this.board(step.boardName || 'a');
             const fenA = step.fen;
             const fenB = step.fenB ?? this.steps[0].fenB!;
             const moveA = uci2LastMove(step.move);
