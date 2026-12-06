@@ -111,6 +111,7 @@ export abstract class TwoBoardController {
         this.base = Number(model['base']);
         this.inc = Number(model['inc']);
         this.status = Number(model['status']);
+        this.result = model['result'];
         this.settings = true;
         this.steps = [];
 

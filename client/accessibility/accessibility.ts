@@ -26,7 +26,12 @@ export function accessibleBoard(chessground: Api, variant: Variant, host: Elemen
     patch(host.children[0], keyboard.boardView());
     patch(host.children[1], BoardSummaryView.placeholder('', 'polite'));
     summary.setPosition(chessground.state.boardState, undefined);
-    return { keyboard, summary };
+    // A new position; the move that made it is written by its squares (the page has no notation).
+    const update = (lastMove: string | undefined) => {
+        summary.setPosition(chessground.state.boardState, lastMove);
+        keyboard.update();
+    };
+    return { summary, update };
 }
 
 /** A new position for a board's summary, its keyboard board, and text typed ahead in its move input. */

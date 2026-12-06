@@ -496,7 +496,7 @@ export function forumView(model: PyChessModel) {
                                 dests,
                             },
                         });
-                        captchaA11y?.keyboard.update();
+                        captchaA11y?.update(undefined);
                     }, 280);
                 }
                 redraw();
@@ -572,7 +572,7 @@ export function forumView(model: PyChessModel) {
                                                 dests,
                                                 events: {
                                                     after(orig: cg.Key, dest: cg.Key) {
-                                                        captchaA11y?.keyboard.update();
+                                                        captchaA11y?.update(orig + dest);
                                                         checkCaptchaMove(
                                                             `${orig} ${dest}`,
                                                             board,

@@ -13,11 +13,12 @@ export type KeyboardMoveCommands = Partial<Record<KeyboardMoveCommand, () => str
 
 // Typed "draw" and "resign" send at once, as lichess's; the buttons ask first.
 export function roundCommands(ctrl: RoundController): KeyboardMoveCommands {
-    const playing = !ctrl.spectator && ctrl.status < 0;
+    // Only players have the input.
+    const playing = ctrl.status < 0;
     const send = (type: string) => ctrl.doSend({ type, gameId: ctrl.gameId });
     return {
         clock: () => ctrl.boardSummary.clockText(),
-        ...(ctrl.spectator ? {} : { who: () => (ctrl.mycolor === 'white' ? ctrl.bplayer : ctrl.wplayer) }),
+        who: () => (ctrl.mycolor === 'white' ? ctrl.bplayer : ctrl.wplayer),
         ...(playing
             ? {
                   draw: () => {
