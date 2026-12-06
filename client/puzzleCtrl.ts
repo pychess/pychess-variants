@@ -2,6 +2,7 @@ import { h, VNode } from 'snabbdom';
 import * as cg from 'chessgroundx/types';
 
 import { _ } from './i18n';
+import { colorName } from './variantColor';
 import { AnalysisController } from './analysis/analysisCtrl';
 import { PyChessModel } from './types';
 import { patch } from './document';
@@ -377,8 +378,8 @@ export class PuzzleController extends AnalysisController {
         const turnColor = this.fullfen.split(' ')[1];
         const pieceColor = turnColor == 'w' ? 'white' : 'black';
         const kingRole = this.variant.kingRoles[0];
-        const first = _(this.variant.colors.first);
-        const second = _(this.variant.colors.second);
+        const first = colorName(this.variant.colors.first);
+        const second = colorName(this.variant.colors.second);
         this.playerEl = patch(
             this.playerEl,
             h(`div.player.${this.variant.pieceFamily}`, [

@@ -1,6 +1,7 @@
 import { h, VNode } from 'snabbdom';
 
 import { _ } from './i18n';
+import { colorName } from './variantColor';
 import { VARIANTS } from './variants';
 import { patch } from './document';
 import { alertDialog } from './alertDialog';
@@ -9,6 +10,7 @@ import { timeControlStr } from './view';
 import { PyChessModel } from './types';
 import { sanitizeURL } from './url';
 import { subscribeHeaderRealtime } from './headerRealtime';
+import { DECLINE_REASONS } from './challengeView';
 
 type ChallengeStatus = 'created' | 'offline' | 'canceled' | 'declined' | 'accepted';
 
@@ -35,24 +37,10 @@ interface ChallengeEnvelope {
 
 function challengeColorText(challenge: HeaderChallenge) {
     const variant = VARIANTS[challenge.variant];
-    if (challenge.color === 'w') return variant ? _(variant.colors.first) : _('White');
-    if (challenge.color === 'b') return variant ? _(variant.colors.second) : _('Black');
+    if (challenge.color === 'w') return variant ? colorName(variant.colors.first) : _('White');
+    if (challenge.color === 'b') return variant ? colorName(variant.colors.second) : _('Black');
     return _('Random side');
 }
-
-const DECLINE_REASONS: Array<{ key: string; label: string }> = [
-    { key: 'generic', label: "I'm not accepting challenges at the moment." },
-    { key: 'later', label: 'This is not the right time for me, please ask again later.' },
-    { key: 'tooFast', label: 'This time control is too fast for me, please challenge again with a slower game.' },
-    { key: 'tooSlow', label: 'This time control is too slow for me, please challenge again with a faster game.' },
-    { key: 'timeControl', label: "I'm not accepting challenges with this time control." },
-    { key: 'rated', label: 'Please send me a rated challenge instead.' },
-    { key: 'casual', label: 'Please send me a casual challenge instead.' },
-    { key: 'standard', label: "I'm not accepting variant challenges right now." },
-    { key: 'variant', label: "I'm not willing to play this variant right now." },
-    { key: 'noBot', label: "I'm not accepting challenges from bots." },
-    { key: 'onlyBot', label: "I'm only accepting challenges from bots." },
-];
 
 export function directChallengeView(model: PyChessModel): VNode[] {
     const challengeId = model.challengeId;

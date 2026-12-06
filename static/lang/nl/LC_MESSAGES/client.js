@@ -1,4 +1,4 @@
-{
+window.PYCHESS_I18N = {
     "About pychess": "Over pychess",
     "Light": "Licht",
     "Dark": "Donker",
@@ -172,4 +172,4 @@
         "language": "nl",
         "plural-forms": "nplurals=2; plural=(n != 1);"
     }
-}
+};

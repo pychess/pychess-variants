@@ -4,6 +4,7 @@ import * as util from 'chessgroundx/util';
 import { writeBoard } from 'chessgroundx/fen';
 
 import { _, ngettext } from '@/i18n';
+import * as variantColor from '@/variantColor';
 import { patch } from '@/document';
 import { ranksUCI } from '@/chess';
 import { pieceName, Variant } from '@/variants';
@@ -61,7 +62,7 @@ export function squareName(variant: Variant, key: cg.Key): string {
 }
 
 export function colorName(variant: Variant, color: cg.Color): string {
-    return _(color === 'white' ? variant.colors.first : variant.colors.second);
+    return variantColor.colorName(color === 'white' ? variant.colors.first : variant.colors.second);
 }
 
 function bySquare(a: cg.Key, b: cg.Key): number {

@@ -1,4 +1,5 @@
 import type { ColorName } from './chess';
+import { _ } from './i18n';
 
 type Rgb = readonly [number, number, number];
 
@@ -31,6 +32,21 @@ const chartFillAlpha: Record<ColorName, number> = {
     Pink: 0.45,
     Green: 0.3,
 };
+
+const colorNames: Record<ColorName, string> = {
+    White: _('White'),
+    Black: _('Black'),
+    Red: _('Red'),
+    Blue: _('Blue'),
+    Gold: _('Gold'),
+    Pink: _('Pink'),
+    Green: _('Green'),
+};
+
+/** A side's colour as shown to the user; the `ColorName` itself stays a key. */
+export function colorName(color: ColorName): string {
+    return colorNames[color];
+}
 
 function cssColor(rgb: Rgb, alpha?: number) {
     if (alpha === undefined) return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;

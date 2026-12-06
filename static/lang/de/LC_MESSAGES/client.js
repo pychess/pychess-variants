@@ -1,4 +1,4 @@
-{
+window.PYCHESS_I18N = {
     "\"To me, how we've got here today is owing to Stockfish in a BIG way. They rallied global volunteers to come together in the open-source spirit and create such a powerful engine for FREE. That's a lot of great minds and computing power they've managed to harness.": "\"Wie wir heute hierher gekommen sind, verdanken wir Stockfish in hohem Maße. Sie haben weltweit Freiwillige zusammengetrommelt, die sich im Open-Source-Geist zusammengetan haben, um eine so leistungsstarke Engine kostenlos zu erstellen. Das sind eine Menge großartiger Köpfe und eine Menge Rechenleistung, die sie sich zunutze machen konnten.",
     "Then we've got Lichess to thank. Lichess was also born out of the same open-source spirit, and it too drew in great people as well. Once Lichess incorporated Stockfish as its brains, the rest is history.": "Dann haben wir Lichess zu danken. Lichess entstand ebenfalls aus einem Open-Source-Geist und zog großartige Menschen an. Als Lichess Stockfisch als Gehirn integriert hatte, war der Rest Geschichte.",
     "Lichess enables the online, real-time, and competitive aspects of game-play. They also bring the enormous power of Stockfish to the masses, who can now benefit from it without configuring a local GUI. I believe this development turns out to be of great consequence and significance.": "Lichess ermöglicht die Online-, Echtzeit- und kompetitiven Aspekte des Spielens. Sie bringen auch die enorme Leistung von Stockfish zu den Massen, die nun davon profitieren können, ohne eine lokale GUI zu konfigurieren. Ich glaube, dass diese Entwicklung sich als von großer Tragweite und Bedeutung erweisen wird.",
@@ -466,4 +466,4 @@
         "language": "de",
         "plural-forms": "nplurals=2; plural=(n != 1);"
     }
-}
+};
