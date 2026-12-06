@@ -268,7 +268,7 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
         Mousetrap.bind('up', () => this.movelistView.selectMove(this, 0));
         Mousetrap.bind('down', () => this.movelistView.selectMove(this, this.steps.length - 1));
         Mousetrap.bind('f', () => this.flipBoards());
-        Mousetrap.bind('?', () => this.helpDialog());
+        Mousetrap.bind('?', () => this.keyboardHelp.toggle());
 
         if (!this.spectator && !this.finishedGame && this.variant.pocket) {
             const myBoards = (['a', 'b'] as const).filter(board => this.seats.myColor(board) !== undefined);

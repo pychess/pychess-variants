@@ -27,12 +27,7 @@ import type { Config } from 'chessgroundx/config';
 import { fogFen, Variant } from './variants';
 import { renderSpectators } from './spectators';
 import { animatePassMove } from './passMove';
-import {
-    buildGameKeyboardHelpSections,
-    hideGameKeyboardHelp,
-    isKeyboardHelpShortcut,
-    showGameKeyboardHelp,
-} from './gameKeyboardHelp';
+import { buildGameKeyboardHelpSections, KeyboardHelp, type ShortcutSection } from './keyboardHelp';
 import { boardSettings } from './boardSettings';
 import { aliceBoardFen } from './aliceBoard';
 import type { AliceBoardName } from './aliceBoard';
@@ -123,11 +118,10 @@ export abstract class GameController extends ChessgroundController implements Ch
 
     undo?: any;
 
-    keyboardHelpOpen: boolean;
+    keyboardHelp = new KeyboardHelp(() => this.keyboardHelpSections());
     boardSummary: BoardSummaryView;
     keyboard: ChessgroundKeyboard;
     keyboardMove: KeyboardMove;
-    private readonly onGameKeyboardHelpKeyDown: (event: KeyboardEvent) => void;
 
     get pocketHotkeyRoles(): readonly cg.Role[] | undefined {
         return !this.spectator && this.status < 0 && this.variant.pocket
@@ -236,30 +230,13 @@ export abstract class GameController extends ChessgroundController implements Ch
 
         this.setDests();
 
-        this.keyboardHelpOpen = false;
-        this.onGameKeyboardHelpKeyDown = (event: KeyboardEvent) => {
-            if (!this.keyboardHelpOpen) return;
-
-            if (event.key === 'Escape' || isKeyboardHelpShortcut(event)) {
-                event.preventDefault();
-                event.stopPropagation();
-                this.closeKeyboardHelp();
-                return;
-            }
-
-            if (event.key === 'Tab') return;
-
-            event.preventDefault();
-            event.stopPropagation();
-        };
-
         Mousetrap.bind('left', () => selectMove(this, this.ply - 1, this.plyVari));
         Mousetrap.bind('right', () => selectMove(this, this.ply + 1, this.plyVari));
         Mousetrap.bind('up', () => selectMove(this, 0));
         Mousetrap.bind('down', () => selectMove(this, this.steps.length - 1));
         Mousetrap.bind('enter', () => this.skipGating());
         Mousetrap.bind('f', () => this.toggleOrientation());
-        Mousetrap.bind('?', () => this.helpDialog());
+        Mousetrap.bind('?', () => this.keyboardHelp.toggle());
 
         if (this.variant.name === 'alice' && aliceBoardEl) {
             this.initAliceSplitBoard(aliceBoardEl, model);
@@ -372,8 +349,7 @@ export abstract class GameController extends ChessgroundController implements Ch
 
     override destroy(): void {
         this.promotion.dismiss();
-        this.closeKeyboardHelp();
-        document.removeEventListener('keydown', this.onGameKeyboardHelpKeyDown, true);
+        this.keyboardHelp.hide();
         Mousetrap.unbind(['left', 'right', 'up', 'down', 'enter', 'f', '?', 's']);
         this.aliceSplitBoard?.destroy();
         super.destroy();
@@ -381,14 +357,6 @@ export abstract class GameController extends ChessgroundController implements Ch
 
     skipGating() {
         this.gating.skipGating();
-    }
-
-    helpDialog() {
-        if (this.keyboardHelpOpen) {
-            this.closeKeyboardHelp();
-        } else {
-            this.openKeyboardHelp();
-        }
     }
 
     /** Enter in an empty move input: a move waiting for confirmation is sent. */
@@ -399,17 +367,13 @@ export abstract class GameController extends ChessgroundController implements Ch
         return {};
     }
 
-    openKeyboardHelp() {
-        this.keyboardHelpOpen = true;
-        document.addEventListener('keydown', this.onGameKeyboardHelpKeyDown, true);
-        showGameKeyboardHelp(this, [...buildGameKeyboardHelpSections(this), ...buildKeyboardMoveSections(this)]);
+    /** This page's lists for the keyboard help dialog; the analysis page has its own. */
+    keyboardHelpSections(): ShortcutSection[] {
+        return [...buildGameKeyboardHelpSections(this), ...buildKeyboardMoveSections(this)];
     }
 
-    closeKeyboardHelp() {
-        if (!this.keyboardHelpOpen) return;
-        this.keyboardHelpOpen = false;
-        document.removeEventListener('keydown', this.onGameKeyboardHelpKeyDown, true);
-        hideGameKeyboardHelp();
+    openKeyboardHelp() {
+        this.keyboardHelp.show();
     }
 
     toggleOrientation(): void {

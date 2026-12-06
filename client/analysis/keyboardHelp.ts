@@ -1,54 +1,11 @@
-import { h, type VNode } from 'snabbdom';
-
 import { _ } from '../i18n';
-import { patch } from '../document';
 import type { AnalysisController } from './analysisCtrl';
+import type { ShortcutSection } from '../keyboardHelp';
 import { buildKeyboardMoveSections } from '../accessibility/keyboardMoveCommands';
 
-interface ShortcutItem {
-    keys: string[];
-    description: string;
-}
+export { isKeyboardHelpShortcut } from '../keyboardHelp';
 
-interface ShortcutSection {
-    title: string;
-    items: ShortcutItem[];
-}
-
-let keyboardHelpVNode: VNode | null = null;
-// What had focus when the dialog opened, given back when it closes.
-let returnFocus: HTMLElement | null = null;
-
-export function isKeyboardHelpShortcut(event: KeyboardEvent) {
-    return event.key === '?' || (event.key === '/' && event.shiftKey);
-}
-
-// Whole words only: the move input's words ("upv", "downv") are keys too.
-function formatKeyLabel(key: string) {
-    return key
-        .replace(/\bleft\b/i, _('Left arrow'))
-        .replace(/\bright\b/i, _('Right arrow'))
-        .replace(/\bup\b/i, _('Up arrow'))
-        .replace(/\bdown\b/i, _('Down arrow'))
-        .replace(/\bhome\b/i, _('Home'))
-        .replace(/\bend\b/i, _('End'))
-        .replace(/\bshift\b/i, _('Shift'))
-        .replace(/\benter\b/i, _('Enter'))
-        .replace(/\bspace\b/i, _('Space'))
-        .replace(/\bescape\b/i, _('Escape'));
-}
-
-function renderKey(key: string): VNode {
-    return h('kbd', formatKeyLabel(key));
-}
-
-function renderKeys(keys: string[]): VNode {
-    return h(
-        'div.keys',
-        keys.flatMap((key, index) => (index === 0 ? [renderKey(key)] : [h('span.sep', _('or')), renderKey(key)])),
-    );
-}
-
+// The analysis page's list for the keyboard help dialog (client/keyboardHelp.ts).
 export function buildKeyboardHelpSections(ctrl: AnalysisController): ShortcutSection[] {
     const sections: ShortcutSection[] = [
         {
@@ -83,97 +40,4 @@ export function buildKeyboardHelpSections(ctrl: AnalysisController): ShortcutSec
 
     sections.push(...buildKeyboardMoveSections(ctrl));
     return sections;
-}
-
-function view(ctrl: AnalysisController): VNode {
-    const sections = buildKeyboardHelpSections(ctrl);
-
-    return h(
-        'div.analysis-keyboard-help',
-        {
-            attrs: {
-                role: 'dialog',
-                'aria-modal': 'true',
-                'aria-labelledby': 'analysis-keyboard-help-title',
-            },
-            on: {
-                click: (event: MouseEvent) => {
-                    if (event.target === event.currentTarget) ctrl.closeKeyboardHelp();
-                },
-            },
-        },
-        [
-            h('div.analysis-keyboard-help__content', [
-                h('div.analysis-keyboard-help__header', [
-                    h('h2#analysis-keyboard-help-title', _('Keyboard shortcuts')),
-                    h(
-                        'button.analysis-keyboard-help__close',
-                        {
-                            attrs: { type: 'button', 'aria-label': _('Close') },
-                            on: { click: () => ctrl.closeKeyboardHelp() },
-                            hook: {
-                                insert: vnode => {
-                                    (vnode.elm as HTMLButtonElement).focus();
-                                },
-                            },
-                        },
-                        '×',
-                    ),
-                ]),
-                h(
-                    'div.analysis-keyboard-help__grid',
-                    sections.map(section =>
-                        h('section.analysis-keyboard-help__section', [
-                            h('h3', section.title),
-                            h('table', [
-                                h(
-                                    'tbody',
-                                    section.items.map(item =>
-                                        h('tr', [
-                                            h('td.keys-cell', renderKeys(item.keys)),
-                                            h('td.description-cell', item.description),
-                                        ]),
-                                    ),
-                                ),
-                            ]),
-                        ]),
-                    ),
-                ),
-            ]),
-        ],
-    );
-}
-
-function ensureContainer() {
-    let element = document.getElementById('analysis-keyboard-help');
-    if (!element) {
-        element = document.createElement('div');
-        element.id = 'analysis-keyboard-help';
-        document.body.appendChild(element);
-    }
-    element.style.display = 'flex';
-    return element;
-}
-
-export function showKeyboardHelp(ctrl: AnalysisController) {
-    const container = ensureContainer();
-    const vnode = view(ctrl);
-
-    if (keyboardHelpVNode === null) {
-        returnFocus = document.activeElement as HTMLElement | null;
-        container.innerHTML = '';
-        const placeholder = document.createElement('div');
-        container.appendChild(placeholder);
-        keyboardHelpVNode = patch(placeholder, vnode);
-    } else {
-        keyboardHelpVNode = patch(keyboardHelpVNode, vnode);
-    }
-}
-
-export function hideKeyboardHelp() {
-    const container = document.getElementById('analysis-keyboard-help');
-    if (container) container.style.display = 'none';
-    keyboardHelpVNode = null;
-    returnFocus?.focus();
-    returnFocus = null;
 }

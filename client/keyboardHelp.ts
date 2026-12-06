@@ -6,27 +6,23 @@ import { patch } from './document';
 import type { Variant } from './variants';
 import { POCKET_HOTKEYS } from './pocketHotkeys';
 
-interface ShortcutItem {
+export interface ShortcutItem {
     keys: string[];
     description: string;
     compactKeys?: boolean;
 }
 
-interface ShortcutSection {
+export interface ShortcutSection {
     title: string;
     items: ShortcutItem[];
     wide?: boolean;
 }
 
+/** What the game pages' list reads from the page's controller. */
 export interface GameKeyboardHelpHost {
-    closeKeyboardHelp(): void;
     variant: Variant;
     pocketHotkeyRoles?: readonly cg.Role[];
 }
-
-let keyboardHelpVNode: VNode | null = null;
-// What had focus when the dialog opened, given back when it closes.
-let returnFocus: HTMLElement | null = null;
 
 export function isKeyboardHelpShortcut(event: KeyboardEvent) {
     return event.key === '?' || (event.key === '/' && event.shiftKey);
@@ -39,7 +35,11 @@ function formatKeyLabel(key: string) {
         .replace(/\bright\b/i, _('Right arrow'))
         .replace(/\bup\b/i, _('Up arrow'))
         .replace(/\bdown\b/i, _('Down arrow'))
+        .replace(/\bhome\b/i, _('Home'))
+        .replace(/\bend\b/i, _('End'))
+        .replace(/\bshift\b/i, _('Shift'))
         .replace(/\benter\b/i, _('Enter'))
+        .replace(/\bspace\b/i, _('Space'))
         .replace(/\bescape\b/i, _('Escape'));
 }
 
@@ -112,7 +112,56 @@ export function buildGameKeyboardHelpSections(
     return sections;
 }
 
-function view(ctrl: GameKeyboardHelpHost, sections: ShortcutSection[]): VNode {
+/**
+ * The keyboard shortcuts dialog. The page supplies its sections; Escape or `?` closes it, the
+ * other keys stay in it but Tab, and focus goes back to where it was.
+ */
+export class KeyboardHelp {
+    private vnode: VNode | null = null;
+    private returnFocus: HTMLElement | null = null;
+
+    constructor(private readonly sections: () => ShortcutSection[]) {}
+
+    toggle(): void {
+        if (this.vnode) this.hide();
+        else this.show();
+    }
+
+    show(): void {
+        const container = ensureContainer();
+        const vnode = view(() => this.hide(), this.sections());
+
+        if (this.vnode === null) {
+            this.returnFocus = document.activeElement as HTMLElement | null;
+            document.addEventListener('keydown', this.onKeyDown, true);
+            container.innerHTML = '';
+            const placeholder = document.createElement('div');
+            container.appendChild(placeholder);
+            this.vnode = patch(placeholder, vnode);
+        } else {
+            this.vnode = patch(this.vnode, vnode);
+        }
+    }
+
+    hide(): void {
+        if (this.vnode === null) return;
+        document.removeEventListener('keydown', this.onKeyDown, true);
+        const container = document.getElementById('keyboard-help');
+        if (container) container.style.display = 'none';
+        this.vnode = null;
+        this.returnFocus?.focus();
+        this.returnFocus = null;
+    }
+
+    private onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Tab') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === 'Escape' || isKeyboardHelpShortcut(event)) this.hide();
+    };
+}
+
+function view(close: () => void, sections: ShortcutSection[]): VNode {
     return h(
         'div.keyboard-help',
         {
@@ -123,7 +172,7 @@ function view(ctrl: GameKeyboardHelpHost, sections: ShortcutSection[]): VNode {
             },
             on: {
                 click: (event: MouseEvent) => {
-                    if (event.target === event.currentTarget) ctrl.closeKeyboardHelp();
+                    if (event.target === event.currentTarget) close();
                 },
             },
         },
@@ -135,7 +184,7 @@ function view(ctrl: GameKeyboardHelpHost, sections: ShortcutSection[]): VNode {
                         'button.keyboard-help__close',
                         {
                             attrs: { type: 'button', 'aria-label': _('Close') },
-                            on: { click: () => ctrl.closeKeyboardHelp() },
+                            on: { click: () => close() },
                             hook: {
                                 insert: vnode => {
                                     (vnode.elm as HTMLButtonElement).focus();
@@ -181,27 +230,4 @@ function ensureContainer() {
     }
     element.style.display = 'flex';
     return element;
-}
-
-export function showGameKeyboardHelp(ctrl: GameKeyboardHelpHost, sections: ShortcutSection[]) {
-    const container = ensureContainer();
-    const vnode = view(ctrl, sections);
-
-    if (keyboardHelpVNode === null) {
-        returnFocus = document.activeElement as HTMLElement | null;
-        container.innerHTML = '';
-        const placeholder = document.createElement('div');
-        container.appendChild(placeholder);
-        keyboardHelpVNode = patch(placeholder, vnode);
-    } else {
-        keyboardHelpVNode = patch(keyboardHelpVNode, vnode);
-    }
-}
-
-export function hideGameKeyboardHelp() {
-    const container = document.getElementById('keyboard-help');
-    if (container) container.style.display = 'none';
-    keyboardHelpVNode = null;
-    returnFocus?.focus();
-    returnFocus = null;
 }

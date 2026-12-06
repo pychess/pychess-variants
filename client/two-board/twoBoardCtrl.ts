@@ -5,12 +5,7 @@ import { Step } from '../messages';
 import { BugBoardName, PyChessModel } from '../types';
 import { buildKeyboardMoveSections, type KeyboardMoveCommands } from '../accessibility/keyboardMoveCommands';
 import { _ } from '../i18n';
-import {
-    buildGameKeyboardHelpSections,
-    hideGameKeyboardHelp,
-    isKeyboardHelpShortcut,
-    showGameKeyboardHelp,
-} from '../gameKeyboardHelp';
+import { buildGameKeyboardHelpSections, KeyboardHelp } from '../keyboardHelp';
 import { Variant, VARIANTS } from '../variants';
 import { boardSettings } from '@/boardSettings';
 import { ChessgroundController } from '@/cgCtrl';
@@ -147,44 +142,16 @@ export abstract class TwoBoardController {
         return undefined;
     }
 
-    keyboardHelpOpen = false;
-
-    helpDialog() {
-        if (this.keyboardHelpOpen) this.closeKeyboardHelp();
-        else this.openKeyboardHelp();
-    }
-
     // One dialog for the page, whichever '?' opened it: the page's keys, then the move input of
     // the viewer's own board.
+    keyboardHelp = new KeyboardHelp(() => [
+        ...buildGameKeyboardHelpSections(this, { flipDescription: _('Flip boards') }),
+        ...buildKeyboardMoveSections(ownBoardName(this.seats) === 'a' ? this.boardA : this.boardB),
+    ]);
+
     openKeyboardHelp() {
-        this.keyboardHelpOpen = true;
-        document.addEventListener('keydown', this.onKeyboardHelpKeyDown, true);
-        const own = ownBoardName(this.seats) === 'a' ? this.boardA : this.boardB;
-        showGameKeyboardHelp(this, [
-            ...buildGameKeyboardHelpSections(this, { flipDescription: _('Flip boards') }),
-            ...buildKeyboardMoveSections(own),
-        ]);
+        this.keyboardHelp.show();
     }
-
-    closeKeyboardHelp() {
-        if (!this.keyboardHelpOpen) return;
-        this.keyboardHelpOpen = false;
-        document.removeEventListener('keydown', this.onKeyboardHelpKeyDown, true);
-        hideGameKeyboardHelp();
-    }
-
-    private onKeyboardHelpKeyDown = (event: KeyboardEvent) => {
-        if (!this.keyboardHelpOpen) return;
-        if (event.key === 'Escape' || isKeyboardHelpShortcut(event)) {
-            event.preventDefault();
-            event.stopPropagation();
-            this.closeKeyboardHelp();
-            return;
-        }
-        if (event.key === 'Tab') return;
-        event.preventDefault();
-        event.stopPropagation();
-    };
 
     // Typed commands for one board's move input; the round page offers some, analysis none.
     boardKeyboardMoveCommands(_board: GameControllerBughouse): KeyboardMoveCommands {
