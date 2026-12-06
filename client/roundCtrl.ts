@@ -10,6 +10,7 @@ import { JSONObject } from './types';
 import { _, ngettext } from './i18n';
 import { patch } from './document';
 import { ariaHiddenAttr } from './accessibility/aria';
+import { roundCommands } from './accessibility/keyboardMoveCommands';
 import { boardSettings } from './boardSettings';
 import { Clock } from './clock';
 import { materializeGameHistory } from './analysis/gameHistory';
@@ -424,13 +425,7 @@ export class RoundController extends GameController {
                 );
             }
 
-            const onBerserk = () => {
-                if (this.berserkable) {
-                    this.berserkable = false;
-                    this.berserk(this.mycolor);
-                    this.doSend({ type: 'berserk', gameId: this.gameId, color: this.mycolor });
-                }
-            };
+            const onBerserk = this.goBerserk;
 
             if (this.berserkable && this.status < 0 && this.ply < 2) {
                 const container = document.getElementById('berserk1') as HTMLElement;
@@ -820,6 +815,18 @@ export class RoundController extends GameController {
         );
     };
 
+    goBerserk = () => {
+        if (this.berserkable) {
+            this.berserkable = false;
+            this.berserk(this.mycolor);
+            this.doSend({ type: 'berserk', gameId: this.gameId, color: this.mycolor });
+        }
+    };
+
+    keyboardMoveCommands() {
+        return roundCommands(this);
+    }
+
     private draw = async () => {
         const confirmed = await confirmDialog({
             text: _('Are you sure you want to draw?'),
@@ -872,19 +879,31 @@ export class RoundController extends GameController {
     };
 
     private rejectCorrMove = () => {
+        this.corrMoveConfirm = undefined;
         this.undo();
         this.clearDialog();
     };
 
+    // The open correspondence confirmation's Confirm, for the move input's Enter.
+    private corrMoveConfirm: (() => void) | undefined;
+
+    confirmPendingMove(): void {
+        this.corrMoveConfirm?.();
+    }
+
     private renderConfirmCorrMove = (callback: any, move: string) => {
         (document.querySelector('.btn-controls.game') as HTMLElement).style.display = 'none';
+        this.corrMoveConfirm = () => {
+            this.corrMoveConfirm = undefined;
+            callback(move);
+        };
         this.vdialog = patch(
             this.vdialog,
             this.offerDialog([
                 h('div.dcontrols', [
                     this.offerButton('reject', _('Cancel'), () => this.rejectCorrMove()),
                     h('div.text', _('Confirm move')),
-                    this.offerButton('accept', _('Confirm'), () => callback(move)),
+                    this.offerButton('accept', _('Confirm'), this.corrMoveConfirm),
                 ]),
             ]),
         );

@@ -8,6 +8,7 @@ import { gaugeSideColors } from '../variantColor';
 import { analysisSettings } from './analysisSettings';
 import { BoardSummaryView } from '../accessibility/boardSummary';
 import { pageHeading, srHeading } from '../accessibility/headings';
+import { keyboardMovePlaceholder } from '../accessibility/keyboardMove';
 
 export type AnalysisPageParts = {
     side: VNode | VNode[];
@@ -47,6 +48,7 @@ export function renderAnalysisPage(model: PyChessModel, parts: AnalysisPageParts
             h('aside.sidebar-first', parts.side),
             h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
                 parts.boardTop ?? h('div#anal-clock-top'),
+                srHeading('h2', _('Board')),
                 h('div.cg-wrap.' + variant.board.cg, {
                     hook: { insert: vnode => parts.mountBoard(vnode, model) },
                 }),
@@ -67,7 +69,8 @@ export function renderAnalysisPage(model: PyChessModel, parts: AnalysisPageParts
                 ]),
             ]),
             h('under-left#spectators'),
-            h('under-board', parts.underboard),
+            h('under-board', [keyboardMovePlaceholder(''), parts.underboard].flat()),
+            srHeading('h2', `${_('Board')}: ${_('Summary')}`),
             BoardSummaryView.placeholder('', 'polite'),
         ]),
     ];

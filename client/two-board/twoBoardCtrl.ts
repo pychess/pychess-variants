@@ -3,6 +3,8 @@ import * as cg from 'chessgroundx/types';
 import { uci2LastMove } from '../chess';
 import { Step } from '../messages';
 import { BugBoardName, PyChessModel } from '../types';
+import type { KeyboardMoveCommands } from '../accessibility/keyboardMoveCommands';
+import { TwoBoardKeyboardHelp } from '../keyboardHelp';
 import { Variant, VARIANTS } from '../variants';
 import { boardSettings } from '@/boardSettings';
 import { ChessgroundController } from '@/cgCtrl';
@@ -109,6 +111,7 @@ export abstract class TwoBoardController {
         this.base = Number(model['base']);
         this.inc = Number(model['inc']);
         this.status = Number(model['status']);
+        this.result = model['result'];
         this.settings = true;
         this.steps = [];
 
@@ -137,6 +140,18 @@ export abstract class TwoBoardController {
             if (step?.boardName === boardName) return step.san;
         }
         return undefined;
+    }
+
+    // One dialog for the page, whichever '?' opened it.
+    keyboardHelp = new TwoBoardKeyboardHelp(this, () => (ownBoardName(this.seats) === 'a' ? this.boardA : this.boardB));
+
+    openKeyboardHelp() {
+        this.keyboardHelp.show();
+    }
+
+    // Typed commands for one board's move input; the round page offers some, analysis none.
+    boardKeyboardMoveCommands(_board: GameControllerBughouse): KeyboardMoveCommands {
+        return {};
     }
 
     // The game status is the same on both boards, so only the viewer's own board reports it.
@@ -258,8 +273,9 @@ export function switchBoards(ctrl: TwoBoardController) {
     let bugboardPocket0 = document.getElementById('pocket10');
     let bugboardPocket1 = document.getElementById('pocket11');
 
-    swap(mainboardPocket0!, bugboardPocket0!);
-    swap(mainboardPocket1!, bugboardPocket1!);
+    // The wrappers, so each pocket's keyboard layer moves with it.
+    swap(mainboardPocket0!.parentElement!, bugboardPocket0!.parentElement!);
+    swap(mainboardPocket1!.parentElement!, bugboardPocket1!.parentElement!);
 
     redrawBoards(ctrl);
 }

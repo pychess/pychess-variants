@@ -63,6 +63,8 @@ export function renderEmbedPage(
     return [
         h('div.embed-app', [
             h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
+                // The embed is a document of its own, with no other heading.
+                srHeading('h1', _('Board')),
                 h('div.cg-wrap.' + variant.board.cg, { hook: { insert: mountBoard } }),
             ]),
 

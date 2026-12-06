@@ -27,16 +27,15 @@ import type { Config } from 'chessgroundx/config';
 import { fogFen, Variant } from './variants';
 import { renderSpectators } from './spectators';
 import { animatePassMove } from './passMove';
-import {
-    buildGameKeyboardHelpSections,
-    hideGameKeyboardHelp,
-    isKeyboardHelpShortcut,
-    showGameKeyboardHelp,
-} from './gameKeyboardHelp';
+import { GameKeyboardHelp, type KeyboardHelp } from './keyboardHelp';
 import { boardSettings } from './boardSettings';
 import { aliceBoardFen } from './aliceBoard';
 import type { AliceBoardName } from './aliceBoard';
 import { BoardSummaryView } from './accessibility/boardSummary';
+import { ChessgroundKeyboard } from './accessibility/chessgroundKeyboard';
+import { KeyboardMove } from './accessibility/keyboardMove';
+import type { KeyboardMoveCommands } from './accessibility/keyboardMoveCommands';
+import { placeAfter, showPosition } from './accessibility/accessibility';
 import { result } from './result';
 
 export abstract class GameController extends ChessgroundController implements ChatController {
@@ -119,9 +118,10 @@ export abstract class GameController extends ChessgroundController implements Ch
 
     undo?: any;
 
-    keyboardHelpOpen: boolean;
+    keyboardHelp: KeyboardHelp = new GameKeyboardHelp(this);
     boardSummary: BoardSummaryView;
-    private readonly onGameKeyboardHelpKeyDown: (event: KeyboardEvent) => void;
+    keyboard: ChessgroundKeyboard;
+    keyboardMove: KeyboardMove;
 
     get pocketHotkeyRoles(): readonly cg.Role[] | undefined {
         return !this.spectator && this.status < 0 && this.variant.pocket
@@ -140,6 +140,13 @@ export abstract class GameController extends ChessgroundController implements Ch
     ) {
         super(el, model, fullfen, pocket0, pocket1, boardName);
         this.boardSummary = new BoardSummaryView(this.variant, boardName);
+        // The keyboard layers go right after the board and each pocket row they cover.
+        this.keyboard = new ChessgroundKeyboard(this.variant, boardName);
+        placeAfter(el, this.keyboard.boardView());
+        placeAfter(pocket0, this.keyboard.pocketView('top'));
+        placeAfter(pocket1, this.keyboard.pocketView('bottom'));
+        this.keyboard.attach(this.chessground, this.boardSummary);
+        this.keyboardMove = new KeyboardMove(this);
 
         this.gameId = model['gameId'] as string;
         this.tournamentId = model['tournamentId'];
@@ -223,30 +230,13 @@ export abstract class GameController extends ChessgroundController implements Ch
 
         this.setDests();
 
-        this.keyboardHelpOpen = false;
-        this.onGameKeyboardHelpKeyDown = (event: KeyboardEvent) => {
-            if (!this.keyboardHelpOpen) return;
-
-            if (event.key === 'Escape' || isKeyboardHelpShortcut(event)) {
-                event.preventDefault();
-                event.stopPropagation();
-                this.closeKeyboardHelp();
-                return;
-            }
-
-            if (event.key === 'Tab') return;
-
-            event.preventDefault();
-            event.stopPropagation();
-        };
-
         Mousetrap.bind('left', () => selectMove(this, this.ply - 1, this.plyVari));
         Mousetrap.bind('right', () => selectMove(this, this.ply + 1, this.plyVari));
         Mousetrap.bind('up', () => selectMove(this, 0));
         Mousetrap.bind('down', () => selectMove(this, this.steps.length - 1));
         Mousetrap.bind('enter', () => this.skipGating());
         Mousetrap.bind('f', () => this.toggleOrientation());
-        Mousetrap.bind('?', () => this.helpDialog());
+        Mousetrap.bind('?', () => this.keyboardHelp.toggle());
 
         if (this.variant.name === 'alice' && aliceBoardEl) {
             this.initAliceSplitBoard(aliceBoardEl, model);
@@ -359,8 +349,7 @@ export abstract class GameController extends ChessgroundController implements Ch
 
     override destroy(): void {
         this.promotion.dismiss();
-        this.closeKeyboardHelp();
-        document.removeEventListener('keydown', this.onGameKeyboardHelpKeyDown, true);
+        this.keyboardHelp.hide();
         Mousetrap.unbind(['left', 'right', 'up', 'down', 'enter', 'f', '?', 's']);
         this.aliceSplitBoard?.destroy();
         super.destroy();
@@ -370,30 +359,22 @@ export abstract class GameController extends ChessgroundController implements Ch
         this.gating.skipGating();
     }
 
-    helpDialog() {
-        if (this.keyboardHelpOpen) {
-            this.closeKeyboardHelp();
-        } else {
-            this.openKeyboardHelp();
-        }
+    /** Enter in an empty move input: a move waiting for confirmation is sent. */
+    confirmPendingMove(): void {}
+
+    /** The typed commands this page can do (the move input adds help and '/'). */
+    keyboardMoveCommands(): KeyboardMoveCommands {
+        return {};
     }
 
     openKeyboardHelp() {
-        this.keyboardHelpOpen = true;
-        document.addEventListener('keydown', this.onGameKeyboardHelpKeyDown, true);
-        showGameKeyboardHelp(this, buildGameKeyboardHelpSections(this));
-    }
-
-    closeKeyboardHelp() {
-        if (!this.keyboardHelpOpen) return;
-        this.keyboardHelpOpen = false;
-        document.removeEventListener('keydown', this.onGameKeyboardHelpKeyDown, true);
-        hideGameKeyboardHelp();
+        this.keyboardHelp.show();
     }
 
     toggleOrientation(): void {
         super.toggleOrientation();
         this.aliceSplitBoard?.toggleOrientation();
+        this.keyboard.update();
     }
 
     flipped() {
@@ -640,7 +621,7 @@ export abstract class GameController extends ChessgroundController implements Ch
     // A page without a game (a bare analysis board) has no status to report.
     updateBoardSummary(lastMove: string | undefined): void {
         if (this.gameId) this.boardSummary.setStatus(result(this.variant, this.status, this.result));
-        this.boardSummary.setPosition(this.chessground.state.boardState, lastMove);
+        showPosition(this, lastMove);
     }
 
     doSend = (message: JSONObject) => {

@@ -6,6 +6,7 @@ import { renderTimeago } from './datetime';
 import { VARIANTS } from './variants';
 import { PyChessModel } from './types';
 import { BoardSummaryView } from './accessibility/boardSummary';
+import { keyboardMovePlaceholder } from './accessibility/keyboardMove';
 import { _ } from './i18n';
 import { pageHeading, srHeading } from './accessibility/headings';
 
@@ -21,6 +22,8 @@ export function roundView(model: PyChessModel): VNode[] {
     const isAlice = variant.name === 'alice';
     let mainboardVNode: VNode;
     let aliceBoardVNode: VNode | undefined;
+    // Typing moves is for the players, as lichess's.
+    const playing = model.username === model.wplayer || model.username === model.bplayer;
 
     renderTimeago();
 
@@ -35,6 +38,7 @@ export function roundView(model: PyChessModel): VNode[] {
             },
             [
                 h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
+                    srHeading('h2', _('Board')),
                     h('div.cg-wrap.' + variant.board.cg, {
                         hook: { insert: vnode => (mainboardVNode = vnode) },
                     }),
@@ -81,7 +85,8 @@ export function roundView(model: PyChessModel): VNode[] {
             ],
         ),
         h('under-left#spectators'),
-        h('under-board', [h('div.ctable-container'), h('div.games-container')]),
+        h('under-board', [playing ? keyboardMovePlaceholder('') : '', h('div.ctable-container'), h('div.games-container')]),
+        srHeading('h2', `${_('Board')}: ${_('Summary')}`),
         BoardSummaryView.placeholder('', 'assertive'),
     ];
 }

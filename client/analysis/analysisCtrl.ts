@@ -37,7 +37,7 @@ import { createWebsocket } from '@/socket/webSocketUtils';
 import { setPocketRowCssVars } from '../pocketRow';
 import { updateCount, updatePoint } from '../info';
 import { fogFen, variantConfigIni } from '../variants';
-import { hideKeyboardHelp, isKeyboardHelpShortcut, showKeyboardHelp } from './keyboardHelp';
+import { AnalysisKeyboardHelp, type KeyboardHelp } from '../keyboardHelp';
 import { PvHoverPreview } from './pvHoverPreview';
 import { alertDialog } from '../alertDialog';
 import { confirmDialog } from '../confirmDialog';
@@ -144,9 +144,7 @@ export class AnalysisController extends GameController {
     readonly tree: AnalysisTreeController;
     readonly analysisContext: AnalysisContext;
     readonly analysisExtension?: AnalysisExtension;
-    keyboardHelpOpen: boolean;
-    private readonly onKeyboardHelpShortcutKeyDown: (event: KeyboardEvent) => void;
-    private readonly onKeyboardHelpKeyDown: (event: KeyboardEvent) => void;
+    keyboardHelp: KeyboardHelp = new AnalysisKeyboardHelp(this);
     private readonly pvHoverPreview: PvHoverPreview;
     private readonly browserSearch: BrowserSearchBackend;
     private searchBackend: AnalysisSearchBackend;
@@ -259,7 +257,6 @@ export class AnalysisController extends GameController {
         this.nnueOk = false;
         this.importedBy = '';
         this.lastBroadcastLocalAnalysisFen = undefined;
-        this.keyboardHelpOpen = false;
         this.browserSearch = new BrowserSearchBackend({
             postMessage: command => this.fsfPostMessage(command),
             capabilities: () => ({
@@ -307,39 +304,11 @@ export class AnalysisController extends GameController {
             this.externalRulesInvalid = true;
         }
         this.fsfInputQueue = [];
-        this.onKeyboardHelpShortcutKeyDown = (event: KeyboardEvent) => {
-            if (this.keyboardHelpOpen || !isKeyboardHelpShortcut(event)) return;
-
-            const target = event.target;
-            if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]'))
-                return;
-
-            event.preventDefault();
-            event.stopPropagation();
-            this.openKeyboardHelp();
-        };
-        this.onKeyboardHelpKeyDown = (event: KeyboardEvent) => {
-            if (!this.keyboardHelpOpen) return;
-
-            const isShortcutToggle = isKeyboardHelpShortcut(event);
-            if (event.key === 'Escape' || isShortcutToggle) {
-                event.preventDefault();
-                event.stopPropagation();
-                this.closeKeyboardHelp();
-                return;
-            }
-
-            if (event.key === 'Tab') return;
-
-            event.preventDefault();
-            event.stopPropagation();
-        };
 
         if (this.analysisContext.capabilities.localAnalysisAllowed) {
             window.addEventListener('storage', this.onAntiCheatStorage);
             this.refreshLocalAnalysisAvailabilityForAntiCheat();
         }
-        document.addEventListener('keydown', this.onKeyboardHelpShortcutKeyDown, true);
 
         const eraseOnMovablePieceClick = this.analysisContext.mode !== 'study';
         // Support released 10.7.5 and the upstream-compatible option during the upgrade.
@@ -521,8 +490,6 @@ export class AnalysisController extends GameController {
         this.restoreFsfPrompt();
         window.removeEventListener('storage', this.onAntiCheatStorage);
         window.removeEventListener('beforeunload', this.onEngineBoardUnload);
-        document.removeEventListener('keydown', this.onKeyboardHelpShortcutKeyDown, true);
-        document.removeEventListener('keydown', this.onKeyboardHelpKeyDown, true);
         this.fsfEngineBoard?.delete();
         this.fsfEngineBoard = undefined;
         this.pvHoverPreview.destroy();
@@ -531,26 +498,6 @@ export class AnalysisController extends GameController {
         super.destroy();
     }
 
-    helpDialog() {
-        if (this.keyboardHelpOpen) {
-            this.closeKeyboardHelp();
-        } else {
-            this.openKeyboardHelp();
-        }
-    }
-
-    openKeyboardHelp() {
-        this.keyboardHelpOpen = true;
-        document.addEventListener('keydown', this.onKeyboardHelpKeyDown, true);
-        showKeyboardHelp(this);
-    }
-
-    closeKeyboardHelp() {
-        if (!this.keyboardHelpOpen) return;
-        this.keyboardHelpOpen = false;
-        document.removeEventListener('keydown', this.onKeyboardHelpKeyDown, true);
-        hideKeyboardHelp();
-    }
 
     get analysisTree() {
         return this.tree.analysisTree;

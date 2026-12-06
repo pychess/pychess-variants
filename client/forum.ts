@@ -11,6 +11,8 @@ import { PyChessModel } from './types';
 import { expandGameEmbeds, makeExternalLinkPopups, renderRichText } from './richTextEnhance';
 import { boardSettings } from './boardSettings';
 import { VARIANTS } from './variants';
+import { accessibleBoard } from './accessibility/accessibility';
+import { srHeading } from './accessibility/headings';
 import { isSameDocumentForumRedirect } from './forumNavigation';
 import { infiniteScroll } from './infiniteScroll';
 
@@ -383,6 +385,7 @@ export function forumView(model: PyChessModel) {
     let captchaMoveDraft = '';
     let captchaState: ForumCaptchaState = 'idle';
     let captchaError = '';
+    let captchaA11y: ReturnType<typeof accessibleBoard> | undefined;
     let formSubmitError = '';
 
     const reactingPostIds = new Set<string>();
@@ -476,10 +479,12 @@ export function forumView(model: PyChessModel) {
             .then(text => {
                 if (text.trim() === '1') {
                     captchaState = 'success';
+                    captchaA11y?.summary.setStatus(_('Checkmate.'));
                     formSubmitError = '';
                     board.stop();
                 } else {
                     captchaState = 'failure';
+                    captchaA11y?.summary.setStatus(_('Not a checkmate. Try again.'), true);
                     captchaMoveDraft = '';
                     window.setTimeout(() => {
                         board.set({
@@ -491,19 +496,21 @@ export function forumView(model: PyChessModel) {
                                 dests,
                             },
                         });
+                        captchaA11y?.update(undefined);
                     }, 280);
                 }
                 redraw();
             })
             .catch(() => {
                 captchaState = 'failure';
+                captchaA11y?.summary.setStatus(_('Not a checkmate. Try again.'), true);
                 captchaMoveDraft = '';
                 redraw();
             });
     }
 
-    /** Render captcha widget used by topic creation and reply forms. */
-    function renderCaptcha() {
+    /** Render captcha widget used by topic creation and reply forms; level is its heading's. */
+    function renderCaptcha(level: 'h2' | 'h3') {
         if (loadingCaptcha) return h('div.forum-captcha-loading', _('Loading captcha...'));
         if (captchaError) {
             return h('div.forum-captcha-error', [
@@ -544,6 +551,7 @@ export function forumView(model: PyChessModel) {
                     h(
                         `selection.forum-captcha-board.${captchaVariant.boardFamily}.${captchaVariant.pieceFamily}.${captchaVariant.ui.boardMark}`,
                         [
+                            srHeading(level, _('%1 to checkmate in one move', sideLabel)),
                             h(`div.cg-wrap.${captchaVariant.board.cg}.mini`, {
                                 hook: {
                                     insert(vnode) {
@@ -564,6 +572,7 @@ export function forumView(model: PyChessModel) {
                                                 dests,
                                                 events: {
                                                     after(orig: cg.Key, dest: cg.Key) {
+                                                        captchaA11y?.update(orig + dest);
                                                         checkCaptchaMove(
                                                             `${orig} ${dest}`,
                                                             board,
@@ -575,6 +584,8 @@ export function forumView(model: PyChessModel) {
                                                 },
                                             },
                                         });
+                                        const host = (vnode.elm as HTMLElement).nextElementSibling!;
+                                        captchaA11y = accessibleBoard(board, captchaVariant, host);
                                     },
                                     update(_oldVnode, vnode) {
                                         boardSettings.updateScopedBoardStyle(captchaVariant, vnode.elm as Element);
@@ -582,11 +593,14 @@ export function forumView(model: PyChessModel) {
                                     },
                                 },
                             }),
+                            // Left empty by the forum's redraws, for the keyboard board and summary.
+                            h('div.forum-captcha-a11y'),
                         ],
                     ),
                 ]),
                 h('div.forum-captcha__explanation', [
-                    h('label.form-label', _('%1 to checkmate in one move', sideLabel)),
+                    // The heading before the board says it to screen readers.
+                    h('label.form-label', { attrs: { 'aria-hidden': 'true' } }, _('%1 to checkmate in one move', sideLabel)),
                     h('p', _('This is a %1 CAPTCHA.', variantLabel)),
                     h('p', _('Click on the board to make your move, and prove you are human.')),
                     formCaptcha.helpUrl
@@ -1814,7 +1828,7 @@ export function forumView(model: PyChessModel) {
                                   ),
                               ]),
                               formSubmitError ? h('div.forum-form-error.error', formSubmitError) : null,
-                              renderCaptcha(),
+                              renderCaptcha('h3'),
                               h('div.form-actions', [
                                   h('a.button.button-empty', { attrs: { href: backHref } }, _('Cancel')),
                                   h(
@@ -1900,7 +1914,7 @@ export function forumView(model: PyChessModel) {
                         ),
                     ]),
                     formSubmitError ? h('div.forum-form-error.error', formSubmitError) : null,
-                    renderCaptcha(),
+                    renderCaptcha('h2'),
                     h('div.form-actions', [
                         h(
                             'a.button.button-empty',

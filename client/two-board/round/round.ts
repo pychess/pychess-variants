@@ -29,6 +29,7 @@ const INFO_TAB = 3;
 import { ChatPresetsView } from './chatPresets';
 import { twoBoardSeats } from '../common/seatConfiguration';
 import { _ } from '../../i18n';
+import { keyboardMovePlaceholder } from '../../accessibility/keyboardMove';
 
 function createBoards(
     mainboardVNode: VNode,
@@ -96,7 +97,9 @@ export function roundView(model: PyChessModel): VNode[] {
     // same condition the shared chat view used to apply, asked here instead, and
     // through the same seat logic the controller will use rather than a second
     // copy of it. When there are none, the Chat tab simply has one part.
-    const chatPresetsView = twoBoardSeats(model, model.username).isSpectator()
+    // Typing moves is for the boards this user plays, as lichess's: one, or both in a simul.
+    const seats = twoBoardSeats(model, model.username);
+    const chatPresetsView = seats.isSpectator()
         ? undefined
         : new ChatPresetsView(variant);
 
@@ -149,9 +152,11 @@ export function roundView(model: PyChessModel): VNode[] {
                             h(
                                 `selection#bugboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`,
                                 [
+                                    srHeading('h2', `${_('Board')} B`),
                                     h('div.cg-wrap.' + variant.board.cg, {
                                         hook: { insert: vnode => (bugboardVNode = vnode) },
                                     }),
+                                    seats.myColor('b') ? h('div.sr-only', [keyboardMovePlaceholder('b')]) : '',
                                 ],
                             ),
                             seatViews.b[1].view(pocketB1),
@@ -272,9 +277,11 @@ export function roundView(model: PyChessModel): VNode[] {
                 h('div.bug-own-stack', [
                     seatViews.a[0].view(pocketA0),
                     h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
+                        srHeading('h2', `${_('Board')} A`),
                         h('div.cg-wrap.' + variant.board.cg, {
                             hook: { insert: vnode => (mainboardVNode = vnode) /*runGround(vnode, model)*/ },
                         }),
+                        seats.myColor('a') ? h('div.sr-only', [keyboardMovePlaceholder('a')]) : '',
                     ]),
                     seatViews.a[1].view(pocketA1),
                 ]),
@@ -392,7 +399,9 @@ export function roundView(model: PyChessModel): VNode[] {
         // A crosstable here would be worth having — the stylesheet's comments call its absence a
         // cost. But it was never a cost this markup was paying: nothing was ever drawn in it, so
         // building one is a feature, not the restoration of something these lines provided.
+        srHeading('h2', `${_('Board')} A: ${_('Summary')}`),
         BoardSummaryView.placeholder('a', 'assertive'),
+        srHeading('h2', `${_('Board')} B: ${_('Summary')}`),
         BoardSummaryView.placeholder('b', 'assertive'),
     ];
 }
