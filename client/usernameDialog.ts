@@ -93,7 +93,9 @@ async function confirmUsername(): Promise<void> {
 
         const data = await response.json();
 
-        if (data.success) {
+        if (data.success && data.redirect) {
+            window.location.assign(data.redirect);
+        } else if (data.success) {
             // Reload the page to refresh the session
             window.location.reload();
         } else {

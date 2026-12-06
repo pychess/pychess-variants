@@ -1,0 +1,32 @@
+summary: Stream a bot game
+description: |
+  Open one stream for a game the bot is playing. A `gameFull` message includes
+  the initial position, players, and current state. `gameState` includes the
+  full space-separated move history. Remaining clocks (`wtime`, `btime`) are in
+  milliseconds, increments (`winc`, `binc`) are in seconds, and `createdAt` is a
+  Unix timestamp in seconds. A `gameEnd` message identifies the game that ended.
+  `ping` events are keepalives.
+
+tags: [Bots]
+operationId: streamBotGame
+security:
+  - BotToken: []
+
+parameters:
+  - $ref: "#/components/parameters/BotGameId"
+
+responses:
+  "200":
+    description: A stream of newline-delimited JSON game messages.
+    content:
+      application/x-ndjson:
+        schema:
+          type: string
+        example: |
+          {"type":"gameFull","id":"abcd1234","variant":{"name":"chess"},"white":{"name":"Alice"},"black":{"name":"ExampleBot"},"initialFen":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1","createdAt":1796421600,"state":{"type":"gameState","moves":"","wtime":180000,"btime":180000,"winc":2,"binc":2,"wdraw":false,"bdraw":false,"wtakeback":false,"btakeback":false,"status":"started"}}
+          {"type":"gameState","moves":"e2e4","wtime":181000,"btime":180000,"winc":2,"binc":2,"wdraw":false,"bdraw":false,"wtakeback":false,"btakeback":false,"status":"started"}
+          {"type":"gameEnd","game":{"id":"abcd1234"}}
+  "403":
+    $ref: "#/components/responses/BotForbidden"
+  "404":
+    $ref: "#/components/responses/BotGameNotFound"

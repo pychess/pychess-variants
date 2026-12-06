@@ -113,6 +113,7 @@ COLLECTIONS = (
     CollectionSpec("inbox_thread"),
     CollectionSpec("mod_log"),
     CollectionSpec("notify"),
+    CollectionSpec("oauth_provider_grant"),
     CollectionSpec("puzzle"),
     CollectionSpec("practice"),
     CollectionSpec("push_subscription"),
@@ -156,6 +157,10 @@ LEGACY_OPTIONAL_COLLECTIONS = (
 # This is the single source of truth for indexes managed by application startup
 # and the schema utility.
 INDEXES = (
+    _index("oauth_provider_grant", ("expiresAt", 1), expire_after_seconds=0),
+    _index("oauth_provider_grant", ("codeHash", 1), unique=True, sparse=True),
+    _index("oauth_provider_grant", ("tokenHash", 1), unique=True, sparse=True),
+    _index("oauth_provider_grant", ("username", 1), sparse=True),
     # Tournament and social infrastructure.
     _index("tournament_chat", ("tid", 1)),
     _index("tournament_chat", ("user", 1)),

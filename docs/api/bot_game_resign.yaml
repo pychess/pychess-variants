@@ -1,0 +1,18 @@
+summary: Resign a bot game
+description: Resign a game on behalf of the bot.
+
+tags: [Bots]
+operationId: resignBotGame
+security:
+  - BotToken: []
+
+parameters:
+  - $ref: "#/components/parameters/BotGameId"
+
+responses:
+  "200":
+    $ref: "#/components/responses/BotOK"
+  "403":
+    $ref: "#/components/responses/BotForbidden"
+  "404":
+    $ref: "#/components/responses/BotGameNotFound"

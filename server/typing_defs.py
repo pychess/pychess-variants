@@ -74,6 +74,7 @@ class UserDocument(TypedDict, total=False):
     cvf: list[str]
     oauth_id: str
     oauth_provider: str
+    oauthSubject: str
     security: dict[str, object]
 
 
@@ -659,6 +660,7 @@ class ViewContext(TypedDict, total=False):
     bot_supported_variants: str
     lichess_id: str
     lishogi_id: str
+    lixiangqi_id: str
     oauth_username_selection: Mapping[str, str | None] | None
     bot_tokens: list[Mapping[str, object]]
     bot_account_title: str

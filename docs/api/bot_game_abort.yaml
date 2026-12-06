@@ -1,0 +1,18 @@
+summary: Abort a bot game
+description: Abort a game the bot is playing.
+
+tags: [Bots]
+operationId: abortBotGame
+security:
+  - BotToken: []
+
+parameters:
+  - $ref: "#/components/parameters/BotGameId"
+
+responses:
+  "200":
+    $ref: "#/components/responses/BotOK"
+  "403":
+    $ref: "#/components/responses/BotForbidden"
+  "404":
+    $ref: "#/components/responses/BotGameNotFound"

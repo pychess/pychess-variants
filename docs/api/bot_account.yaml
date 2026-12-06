@@ -1,0 +1,28 @@
+summary: Get the bot token owner's account
+description: |
+  Identifies the account associated with a bot token. The `title` field is
+  `BOT` after the account has been upgraded.
+
+tags: [Bots]
+operationId: getBotAccount
+security:
+  - BotToken: []
+
+responses:
+  "200":
+    description: Token owner's account.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [id, username, title]
+          properties:
+            id:
+              type: string
+              description: PyChess username.
+            username:
+              type: string
+            title:
+              type: string
+  "403":
+    $ref: "#/components/responses/BotForbidden"

@@ -27,6 +27,13 @@ oauth_config: dict[str, OAuthProviderConfig] = {
         "scope": "",
         "account_api_url": "https://lishogi.org/api/account",
     },
+    "lixiangqi": {
+        "client_id": os.getenv("LIXIANGQI_CLIENT_ID", "pychess"),
+        "oauth_authorize_url": "https://lixiangqi.com/oauth",
+        "oauth_token_url": "https://lixiangqi.com/api/token",
+        "scope": "",
+        "account_api_url": "https://lixiangqi.com/api/account",
+    },
     "google": {
         "client_id": os.getenv("GOOGLE_CLIENT_ID", "pychess"),
         "client_secret": os.getenv("GOOGLE_CLIENT_SECRET", "secret"),

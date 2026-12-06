@@ -33,6 +33,12 @@ FRIENDLY_SITES = (
         icon_url="https://raw.githubusercontent.com/WandererXII/lishogi/master/ui/%40build/static/assets/logo/lishogi.svg",
     ),
     FriendlySite(
+        name="Lixiangqi",
+        url="https://lixiangqi.com/",
+        description="Free, open-source Xiangqi server with puzzles, analysis, and studies.",
+        icon_url="/static/images/friendly-sites/lixiangqi.svg",
+    ),
+    FriendlySite(
         name="PlayStrategy",
         url="https://playstrategy.org/",
         description="Free, open-source platform for chess and many other two-player strategy games.",

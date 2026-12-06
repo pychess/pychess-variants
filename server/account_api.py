@@ -17,6 +17,7 @@ from bot_accounts import (
 from forum.constants import ERASED_POST_TEXT, ERASED_POST_USER, KEY_TO_REACTION
 from forum.storage import recompute_categ_summary, recompute_topic_summary
 from login import logout
+from oauth.consent import consent_url
 from pychess_global_app_state_utils import get_app_state
 from request_utils import read_post_data
 from session_security import auth_version_from_user_document, authenticate_session
@@ -519,6 +520,7 @@ async def erase_account(app_state: Any, user: Any) -> None:
                     "title": "",
                     "oauth_id": "",
                     "oauth_provider": "",
+                    "oauthSubject": "",
                     "lang": "en",
                     "theme": "dark",
                     "ct": "all",
@@ -542,6 +544,7 @@ async def erase_account(app_state: Any, user: Any) -> None:
     # websocket handshakes are rejected by process_ws while authored data is erased.
     user.enabled = False
     await logout(None, user)
+    await app_state.db.oauth_provider_grant.delete_many({"username": user.username})
     await _scrub_delete_owned_data(app_state, user, now)
     _clear_public_user_cache(app_state, user.username)
 
@@ -638,4 +641,4 @@ async def account_reopen_post(request: web.Request) -> web.StreamResponse:
     )
     request[REQUEST_NEW_SESSION_KEY] = True
     session.pop("closed_account_user", None)
-    return web.HTTPFound("/")
+    return web.HTTPFound(consent_url(session, token_doc.get("oauthConsent")) or "/")

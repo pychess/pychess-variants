@@ -74,6 +74,7 @@ def make_app(
                 app,
                 validate=False,
                 info=SwaggerInfo(title="Pychess API", version="1.0.0"),
+                components="docs/api/components.yaml",
             )
             if with_openapi
             else None
@@ -144,10 +145,29 @@ def make_app(
     with startup.phase("register routes"):
         # Setup routes.
         swagger_get_routes = {
+            "/api/account",
+            "/api/bot/game/stream/{gameId}",
+            "/api/calendar",
+            "/oauth",
+            "/api/oauth/account",
+            "/api/stream/event",
             "/api/games",
             "/api/games/{variant}",
             "/api/games/user/{profileId}",
             "/api/games/user/{profileId}/pgn",
+            "/games/export/tournament/{tournamentId}",
+            "/games/export/tournament/{tournamentId}/trf",
+        }
+        swagger_post_routes = {
+            "/api/token",
+            "/api/token/test",
+            "/api/bot/account/upgrade",
+            "/api/bot/game/{gameId}/abort",
+            "/api/bot/game/{gameId}/chat",
+            "/api/bot/game/{gameId}/move/{move}",
+            "/api/bot/game/{gameId}/resign",
+            r"/api/challenge/{gameId:\w{8}}/accept",
+            r"/api/challenge/{gameId:\w{8}}/decline",
         }
         for route in get_routes:
             path, handler = route
@@ -162,7 +182,10 @@ def make_app(
 
         for route in post_routes:
             path, handler = route
-            app.router.add_post(path, handler)
+            if path in swagger_post_routes and swagger is not None:
+                swagger.add_post(path, handler)
+            else:
+                app.router.add_post(path, handler)
 
         app.router.add_static("/static", "static", append_version=True)
         app.middlewares.append(handle_404)

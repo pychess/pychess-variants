@@ -130,6 +130,7 @@ from login import (
     select_username,
 )
 from mod_public_chat_api import public_chat_timeout
+from oauth import provider as oauth_provider
 from push_notifications import push_subscribe, push_unsubscribe, service_worker
 from puzzle import puzzle_complete, puzzle_vote
 from report_api import (
@@ -263,6 +264,8 @@ get_routes: tuple[RouteDef, ...] = (
     ("/api/external-engine", list_engines),
     ("/login", login_choice),
     ("/login/{provider}", login),
+    ("/oauth", oauth_provider.authorize),
+    ("/oauth/consent", oauth_provider.consent),
     ("/oauth/{provider}", oauth),
     ("/account", account_view.account_home),
     ("/account/personal-data", account_view.account_personal_data),
@@ -447,6 +450,7 @@ get_routes: tuple[RouteDef, ...] = (
     ("/wst", tournament_socket_handler),
     ("/wss", simul_socket_handler),
     ("/api/account", account),
+    ("/api/oauth/account", oauth_provider.identity),
     ("/api/account/playing", playing),
     ("/api/stream/event", event_stream),
     ("/api/bot/game/stream/{gameId}", game_stream),
@@ -495,6 +499,8 @@ get_routes: tuple[RouteDef, ...] = (
 )
 
 post_routes: tuple[RouteDef, ...] = (
+    ("/oauth/consent", oauth_provider.decide_consent),
+    ("/api/token", oauth_provider.token),
     ("/account/engines/token/create", account_engine_token_create),
     (r"/account/engines/token/{tokenId:\w{8}}/revoke", account_engine_token_revoke),
     ("/api/external-engine", register_engine),

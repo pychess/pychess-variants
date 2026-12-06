@@ -10,10 +10,10 @@ from aiohttp import WSMsgType, WSServerHandshakeError
 from aiohttp.test_utils import AioHTTPTestCase
 from csrf import CSRF_HEADER
 from mongomock_motor import AsyncMongoMockClient
-from oauth_config import oauth_config
+from oauth.config import oauth_config
 from pychess_global_app_state_utils import get_app_state
 from session_security import AUTHENTICATED_AT_SESSION_KEY
-from settings import MAX_AGE
+from settings import MAX_AGE, URI
 from user import User
 
 from server import make_app
@@ -500,3 +500,40 @@ class LoginRouteTestCase(AioHTTPTestCase):
         self.assertEqual(callback_response.headers.get("Location"), "/login/lichess")
         self.assertEqual(len(FakeClientSession.requests), 1)
         self.assertNotIn("client_secret", FakeClientSession.requests[0])
+
+    async def test_lixiangqi_login_registers_provider_identity(self):
+        response = await self.client.get("/login/lixiangqi", allow_redirects=False)
+        self.assertEqual(response.headers.get("Location"), "/oauth/lixiangqi")
+
+        response = await self.client.get("/oauth/lixiangqi", allow_redirects=False)
+        authorization = urlparse(response.headers["Location"])
+        self.assertEqual(authorization._replace(query="").geturl(), "https://lixiangqi.com/oauth")
+        params = parse_qs(authorization.query)
+        self.assertEqual(params["code_challenge_method"], ["S256"])
+        self.assertEqual(params["redirect_uri"], [f"{URI}/oauth/lixiangqi"])
+        query = urlencode({"state": params["state"][0], "code": "lixiangqi-code"})
+
+        account = {"id": "rivergeneral", "username": "RiverGeneral"}
+        with (
+            patch("login.aiohttp.ClientSession", FakeClientSession),
+            patch("login.get_user_data", return_value=account) as get_user_data,
+        ):
+            callback = await self.client.get(f"/oauth/lixiangqi?{query}", allow_redirects=False)
+            self.assertEqual(callback.headers.get("Location"), "/login/lixiangqi")
+            login = await self.client.get("/login/lixiangqi", allow_redirects=False)
+            self.assertEqual(login.headers.get("Location"), "/select-username")
+            get_user_data.assert_awaited_once_with(
+                "https://lixiangqi.com/api/account", "test-access-token"
+            )
+        self.assertEqual(len(FakeClientSession.requests), 1)
+        self.assertNotIn("client_secret", FakeClientSession.requests[0])
+
+        response = await self.client.post(
+            "/api/confirm-username",
+            json={"username": "RiverGeneral"},
+            headers={"Origin": str(self.client.make_url("/")).rstrip("/")},
+        )
+        self.assertTrue((await response.json())["success"])
+        profile = await self.client.get("/@/RiverGeneral")
+        self.assertEqual(profile.status, 200)
+        self.assertIn('href="https://lixiangqi.com/@/rivergeneral"', await profile.text())

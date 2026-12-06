@@ -847,6 +847,7 @@ async def export_user_pgn(request: web.Request) -> web.StreamResponse:
     )
 
 
+@swagger_doc("docs/api/export_tournament_pgn.yaml")
 async def export_tournament_pgn(request: web.Request) -> web.StreamResponse:
     app_state = get_app_state(request.app)
     tournament_id = request.match_info.get("tournamentId")
@@ -888,6 +889,7 @@ async def export_monthly_pgn(request: web.Request) -> web.StreamResponse:
     )
 
 
+@swagger_doc("docs/api/export_tournament_trf.yaml")
 async def export_tournament_trf(request: web.Request) -> web.StreamResponse:
     app_state = get_app_state(request.app)
     tournament_id = request.match_info.get("tournamentId")
