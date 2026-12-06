@@ -140,6 +140,8 @@ export class BoardSummaryView {
             const el = document.getElementById(elementId(this.boardName));
             if (el === null) return; // this page has no summary
             this.live = el.dataset.live === 'assertive' ? 'assertive' : 'polite';
+            // A study chapter switch leaves the previous controller's summary here.
+            el.replaceChildren();
             this.vnode = el;
         }
         this.vnode = patch(this.vnode, this.render());

@@ -125,6 +125,8 @@ export class KeyboardMove {
         this.boardName = ctrl.boardName;
         const el = document.getElementById(placeholderId(this.boardName));
         if (!el) return;
+        // A study chapter switch leaves the previous controller's input here.
+        el.replaceChildren();
         this.vnode = patch(el, this.view());
         // False stops the 'm' from being typed into the input it focuses.
         Mousetrap.bind('m', () => {
