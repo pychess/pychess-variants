@@ -157,7 +157,7 @@ export function renderGames(model: PyChessModel, games: Game[]) {
                         // h('div.info1.icon', { attrs: { "data-icon": (game["z"] === 1) ? "V" : "" } }),
                         h('div.info2', [
                             h('div.tc', tc + ' • ' + gameType(game['y']) + ' • ' + variant.displayName(chess960)),
-                            h('div', altStartName ? altStartName : ''),
+                            h('div', altStartName ? variant.alternateStart![altStartName].label : ''),
                             h('div', tournamentInfo(game)),
                         ]),
                     ]),

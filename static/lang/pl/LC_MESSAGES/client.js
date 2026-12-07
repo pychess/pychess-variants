@@ -1,4 +1,4 @@
-{
+window.PYCHESS_I18N = {
     "\"To me, how we've got here today is owing to Stockfish in a BIG way. They rallied global volunteers to come together in the open-source spirit and create such a powerful engine for FREE. That's a lot of great minds and computing power they've managed to harness.": "\"Według mnie, to gdzie jesteśmy dzisiaj zawdzięczamy w ogromnym stopniu Stockfishowi. Mnóstwo ludzi z całego świata zgromadziło się w duchu open-source i stworzyło tak potężny silnik ZA DARMO. Wykorzystali do tego wiele potężnych umysłów i mnóstwo mocy obliczeniowej.",
     "Then we've got Lichess to thank. Lichess was also born out of the same open-source spirit, and it too drew in great people as well. Once Lichess incorporated Stockfish as its brains, the rest is history.": "Następnie musimy podziękować Lichessowi. Lichess również powstał w tym samym duchu open-source i przyciągnął do siebie wielu wspaniałych ludzi. Później lichess zaczął używać Stockfisha jako swojego mózgu, a resztę historii wszyscy znamy.",
     "Lichess enables the online, real-time, and competitive aspects of game-play. They also bring the enormous power of Stockfish to the masses, who can now benefit from it without configuring a local GUI. I believe this development turns out to be of great consequence and significance.": "Lichess umożliwia rywalizację online w czasie rzeczywistym. Daje też powszechny dostęp do ogromnej mocy Stockfisha ludziom, którzy mogą korzystać z niego bez potrzeby konfigurowania GUI lokalnie. W mojej jest to coś wyjątkowo znaczącego.",
@@ -530,4 +530,4 @@
         "language": "pl",
         "plural-forms": "nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && (n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);"
     }
-}
+};

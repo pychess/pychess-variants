@@ -1,6 +1,7 @@
 import { h, VNode } from 'snabbdom';
 
 import { _ } from './i18n';
+import { colorName } from './variantColor';
 import { VARIANTS } from './variants';
 import { patch } from './document';
 import { gameType } from './result';
@@ -101,7 +102,7 @@ export function inviteView(model: PyChessModel): VNode[] {
                     ? h('div.inviteinfo', [
                           h('div', _('To invite someone to play, give them this URL:')),
                           h('div', [
-                              h('label', { attrs: { for: 'invite-url-player1' } }, _(variant.colors.first)),
+                              h('label', { attrs: { for: 'invite-url-player1' } }, colorName(variant.colors.first)),
                               h('input#invite-url-player1', {
                                   attrs: { readonly: true, spellcheck: false, value: model['home'] + gameURLPlayer1 },
                               }),
@@ -131,7 +132,7 @@ export function inviteView(model: PyChessModel): VNode[] {
                               ),
                           ]),
                           h('div', [
-                              h('label', { attrs: { for: 'invite-url-player2' } }, _(variant.colors.second)),
+                              h('label', { attrs: { for: 'invite-url-player2' } }, colorName(variant.colors.second)),
                               h('input#invite-url-player2', {
                                   attrs: { readonly: true, spellcheck: false, value: model['home'] + gameURLPlayer2 },
                               }),

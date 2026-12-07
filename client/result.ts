@@ -1,6 +1,7 @@
 import { h } from 'snabbdom';
 
 import { _ } from './i18n';
+import { colorName } from './variantColor';
 import { isCataloguedVariant, Variant } from './variants';
 
 export function gameType(rated: string | number) {
@@ -51,8 +52,8 @@ export function result(
     let text = '';
     const variantName = variant.name;
     // console.log("result()", variantName, status, result);
-    const first = _(variant.colors.first);
-    const second = _(variant.colors.second);
+    const first = colorName(variant.colors.first);
+    const second = colorName(variant.colors.second);
 
     const loserSingleBoard = result === '1-0' ? second : first;
     const loser =

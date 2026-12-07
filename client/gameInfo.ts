@@ -34,7 +34,7 @@ export function gameInfo(model: PyChessModel): VNode {
                             variant.displayName(chess960),
                         ),
                     ]),
-                    h('div', altStartName ? altStartName : ''),
+                    h('div', altStartName ? variant.alternateStart![altStartName].label : ''),
                     h(
                         'div',
                         Number(model['status']) >= 0

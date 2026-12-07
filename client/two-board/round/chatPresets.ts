@@ -46,7 +46,7 @@ const TELLS: Readonly<Record<string, string>> = {
 
 /** What a preset says, by the name it is sent as: "Need queen" for `q`, "Don't give knight" for `non`. */
 export function presetLabel(variant: Variant, name: string): string | undefined {
-    if (name in TELLS) return _(TELLS[name]);
+    if (name in TELLS) return TELLS[name];
     for (const role of variant.pocket?.roles.white ?? []) {
         const letter = role.charAt(0);
         if (name === letter) return _('Need %1', pieceName(variant, role, 'white'));

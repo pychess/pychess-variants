@@ -7,6 +7,7 @@ import { Chessground } from 'chessgroundx';
 
 import { JSONObject } from './types';
 import { _, ngettext, languageSettings } from './i18n';
+import { colorName } from './variantColor';
 import { patch } from './document';
 import { boardSettings } from './boardSettings';
 import {
@@ -1188,7 +1189,9 @@ export class LobbyController {
                             on: { input: () => this.setAlternateStart(variant) },
                             hook: { insert: () => this.setAlternateStart(variant) },
                         },
-                        Object.keys(variant.alternateStart).map(alt => h('option', { props: { value: alt } }, _(alt))),
+                        Object.entries(variant.alternateStart).map(([alt, start]) =>
+                            h('option', { props: { value: alt } }, start.label),
+                        ),
                     ),
                 ]),
             );
@@ -2084,8 +2087,8 @@ export function lobbyView(model: PyChessModel): VNode[] {
     if (showPuzzle) {
         const variant = VARIANTS[puzzle.v];
         const turnColor = puzzle.f.split(' ')[1] === 'w' ? 'white' : 'black';
-        const first = _(variant.colors.first);
-        const second = _(variant.colors.second);
+        const first = colorName(variant.colors.first);
+        const second = colorName(variant.colors.second);
 
         dailyPuzzle = [
             h('span.vstext', [

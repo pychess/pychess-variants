@@ -1,4 +1,4 @@
-{
+window.PYCHESS_I18N = {
     "\"To me, how we've got here today is owing to Stockfish in a BIG way. They rallied global volunteers to come together in the open-source spirit and create such a powerful engine for FREE. That's a lot of great minds and computing power they've managed to harness.": "我々が今日ここまで来れたのは、Stockfishによるものが大きい。Stockfishの開発チームは世界中のボランティアを動員してオープンソースの精神のもとに、強力なチェスエンジンを無償で作り上げた。これはひとえに数多くの優秀な頭脳とコンピューターの力を結集した成果である。",
     "Then we've got Lichess to thank. Lichess was also born out of the same open-source spirit, and it too drew in great people as well. Once Lichess incorporated Stockfish as its brains, the rest is history.": "そして、我々は同様にLichessにも感謝の念を送りたい。Lichessは同じくオープンソースの精神のもとに誕生し、偉大な人々を惹きつけることとなった。LichessがStockfishを取り入れてから何が起きたのかは、その後の歴史が雄弁に物語っている。",
     "Lichess enables the online, real-time, and competitive aspects of game-play. They also bring the enormous power of Stockfish to the masses, who can now benefit from it without configuring a local GUI. I believe this development turns out to be of great consequence and significance.": "Lichessはオンラインかつリアルタイムで、白熱した対局を提供することができる。また、一般ユーザーでも強力なStockfishを利用できるため、一切ソフトウェアをインストールせずにその恩恵にあずかることができる。このことは偉大な成果と意義を持つものであると私は信じている。",
@@ -409,4 +409,4 @@
         "language": "ja",
         "plural-forms": "nplurals=1; plural=0;"
     }
-}
+};

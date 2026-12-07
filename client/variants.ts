@@ -482,9 +482,11 @@ export const PIECE_FAMILIES: Record<string, PieceFamily> = {
 export interface AlternateStart {
     readonly fen: string;
     readonly canRated: boolean;
+    // Shown to the user; the start's name is a key (KIF handicap names, the handicap suffix test).
+    readonly label: string;
 }
 
-type AlternateStartConfig = string | { readonly fen: string; readonly canRated?: boolean };
+type AlternateStartConfig = { readonly fen: string; readonly label: string; readonly canRated?: boolean };
 
 function alternateStarts(
     config: Record<string, AlternateStartConfig> | undefined,
@@ -493,9 +495,7 @@ function alternateStarts(
     return Object.fromEntries(
         Object.entries(config).map(([name, start]) => [
             name,
-            typeof start === 'string'
-                ? { fen: start, canRated: false }
-                : { fen: start.fen, canRated: start.canRated ?? false },
+            { fen: start.fen, canRated: start.canRated ?? false, label: start.label },
         ]),
     );
 }
@@ -632,12 +632,12 @@ export function variant(config: VariantConfig): Variant {
         _display960: config.display960 ?? '960',
         _displayName960: config.displayName960,
         displayName: function (chess960 = false) {
-            if (chess960 && this._displayName960 !== undefined) return _(this._displayName960).toUpperCase();
-            return _(this._displayName).toUpperCase() + (chess960 ? this._display960 : '');
+            if (chess960 && this._displayName960 !== undefined) return this._displayName960.toUpperCase();
+            return this._displayName.toUpperCase() + (chess960 ? this._display960 : '');
         },
         _tooltip: config.tooltip,
         get tooltip() {
-            return _(this._tooltip);
+            return this._tooltip;
         },
         chess960: !!config.chess960,
         randomStart: !!config.randomStart,
@@ -918,8 +918,8 @@ export function cwdaArmyClassNames(initialFen: string): string[] {
 export const VARIANTS: Record<string, Variant> = {
     borderlands: variant({
         name: 'borderlands',
-        displayName: 'borderlands',
-        tooltip: 'borderlands',
+        displayName: _('borderlands'),
+        tooltip: _('borderlands'),
         startFen: 'a3s3a/1chesehc1/fw1wlw1wf/w1w1w1w1w/9/9/W1W1W1W1W/FW1WLW1WF/1CHESEHC1/A3S3A[MMmm] w - - 0 1',
         icon: ' 🌄',
         boardFamily: 'borderlands9x10',
@@ -934,8 +934,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     xiangfu: variant({
         name: 'xiangfu',
-        displayName: 'xiang fu',
-        tooltip: 'Martial arts Xiangqi.',
+        displayName: _('xiang fu'),
+        tooltip: _('Martial arts Xiangqi.'),
         startFen: '2rbm4/2cwn4/2+g1+g4/9/9/9/4+G1+G2/4NWC2/4MBR2[] w - 0 1',
         icon: '👊',
         boardFamily: 'xiangfu9x9',
@@ -948,14 +948,14 @@ export const VARIANTS: Record<string, Variant> = {
         promotion: { type: 'regular', roles: [] },
         kingRoles: ['+g'],
         alternateStart: {
-            '': '',
-            SwitchedRB: '2brm4/2cwn4/2+g1+g4/9/9/9/4+G1+G2/4NWC2/4MRB2[] w - 0 1',
+            '': { fen: '', label: '' },
+            SwitchedRB: { fen: '2brm4/2cwn4/2+g1+g4/9/9/9/4+G1+G2/4NWC2/4MRB2[] w - 0 1', label: _('SwitchedRB') },
         },
     }),
 
     ataxx: variant({
         name: 'ataxx',
-        tooltip: 'Infection game.',
+        tooltip: _('Infection game.'),
         startFen: 'P5p/7/7/7/7/7/p5P w 0 1',
         icon: '☣',
         boardFamily: 'ataxx7x7',
@@ -966,33 +966,34 @@ export const VARIANTS: Record<string, Variant> = {
         ui: { materialPoint: 'ataxx' },
         // Ataxx All 19 boards won https://www.youtube.com/watch?v=3VcAW6EKuvU
         alternateStart: {
-            '': '',
-            'Board 0': 'P5p/7/7/7/7/7/p5P w 0 1',
-            'Board 1': 'P5p/7/3*3/2*1*2/3*3/7/p5P w 0 1',
-            'Board 2': 'P5p/7/3*3/2***2/3*3/7/p5P w 0 1',
-            'Board 3': 'P5p/7/2*1*2/7/2*1*2/7/p5P w 0 1',
-            'Board 4': 'P5p/1*3*1/2*1*2/7/2*1*2/1*3*1/p5P w 0 1',
-            'Board 5': 'P5p/7/2*1*2/3*3/2*1*2/7/p5P w 0 1',
-            'Board 6': 'P2*2p/7/7/*5*/7/7/p2*2P w 0 1',
-            'Board 7': 'P2*2p/3*3/7/**3**/7/3*3/p2*2P w 0 1',
-            'Board 8': 'P2*2p/3*3/3*3/***1***/3*3/3*3/p2*2P w 0 1',
-            'Board 9': 'P5p/2*1*2/1*3*1/7/1*3*1/2*1*2/p5P w 0 1',
-            'Board 10': 'P2*2p/7/1*3*1/*5*/1*3*1/7/p2*2P w 0 1',
-            'Board 11': 'P1*1*1p/7/*2*2*/7/*2*2*/7/p1*1*1P w 0 1',
-            'Board 12': 'P1*1*1p/7/2*1*2/1*3*1/2*1*2/7/p1*1*1P w 0 1',
-            'Board 13': 'P2*2p/2*1*2/1*3*1/*5*/1*3*1/2*1*2/p2*2P w 0 1',
-            'Board 14': 'P1*1*1p/1*3*1/*5*/7/*5*/1*3*1/p1*1*1P w 0 1',
-            'Board 15': 'P1*1*1p/7/*1*1*1*/7/*1*1*1*/7/p1*1*1P w 0 1',
-            'Board 16': 'P2*2p/7/1**1**1/**3**/1**1**1/7/p2*2P w 0 1',
-            'Board 17': 'P1*1*1p/2*1*2/*5*/*2*2*/*5*/2*1*2/p1*1*1P w 0 1',
-            'Board 18': 'P5p/2*1*2/**1*1**/3*3/**1*1**/2*1*2/p5P w 0 1',
-            'Board 19': 'P1***1p/7/**1*1**/*5*/**1*1**/7/p1***1P w 0 1',
+            '': { fen: '', label: '' },
+            'Board 0': { fen: 'P5p/7/7/7/7/7/p5P w 0 1', label: _('Board %1', '0') },
+            'Board 1': { fen: 'P5p/7/3*3/2*1*2/3*3/7/p5P w 0 1', label: _('Board %1', '1') },
+            'Board 2': { fen: 'P5p/7/3*3/2***2/3*3/7/p5P w 0 1', label: _('Board %1', '2') },
+            'Board 3': { fen: 'P5p/7/2*1*2/7/2*1*2/7/p5P w 0 1', label: _('Board %1', '3') },
+            'Board 4': { fen: 'P5p/1*3*1/2*1*2/7/2*1*2/1*3*1/p5P w 0 1', label: _('Board %1', '4') },
+            'Board 5': { fen: 'P5p/7/2*1*2/3*3/2*1*2/7/p5P w 0 1', label: _('Board %1', '5') },
+            'Board 6': { fen: 'P2*2p/7/7/*5*/7/7/p2*2P w 0 1', label: _('Board %1', '6') },
+            'Board 7': { fen: 'P2*2p/3*3/7/**3**/7/3*3/p2*2P w 0 1', label: _('Board %1', '7') },
+            'Board 8': { fen: 'P2*2p/3*3/3*3/***1***/3*3/3*3/p2*2P w 0 1', label: _('Board %1', '8') },
+            'Board 9': { fen: 'P5p/2*1*2/1*3*1/7/1*3*1/2*1*2/p5P w 0 1', label: _('Board %1', '9') },
+            'Board 10': { fen: 'P2*2p/7/1*3*1/*5*/1*3*1/7/p2*2P w 0 1', label: _('Board %1', '10') },
+            'Board 11': { fen: 'P1*1*1p/7/*2*2*/7/*2*2*/7/p1*1*1P w 0 1', label: _('Board %1', '11') },
+            'Board 12': { fen: 'P1*1*1p/7/2*1*2/1*3*1/2*1*2/7/p1*1*1P w 0 1', label: _('Board %1', '12') },
+            'Board 13': { fen: 'P2*2p/2*1*2/1*3*1/*5*/1*3*1/2*1*2/p2*2P w 0 1', label: _('Board %1', '13') },
+            'Board 14': { fen: 'P1*1*1p/1*3*1/*5*/7/*5*/1*3*1/p1*1*1P w 0 1', label: _('Board %1', '14') },
+            'Board 15': { fen: 'P1*1*1p/7/*1*1*1*/7/*1*1*1*/7/p1*1*1P w 0 1', label: _('Board %1', '15') },
+            'Board 16': { fen: 'P2*2p/7/1**1**1/**3**/1**1**1/7/p2*2P w 0 1', label: _('Board %1', '16') },
+            'Board 17': { fen: 'P1*1*1p/2*1*2/*5*/*2*2*/*5*/2*1*2/p1*1*1P w 0 1', label: _('Board %1', '17') },
+            'Board 18': { fen: 'P5p/2*1*2/**1*1**/3*3/**1*1**/2*1*2/p5P w 0 1', label: _('Board %1', '18') },
+            'Board 19': { fen: 'P1***1p/7/**1*1**/*5*/**1*1**/7/p1***1P w 0 1', label: _('Board %1', '19') },
         },
     }),
 
     chess: variant({
         name: 'chess',
-        tooltip: "Chess, unmodified, as it's played by FIDE standards.",
+        displayName: _('chess'),
+        tooltip: _("Chess, unmodified, as it's played by FIDE standards."),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         chess960: true,
         icon: 'M',
@@ -1002,21 +1003,22 @@ export const VARIANTS: Record<string, Variant> = {
         pieceRow: ['k', 'q', 'r', 'b', 'n', 'p'],
         rules: { enPassant: true },
         alternateStart: {
-            '': '',
-            PawnsPushed: 'rnbqkbnr/8/8/pppppppp/PPPPPPPP/8/8/RNBQKBNR w KQkq - 0 1',
-            PawnsPassed: 'rnbqkbnr/8/8/PPPPPPPP/pppppppp/8/8/RNBQKBNR w KQkq - 0 1',
-            UpsideDown: 'RNBKQBNR/PPPPPPPP/8/8/8/8/pppppppp/rnbkqbnr w - - 0 1',
-            Theban: '1p6/2p3kn/3p2pp/4pppp/5ppp/8/PPPPPPPP/PPPPPPKN w - - 0 1',
+            '': { fen: '', label: '' },
+            PawnsPushed: { fen: 'rnbqkbnr/8/8/pppppppp/PPPPPPPP/8/8/RNBQKBNR w KQkq - 0 1', label: _('PawnsPushed') },
+            PawnsPassed: { fen: 'rnbqkbnr/8/8/PPPPPPPP/pppppppp/8/8/RNBQKBNR w KQkq - 0 1', label: _('PawnsPassed') },
+            UpsideDown: { fen: 'RNBKQBNR/PPPPPPPP/8/8/8/8/pppppppp/rnbkqbnr w - - 0 1', label: _('UpsideDown') },
+            Theban: { fen: '1p6/2p3kn/3p2pp/4pppp/5ppp/8/PPPPPPPP/PPPPPPKN w - - 0 1', label: _('Theban') },
             'No castle': {
                 fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1',
                 canRated: true,
+                label: _('No castle'),
             },
         },
     }),
     bughouse: variant({
         name: 'bughouse',
-        tooltip: 'bughousebughousebughousebughouse.',
-        displayName: 'bughouse',
+        tooltip: _('Two boards, two teams: pieces you capture go to your partner, who can drop them.'),
+        displayName: _('bughouse'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w KQkq - 0 1',
         chess960: true,
         icon: '¢',
@@ -1032,21 +1034,33 @@ export const VARIANTS: Record<string, Variant> = {
         rules: { enPassant: true },
         ui: { showPromoted: true },
         alternateStart: {
-            '': '',
-            PawnsPushed:
-                'rnbqkbnr/8/8/pppppppp/PPPPPPPP/8/8/RNBQKBNR[] w KQkq - 0 1 | rnbqkbnr/8/8/pppppppp/PPPPPPPP/8/8/RNBQKBNR[] w KQkq - 0 1',
-            PawnsPassed:
-                'rnbqkbnr/8/8/PPPPPPPP/pppppppp/8/8/RNBQKBNR[] w KQkq - 0 1 | rnbqkbnr/8/8/PPPPPPPP/pppppppp/8/8/RNBQKBNR[] w KQkq - 0 1',
-            UpsideDown:
-                'RNBKQBNR/PPPPPPPP/8/8/8/8/pppppppp/rnbkqbnr[] w - - 0 1 | RNBKQBNR/PPPPPPPP/8/8/8/8/pppppppp/rnbkqbnr[] w - - 0 1',
-            Theban: '1p6/2p3kn/3p2pp/4pppp/5ppp/8/PPPPPPPP/PPPPPPKN[] w - - 0 1 | 1p6/2p3kn/3p2pp/4pppp/5ppp/8/PPPPPPPP/PPPPPPKN[] w - - 0 1',
-            'No castle':
-                'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w - - 0 1 | rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w - - 0 1',
+            '': { fen: '', label: '' },
+            PawnsPushed: {
+                fen: 'rnbqkbnr/8/8/pppppppp/PPPPPPPP/8/8/RNBQKBNR[] w KQkq - 0 1 | rnbqkbnr/8/8/pppppppp/PPPPPPPP/8/8/RNBQKBNR[] w KQkq - 0 1',
+                label: _('PawnsPushed'),
+            },
+            PawnsPassed: {
+                fen: 'rnbqkbnr/8/8/PPPPPPPP/pppppppp/8/8/RNBQKBNR[] w KQkq - 0 1 | rnbqkbnr/8/8/PPPPPPPP/pppppppp/8/8/RNBQKBNR[] w KQkq - 0 1',
+                label: _('PawnsPassed'),
+            },
+            UpsideDown: {
+                fen: 'RNBKQBNR/PPPPPPPP/8/8/8/8/pppppppp/rnbkqbnr[] w - - 0 1 | RNBKQBNR/PPPPPPPP/8/8/8/8/pppppppp/rnbkqbnr[] w - - 0 1',
+                label: _('UpsideDown'),
+            },
+            Theban: {
+                fen: '1p6/2p3kn/3p2pp/4pppp/5ppp/8/PPPPPPPP/PPPPPPKN[] w - - 0 1 | 1p6/2p3kn/3p2pp/4pppp/5ppp/8/PPPPPPPP/PPPPPPKN[] w - - 0 1',
+                label: _('Theban'),
+            },
+            'No castle': {
+                fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w - - 0 1 | rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w - - 0 1',
+                label: _('No castle'),
+            },
         },
     }),
     crazyhouse: variant({
         name: 'crazyhouse',
-        tooltip: 'Take captured pieces and drop them back on to the board as your own.',
+        displayName: _('crazyhouse'),
+        tooltip: _('Take captured pieces and drop them back on to the board as your own.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w KQkq - 0 1',
         chess960: true,
         icon: '+',
@@ -1060,21 +1074,23 @@ export const VARIANTS: Record<string, Variant> = {
         },
         rules: { enPassant: true },
         alternateStart: {
-            '': '',
-            PawnsPushed: 'rnbqkbnr/8/8/pppppppp/PPPPPPPP/8/8/RNBQKBNR[] w KQkq - 0 1',
-            PawnsPassed: 'rnbqkbnr/8/8/PPPPPPPP/pppppppp/8/8/RNBQKBNR[] w KQkq - 0 1',
-            UpsideDown: 'RNBKQBNR/PPPPPPPP/8/8/8/8/pppppppp/rnbkqbnr[] w - - 0 1',
-            Theban: '1p6/2p3kn/3p2pp/4pppp/5ppp/8/PPPPPPPP/PPPPPPKN[] w - - 0 1',
+            '': { fen: '', label: '' },
+            PawnsPushed: { fen: 'rnbqkbnr/8/8/pppppppp/PPPPPPPP/8/8/RNBQKBNR[] w KQkq - 0 1', label: _('PawnsPushed') },
+            PawnsPassed: { fen: 'rnbqkbnr/8/8/PPPPPPPP/pppppppp/8/8/RNBQKBNR[] w KQkq - 0 1', label: _('PawnsPassed') },
+            UpsideDown: { fen: 'RNBKQBNR/PPPPPPPP/8/8/8/8/pppppppp/rnbkqbnr[] w - - 0 1', label: _('UpsideDown') },
+            Theban: { fen: '1p6/2p3kn/3p2pp/4pppp/5ppp/8/PPPPPPPP/PPPPPPKN[] w - - 0 1', label: _('Theban') },
             'No castle': {
                 fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w - - 0 1',
                 canRated: true,
+                label: _('No castle'),
             },
         },
     }),
 
     placement: variant({
         name: 'placement',
-        tooltip: 'Choose where your pieces start.',
+        displayName: _('placement'),
+        tooltip: _('Choose where your pieces start.'),
         startFen: '8/pppppppp/8/8/8/8/PPPPPPPP/8[KQRRBBNNkqrrbbnn] w - - 0 1',
         icon: 'S',
         boardFamily: 'standard8x8',
@@ -1086,7 +1102,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     atomic: variant({
         name: 'atomic',
-        tooltip: 'Pieces explode upon capture.',
+        displayName: _('atomic'),
+        tooltip: _('Pieces explode upon capture.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         chess960: true,
         icon: '~',
@@ -1100,8 +1117,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     kingofthehill: variant({
         name: 'kingofthehill',
-        displayName: 'king of the hill',
-        tooltip: 'Bring your King to the center to win the game.',
+        displayName: _('king of the hill'),
+        tooltip: _('Bring your King to the center to win the game.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         chess960: true,
         icon: '🏴',
@@ -1115,8 +1132,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     '3check': variant({
         name: '3check',
-        displayName: 'three-check',
-        tooltip: 'Check your opponent 3 times to win the game.',
+        displayName: _('three-check'),
+        tooltip: _('Check your opponent 3 times to win the game.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 3+3 0 1',
         chess960: true,
         icon: '☰',
@@ -1127,14 +1144,15 @@ export const VARIANTS: Record<string, Variant> = {
         rules: { enPassant: true },
         ui: { showCheckCounters: true },
         alternateStart: {
-            '': '',
-            '5check': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 5+5 0 1',
+            '': { fen: '', label: '' },
+            '5check': { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 5+5 0 1', label: _('5check') },
         },
     }),
 
     antichess: variant({
         name: 'antichess',
-        tooltip: 'Lose all your pieces to win.',
+        displayName: _('antichess'),
+        tooltip: _('Lose all your pieces to win.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         chess960: true,
         icon: '🐥',
@@ -1147,9 +1165,9 @@ export const VARIANTS: Record<string, Variant> = {
 
     racingkings: variant({
         name: 'racingkings',
-        displayName: 'racing kings',
+        displayName: _('racing kings'),
         display960: '1440',
-        tooltip: 'Race your King to the eighth rank to win.',
+        tooltip: _('Race your King to the eighth rank to win.'),
         startFen: '8/8/8/8/8/8/krbnNBRK/qrbnNBRQ w - - 0 1',
         chess960: true,
         icon: '🚗',
@@ -1162,7 +1180,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     horde: variant({
         name: 'horde',
-        tooltip: 'Destroy the horde to win!',
+        displayName: _('horde'),
+        tooltip: _('Destroy the horde to win!'),
         startFen: 'rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1',
         chess960: true,
         icon: '🐖',
@@ -1175,7 +1194,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     duck: variant({
         name: 'duck',
-        tooltip: 'The duck must be moved to a new square after every turn.',
+        displayName: _('duck'),
+        tooltip: _('The duck must be moved to a new square after every turn.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         icon: '🦆',
         boardFamily: 'standard8x8',
@@ -1186,7 +1206,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     alice: variant({
         name: 'alice',
-        tooltip: 'Through the Looking-Glass',
+        displayName: _('alice'),
+        tooltip: _('Through the Looking-Glass'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         icon: '👧',
         boardFamily: 'standard8x8',
@@ -1194,8 +1215,11 @@ export const VARIANTS: Record<string, Variant> = {
         pieceRow: ['k', 'q', 'r', 'b', 'n', 'p'],
         rules: { enPassant: false },
         alternateStart: {
-            '': '',
-            'Looking glass': '|r|n|b|q|k|b|n|r/|p|p|p|p|p|p|p|p/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1',
+            '': { fen: '', label: '' },
+            'Looking glass': {
+                fen: '|r|n|b|q|k|b|n|r/|p|p|p|p|p|p|p|p/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1',
+                label: _('Looking glass'),
+            },
         },
         // For Alice chess other board pieces we use promoted pieces to let them style differently,
         ui: { boardMark: 'alice' },
@@ -1203,8 +1227,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     fogofwar: variant({
         name: 'fogofwar',
-        displayName: 'fog of war',
-        tooltip: 'Players can only see the squares to which their pieces can legally move to.',
+        displayName: _('fog of war'),
+        tooltip: _('Players can only see the squares to which their pieces can legally move to.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         hiddenInfo: true,
         hiddenInfoMode: 'fog',
@@ -1217,8 +1241,9 @@ export const VARIANTS: Record<string, Variant> = {
 
     makruk: variant({
         name: 'makruk',
+        displayName: _('makruk'),
         tooltip:
-            'Thai Chess. A game closely resembling the original Chaturanga. Similar to Chess but with a different queen and bishop.',
+            _('Thai Chess. A game closely resembling the original Chaturanga. Similar to Chess but with a different queen and bishop.'),
         startFen: 'rnsmksnr/8/pppppppp/8/8/PPPPPPPP/8/RNSKMSNR w - - 0 1',
         icon: 'Q',
         boardFamily: 'makruk8x8',
@@ -1230,7 +1255,7 @@ export const VARIANTS: Record<string, Variant> = {
 
     makrukhouse: variant({
         name: 'makrukhouse',
-        tooltip: 'Take captured pieces and drop them back on to the board as your own.',
+        tooltip: _('Take captured pieces and drop them back on to the board as your own.'),
         startFen: 'rnsmksnr/8/pppppppp/8/8/PPPPPPPP/8/RNSKMSNR[] w - - 0 1',
         icon: 'Q',
         boardFamily: 'makruk8x8',
@@ -1245,8 +1270,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     makbug: variant({
         name: 'makbug',
-        tooltip: 'Thai bughouse chess',
-        displayName: 'makbug ᴮᴱᵀᴬ',
+        tooltip: _('Thai bughouse chess'),
+        displayName: _('makbug') + ' ᴮᴱᵀᴬ',
         startFen: 'rnsmksnr/8/pppppppp/8/8/PPPPPPPP/8/RNSKMSNR[] w - - 0 1',
         icon: 'Q',
         twoBoards: true,
@@ -1263,7 +1288,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     makpong: variant({
         name: 'makpong',
-        tooltip: 'Makruk variant where kings cannot move to escape out of check.',
+        displayName: _('makpong'),
+        tooltip: _('Makruk variant where kings cannot move to escape out of check.'),
         startFen: 'rnsmksnr/8/pppppppp/8/8/PPPPPPPP/8/RNSKMSNR w - - 0 1',
         icon: 'O',
         boardFamily: 'makruk8x8',
@@ -1275,8 +1301,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     cambodian: variant({
         name: 'cambodian',
-        displayName: 'ouk chaktrang',
-        tooltip: 'Cambodian Chess. Makruk with a few additional opening abilities.',
+        displayName: _('ouk chaktrang'),
+        tooltip: _('Cambodian Chess. Makruk with a few additional opening abilities.'),
         startFen: 'rnsmksnr/8/pppppppp/8/8/PPPPPPPP/8/RNSKMSNR w DEde - 0 1',
         icon: '!',
         boardFamily: 'makruk8x8',
@@ -1288,7 +1314,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     sittuyin: variant({
         name: 'sittuyin',
-        tooltip: 'Burmese Chess. Similar to Makruk, but pieces are placed at the start of the match.',
+        displayName: _('sittuyin'),
+        tooltip: _('Burmese Chess. Similar to Makruk, but pieces are placed at the start of the match.'),
         startFen: '8/8/4pppp/pppp4/4PPPP/PPPP4/8/8[KFRRSSNNkfrrssnn] w - - 0 1',
         icon: ':',
         boardFamily: 'sittuyin8x8',
@@ -1301,7 +1328,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     asean: variant({
         name: 'asean',
-        tooltip: 'Makruk using the board/pieces from International Chess as well as pawn promotion rules.',
+        displayName: _('asean'),
+        tooltip: _('Makruk using the board/pieces from International Chess as well as pawn promotion rules.'),
         startFen: 'rnbqkbnr/8/pppppppp/8/8/PPPPPPPP/8/RNBQKBNR w - - 0 1',
         icon: '♻',
         boardFamily: 'standard8x8',
@@ -1313,7 +1341,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     shogi: variant({
         name: 'shogi',
-        tooltip: 'Japanese Chess, the standard 9x9 version played today with drops and promotions.',
+        displayName: _('shogi'),
+        tooltip: _('Japanese Chess, the standard 9x9 version played today with drops and promotions.'),
         startFen: 'lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] w 0 1',
         icon: 'K',
         boardFamily: 'shogi9x9',
@@ -1326,24 +1355,42 @@ export const VARIANTS: Record<string, Variant> = {
         rules: { defaultTimeControl: 'byoyomi', noDrawOffer: true },
         ui: { pieceSound: 'shogi' },
         alternateStart: {
-            '': '',
-            'Lance HC': 'lnsgkgsn1/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
-            'Bishop HC': 'lnsgkgsnl/1r7/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
-            'Rook HC': 'lnsgkgsnl/7b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
-            'Rook+Lance HC': 'lnsgkgsn1/7b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
-            '2-Piece HC': 'lnsgkgsnl/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
-            '4-Piece HC': '1nsgkgsn1/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
-            '6-Piece HC': '2sgkgs2/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
-            '8-Piece HC': '3gkg3/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
-            '9-Piece HC': '3gk4/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
-            '10-Piece HC': '4k4/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
+            '': { fen: '', label: '' },
+            'Lance HC': {
+                fen: 'lnsgkgsn1/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
+                label: _('Lance HC'),
+            },
+            'Bishop HC': {
+                fen: 'lnsgkgsnl/1r7/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
+                label: _('Bishop HC'),
+            },
+            'Rook HC': { fen: 'lnsgkgsnl/7b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1', label: _('Rook HC') },
+            'Rook+Lance HC': {
+                fen: 'lnsgkgsn1/7b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
+                label: _('Rook+Lance HC'),
+            },
+            '2-Piece HC': {
+                fen: 'lnsgkgsnl/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
+                label: _('2-Piece HC'),
+            },
+            '4-Piece HC': {
+                fen: '1nsgkgsn1/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
+                label: _('4-Piece HC'),
+            },
+            '6-Piece HC': {
+                fen: '2sgkgs2/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1',
+                label: _('6-Piece HC'),
+            },
+            '8-Piece HC': { fen: '3gkg3/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1', label: _('8-Piece HC') },
+            '9-Piece HC': { fen: '3gk4/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1', label: _('9-Piece HC') },
+            '10-Piece HC': { fen: '4k4/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL[-] b 0 1', label: _('10-Piece HC') },
         },
     }),
 
     shoshogi: variant({
         name: 'shoshogi',
-        displayName: 'sho shogi',
-        tooltip: 'Historical 9x9 Shogi with a drunken elephant piece and no drops.',
+        displayName: _('sho shogi'),
+        tooltip: _('Historical 9x9 Shogi with a drunken elephant piece and no drops.'),
         startFen: 'lnsgkgsnl/1r2e2b1/ppppppppp/9/9/9/PPPPPPPPP/1B2E2R1/LNSGKGSNL w 0 1',
         icon: '🍹',
         boardFamily: 'shogi9x9',
@@ -1361,8 +1408,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     yokai: variant({
         name: 'yokai',
-        displayName: 'yokai shogi',
-        tooltip: 'Modern Shogi variant',
+        displayName: _('yokai shogi'),
+        tooltip: _('Modern Shogi variant'),
         startFen: 'rgytkfygl/1c5a1/ppppppppp/9/9/9/PPPPPPPPP/1A5C1/LGYFKTYGR[Nn] w 0 1',
         icon: '👹',
         boardFamily: 'shogi9x9',
@@ -1378,8 +1425,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     cannonshogi: variant({
         name: 'cannonshogi',
-        displayName: 'cannon shogi',
-        tooltip: 'Shogi with Chinese and Korean cannons',
+        displayName: _('cannon shogi'),
+        tooltip: _('Shogi with Chinese and Korean cannons'),
         startFen: 'lnsgkgsnl/1rci1uab1/p1p1p1p1p/9/9/9/P1P1P1P1P/1BAU1ICR1/LNSGKGSNL[-] w 0 1',
         icon: '💣',
         boardFamily: 'shogi9x9',
@@ -1395,7 +1442,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     minishogi: variant({
         name: 'minishogi',
-        tooltip: '5x5 Shogi for more compact and faster games. There are no knights or lances.',
+        displayName: _('minishogi'),
+        tooltip: _('5x5 Shogi for more compact and faster games. There are no knights or lances.'),
         startFen: 'rbsgk/4p/5/P4/KGSBR[-] w 0 1',
         icon: '6',
         boardFamily: 'shogi5x5',
@@ -1411,8 +1459,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     kyotoshogi: variant({
         name: 'kyotoshogi',
-        displayName: 'kyoto shogi',
-        tooltip: 'A wild Shogi variant on a 5x5 board where pieces flip into a different piece after each move.',
+        displayName: _('kyoto shogi'),
+        tooltip: _('A wild Shogi variant on a 5x5 board where pieces flip into a different piece after each move.'),
         startFen: 'p+nks+l/5/5/5/+LSK+NP[-] w 0 1',
         icon: ')',
         boardFamily: 'shogi5x5',
@@ -1428,7 +1476,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     dobutsu: variant({
         name: 'dobutsu',
-        tooltip: '3x4 game with cute animals, designed to teach children how to play Shogi.',
+        displayName: _('dobutsu'),
+        tooltip: _('3x4 game with cute animals, designed to teach children how to play Shogi.'),
         startFen: 'gle/1c1/1C1/ELG[-] w 0 1',
         icon: '8',
         boardFamily: 'shogi3x4',
@@ -1445,7 +1494,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     gorogoro: variant({
         name: 'gorogoro',
-        tooltip: '5x6 Shogi designed to introduce tactics with the generals.',
+        displayName: _('gorogoro'),
+        tooltip: _('5x6 Shogi designed to introduce tactics with the generals.'),
         startFen: 'sgkgs/5/1ppp1/1PPP1/5/SGKGS[-] w 0 1',
         icon: '🐱',
         boardFamily: 'shogi5x6',
@@ -1461,8 +1511,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     gorogoroplus: variant({
         name: 'gorogoroplus',
-        displayName: 'gorogoro+',
-        tooltip: '5x6 Shogi designed to introduce tactics with the generals.',
+        displayName: _('gorogoro+'),
+        tooltip: _('5x6 Shogi designed to introduce tactics with the generals.'),
         startFen: 'sgkgs/5/1ppp1/1PPP1/5/SGKGS[LNln] w 0 1',
         icon: '🐱',
         boardFamily: 'shogi5x6',
@@ -1475,15 +1525,15 @@ export const VARIANTS: Record<string, Variant> = {
         rules: { defaultTimeControl: 'byoyomi', noDrawOffer: true },
         ui: { pieceSound: 'shogi' },
         alternateStart: {
-            'Gorogoro Plus N+L': '',
-            'Original (No N+L)': 'sgkgs/5/1ppp1/1PPP1/5/SGKGS[-] w 0 1',
+            'Gorogoro Plus N+L': { fen: '', label: _('Gorogoro Plus N+L') },
+            'Original (No N+L)': { fen: 'sgkgs/5/1ppp1/1PPP1/5/SGKGS[-] w 0 1', label: _('Original (No N+L)') },
         },
     }),
 
     torishogi: variant({
         name: 'torishogi',
-        displayName: 'tori shogi',
-        tooltip: 'A confrontational 7x7 variant with unique pieces each named after different birds.',
+        displayName: _('tori shogi'),
+        tooltip: _('A confrontational 7x7 variant with unique pieces each named after different birds.'),
         startFen: 'rpckcpl/3f3/sssssss/2s1S2/SSSSSSS/3F3/LPCKCPR[-] w 0 1',
         icon: '🐦',
         boardFamily: 'shogi7x7',
@@ -1496,17 +1546,27 @@ export const VARIANTS: Record<string, Variant> = {
         rules: { defaultTimeControl: 'byoyomi', noDrawOffer: true },
         ui: { pieceSound: 'shogi' },
         alternateStart: {
-            '': '',
-            'Left Quail HC': 'rpckcp1/3f3/sssssss/2s1S2/SSSSSSS/3F3/LPCKCPR[] b 0 1',
-            'Falcon HC': 'rpckcpl/7/sssssss/2s1S2/SSSSSSS/3F3/LPCKCPR[] b 0 1',
-            'Falcon + Left Quail HC': 'rpckcp1/7/sssssss/2s1S2/SSSSSSS/3F3/LPCKCPR[] b 0 1',
-            'Falcon + Both Quails HC': '1pckcp1/7/sssssss/2s1S2/SSSSSSS/3F3/LPCKCPR[] b 0 1',
+            '': { fen: '', label: '' },
+            'Left Quail HC': {
+                fen: 'rpckcp1/3f3/sssssss/2s1S2/SSSSSSS/3F3/LPCKCPR[] b 0 1',
+                label: _('Left Quail HC'),
+            },
+            'Falcon HC': { fen: 'rpckcpl/7/sssssss/2s1S2/SSSSSSS/3F3/LPCKCPR[] b 0 1', label: _('Falcon HC') },
+            'Falcon + Left Quail HC': {
+                fen: 'rpckcp1/7/sssssss/2s1S2/SSSSSSS/3F3/LPCKCPR[] b 0 1',
+                label: _('Falcon + Left Quail HC'),
+            },
+            'Falcon + Both Quails HC': {
+                fen: '1pckcp1/7/sssssss/2s1S2/SSSSSSS/3F3/LPCKCPR[] b 0 1',
+                label: _('Falcon + Both Quails HC'),
+            },
         },
     }),
 
     xiangqi: variant({
         name: 'xiangqi',
-        tooltip: 'Chinese Chess, one of the oldest and most played board games in the world.',
+        displayName: _('xiangqi'),
+        tooltip: _('Chinese Chess, one of the oldest and most played board games in the world.'),
         startFen: 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1',
         icon: '|',
         boardFamily: 'xiangqi9x10',
@@ -1519,7 +1579,7 @@ export const VARIANTS: Record<string, Variant> = {
 
     jieqi: variant({
         name: 'jieqi',
-        tooltip: 'Players can see the identity of the pieces after their first move.',
+        tooltip: _('Players can see the identity of the pieces after their first move.'),
         startFen: 'r~n~b~a~ka~b~n~r~/9/1c~5c~1/p~1p~1p~1p~1p~/9/9/P~1P~1P~1P~1P~/1C~5C~1/9/R~N~B~A~KA~B~N~R~ w - - 0 1',
         hiddenInfo: true,
         hiddenInfoMode: 'covered_pieces',
@@ -1534,7 +1594,7 @@ export const VARIANTS: Record<string, Variant> = {
 
     xiangqihouse: variant({
         name: 'xiangqihouse',
-        tooltip: 'Take captured pieces and drop them back on to the board as your own.',
+        tooltip: _('Take captured pieces and drop them back on to the board as your own.'),
         startFen: 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR[] w - - 0 1',
         icon: '+',
         boardFamily: 'xiangqi9x10',
@@ -1551,8 +1611,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     supply: variant({
         name: 'supply',
-        tooltip: 'Chinese bughouse chess',
-        displayName: 'supply chess ᴮᴱᵀᴬ',
+        tooltip: _('Chinese bughouse chess'),
+        displayName: _('supply chess') + ' ᴮᴱᵀᴬ',
         startFen: 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR[] w - - 0 1',
         icon: '¢',
         twoBoards: true,
@@ -1571,8 +1631,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     manchu: variant({
         name: 'manchu',
-        displayName: 'manchu+',
-        tooltip: 'Xiangqi variant where one side has a chariot that can also move as a cannon or horse.',
+        displayName: _('manchu') + '+',
+        tooltip: _('Xiangqi variant where one side has a chariot that can also move as a cannon or horse.'),
         // Manchu+R proved to be balanced
         startFen: 'm1bakab1r/9/9/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1',
         icon: '{',
@@ -1583,14 +1643,18 @@ export const VARIANTS: Record<string, Variant> = {
         pieceRow: { white: ['k', 'a', 'c', 'r', 'b', 'n', 'p'], black: ['k', 'a', 'm', 'r', 'b', 'p'] },
         promotion: { type: 'regular', roles: [] },
         alternateStart: {
-            '': '',
-            'Original Manchu': 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/9/9/M1BAKAB2 w - - 0 1',
+            '': { fen: '', label: '' },
+            'Original Manchu': {
+                fen: 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/9/9/M1BAKAB2 w - - 0 1',
+                label: _('Original Manchu'),
+            },
         },
     }),
 
     janggi: variant({
         name: 'janggi',
-        tooltip: 'Korean Chess, similar to Xiangqi but plays much differently. Tournament rules are used.',
+        displayName: _('janggi'),
+        tooltip: _('Korean Chess, similar to Xiangqi but plays much differently. Tournament rules are used.'),
         startFen: 'rnba1abnr/4k4/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/4K4/RNBA1ABNR w - - 0 1',
         icon: '=',
         boardFamily: 'janggi9x10',
@@ -1602,14 +1666,18 @@ export const VARIANTS: Record<string, Variant> = {
         rules: { defaultTimeControl: 'byoyomi', pass: true, setup: true },
         ui: { materialPoint: 'janggi' },
         alternateStart: {
-            '': '',
-            'Central Chariot Setup': 'bnra1arnb/4k4/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/4K4/BNRA1ARNB w - - 0 1',
+            '': { fen: '', label: '' },
+            'Central Chariot Setup': {
+                fen: 'bnra1arnb/4k4/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/4K4/BNRA1ARNB w - - 0 1',
+                label: _('Central Chariot Setup'),
+            },
         },
     }),
 
     minixiangqi: variant({
         name: 'minixiangqi',
-        tooltip: 'Compact version of Xiangqi played on a 7x7 board without a river.',
+        displayName: _('minixiangqi'),
+        tooltip: _('Compact version of Xiangqi played on a 7x7 board without a river.'),
         startFen: 'rcnkncr/p1ppp1p/7/7/7/P1PPP1P/RCNKNCR w - - 0 1',
         icon: '7',
         boardFamily: 'xiangqi7x7',
@@ -1622,8 +1690,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     shatranj: variant({
         name: 'shatranj',
-        displayName: 'shatranj',
-        tooltip: 'Ancient Arabian and Persian form of Chess.',
+        displayName: _('shatranj'),
+        tooltip: _('Ancient Arabian and Persian form of Chess.'),
         startFen: 'rnbkqbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBKQBNR w - - 0 1',
         icon: '🐘',
         boardFamily: 'makruk8x8',
@@ -1631,15 +1699,16 @@ export const VARIANTS: Record<string, Variant> = {
         pieceRow: ['k', 'q', 'r', 'b', 'n', 'p'],
         promotion: { type: 'regular', order: ['q'] },
         alternateStart: {
-            '': '',
-            Chaturanga: 'rnbkqbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1',
+            '': { fen: '', label: '' },
+            Chaturanga: { fen: 'rnbkqbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w - - 0 1', label: _('Chaturanga') },
         },
     }),
 
     capablanca: variant({
         name: 'capablanca',
-        displayName960: 'caparandom',
-        tooltip: 'Play with the hybrid pieces, archbishop (B+N) and chancellor (R+N), on a 10x8 board.',
+        displayName: _('capablanca'),
+        displayName960: _('caparandom'),
+        tooltip: _('Play with the hybrid pieces, archbishop (B+N) and chancellor (R+N), on a 10x8 board.'),
         startFen: 'rnabqkbcnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNABQKBCNR w KQkq - 0 1',
         chess960: true,
         icon: 'P',
@@ -1649,45 +1718,54 @@ export const VARIANTS: Record<string, Variant> = {
         pieceRow: ['k', 'q', 'c', 'a', 'r', 'b', 'n', 'p'],
         rules: { enPassant: true },
         alternateStart: {
-            '': '',
+            '': { fen: '', label: '' },
             Bird: {
                 fen: 'rnbcqkabnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNBCQKABNR w KQkq - 0 1',
                 canRated: true,
+                label: _('Bird'),
             },
             Carrera: {
                 fen: 'ranbqkbncr/pppppppppp/10/10/10/10/PPPPPPPPPP/RANBQKBNCR w KQkq - 0 1',
                 canRated: true,
+                label: _('Carrera'),
             },
             Conservative: {
                 fen: 'arnbqkbnrc/pppppppppp/10/10/10/10/PPPPPPPPPP/ARNBQKBNRC w KQkq - 0 1',
                 canRated: true,
+                label: _('Conservative'),
             },
             Embassy: {
                 fen: 'rnbqkcabnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNBQKCABNR w KQkq - 0 1',
                 canRated: true,
+                label: _('Embassy'),
             },
             Gothic: {
                 fen: 'rnbqckabnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNBQCKABNR w KQkq - 0 1',
                 canRated: true,
+                label: _('Gothic'),
             },
             Schoolbook: {
                 fen: 'rqnbakbncr/pppppppppp/10/10/10/10/PPPPPPPPPP/RQNBAKBNCR w KQkq - 0 1',
                 canRated: true,
+                label: _('Schoolbook'),
             },
             Univers: {
                 fen: 'rbncqkanbr/pppppppppp/10/10/10/10/PPPPPPPPPP/RBNCQKANBR w KQkq - 0 1',
                 canRated: true,
+                label: _('Univers'),
             },
             Victorian: {
                 fen: 'crnbakbnrq/pppppppppp/10/10/10/10/PPPPPPPPPP/CRNBAKBNRQ w KQkq - 0 1',
                 canRated: true,
+                label: _('Victorian'),
             },
         },
     }),
 
     capahouse: variant({
         name: 'capahouse',
-        tooltip: 'Capablanca with Crazyhouse drop rules.',
+        displayName: _('capahouse'),
+        tooltip: _('Capablanca with Crazyhouse drop rules.'),
         startFen: 'rnabqkbcnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNABQKBCNR[] w KQkq - 0 1',
         chess960: true,
         icon: '&',
@@ -1698,46 +1776,54 @@ export const VARIANTS: Record<string, Variant> = {
         pocket: { roles: ['p', 'n', 'b', 'r', 'a', 'c', 'q'], captureToHand: true },
         rules: { enPassant: true },
         alternateStart: {
-            '': '',
+            '': { fen: '', label: '' },
             Bird: {
                 fen: 'rnbcqkabnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNBCQKABNR[] w KQkq - 0 1',
                 canRated: true,
+                label: _('Bird'),
             },
             Carrera: {
                 fen: 'ranbqkbncr/pppppppppp/10/10/10/10/PPPPPPPPPP/RANBQKBNCR[] w KQkq - 0 1',
                 canRated: true,
+                label: _('Carrera'),
             },
             Conservative: {
                 fen: 'arnbqkbnrc/pppppppppp/10/10/10/10/PPPPPPPPPP/ARNBQKBNRC[] w KQkq - 0 1',
                 canRated: true,
+                label: _('Conservative'),
             },
             Embassy: {
                 fen: 'rnbqkcabnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNBQKCABNR[] w KQkq - 0 1',
                 canRated: true,
+                label: _('Embassy'),
             },
             Gothic: {
                 fen: 'rnbqckabnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNBQCKABNR[] w KQkq - 0 1',
                 canRated: true,
+                label: _('Gothic'),
             },
             Schoolbook: {
                 fen: 'rqnbakbncr/pppppppppp/10/10/10/10/PPPPPPPPPP/RQNBAKBNCR[] w KQkq - 0 1',
                 canRated: true,
+                label: _('Schoolbook'),
             },
             Univers: {
                 fen: 'rbncqkanbr/pppppppppp/10/10/10/10/PPPPPPPPPP/RBNCQKANBR[] w KQkq - 0 1',
                 canRated: true,
+                label: _('Univers'),
             },
             Victorian: {
                 fen: 'crnbakbnrq/pppppppppp/10/10/10/10/PPPPPPPPPP/CRNBAKBNRQ[] w KQkq - 0 1',
                 canRated: true,
+                label: _('Victorian'),
             },
         },
     }),
 
     dragon: variant({
         name: 'dragon',
-        displayName: 'dragon chess',
-        tooltip: 'The dragon can be dropped to the base rank.',
+        displayName: _('dragon chess'),
+        tooltip: _('The dragon can be dropped to the base rank.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[Dd] w KQkq - 0 1',
         icon: '🐉',
         boardFamily: 'standard8x8',
@@ -1750,9 +1836,9 @@ export const VARIANTS: Record<string, Variant> = {
 
     seirawan: variant({
         name: 'seirawan',
-        displayName: 's-chess',
+        displayName: _('s-chess'),
         tooltip:
-            'Hybrid pieces, the hawk (B+N) and elephant (R+N), can enter the board after moving a back rank piece.',
+            _('Hybrid pieces, the hawk (B+N) and elephant (R+N), can enter the board after moving a back rank piece.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[HEhe] w KQBCDFGkqbcdfg - 0 1',
         icon: 'L',
         chess960: true,
@@ -1766,8 +1852,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     shouse: variant({
         name: 'shouse',
-        displayName: 's-house',
-        tooltip: 'S-Chess with Crazyhouse drop rules.',
+        displayName: _('s-house'),
+        tooltip: _('S-Chess with Crazyhouse drop rules.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[HEhe] w KQBCDFGkqbcdfg - 0 1',
         icon: '$',
         boardFamily: 'standard8x8',
@@ -1779,7 +1865,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     grand: variant({
         name: 'grand',
-        tooltip: 'Play with the hybrid pieces, archbishop (B+N) and chancellor (R+N), on a grand 10x10 board.',
+        displayName: _('grand'),
+        tooltip: _('Play with the hybrid pieces, archbishop (B+N) and chancellor (R+N), on a grand 10x10 board.'),
         startFen: 'r8r/1nbqkcabn1/pppppppppp/10/10/10/10/PPPPPPPPPP/1NBQKCABN1/R8R w - - 0 1',
         icon: '(',
         boardFamily: 'grand10x10',
@@ -1791,7 +1878,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     grandhouse: variant({
         name: 'grandhouse',
-        tooltip: 'Grand Chess with Crazyhouse drop rules.',
+        displayName: _('grandhouse'),
+        tooltip: _('Grand Chess with Crazyhouse drop rules.'),
         startFen: 'r8r/1nbqkcabn1/pppppppppp/10/10/10/10/PPPPPPPPPP/1NBQKCABN1/R8R[] w - - 0 1',
         icon: '*',
         boardFamily: 'grand10x10',
@@ -1804,7 +1892,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     shako: variant({
         name: 'shako',
-        tooltip: 'Introduces the cannon and elephant from Xiangqi into a 10x10 chess board.',
+        displayName: _('shako'),
+        tooltip: _('Introduces the cannon and elephant from Xiangqi into a 10x10 chess board.'),
         startFen: 'c8c/ernbqkbnre/pppppppppp/10/10/10/10/PPPPPPPPPP/ERNBQKBNRE/C8C w KQkq - 0 1',
         icon: '9',
         boardFamily: 'standard10x10',
@@ -1813,14 +1902,18 @@ export const VARIANTS: Record<string, Variant> = {
         promotion: { type: 'regular', order: ['q', 'n', 'c', 'r', 'e', 'b'] },
         rules: { enPassant: true },
         alternateStart: {
-            '': '',
-            'Setup similar to Xiangqi': 'rnbeqkebnr/10/1c6c1/p1p1pp1p1p/10/10/P1P1PP1P1P/1C6C1/10/RNBEQKEBNR w - - 0 1',
+            '': { fen: '', label: '' },
+            'Setup similar to Xiangqi': {
+                fen: 'rnbeqkebnr/10/1c6c1/p1p1pp1p1p/10/10/P1P1PP1P1P/1C6C1/10/RNBEQKEBNR w - - 0 1',
+                label: _('Setup similar to Xiangqi'),
+            },
         },
     }),
 
     shogun: variant({
         name: 'shogun',
-        tooltip: 'Pieces promote and can be dropped, similar to Shogi.',
+        displayName: _('shogun'),
+        tooltip: _('Pieces promote and can be dropped, similar to Shogi.'),
         startFen: 'rnb+fkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB+FKBNR w KQkq - 0 1',
         icon: '-',
         boardFamily: 'shogun8x8',
@@ -1833,8 +1926,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     hoppelpoppel: variant({
         name: 'hoppelpoppel',
-        displayName: 'hoppel-poppel',
-        tooltip: 'Knights capture as bishops; bishops  capture as knights.',
+        displayName: _('hoppel-poppel'),
+        tooltip: _('Knights capture as bishops; bishops  capture as knights.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
         icon: '`',
         boardFamily: 'standard8x8',
@@ -1845,8 +1938,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     cwda: variant({
         name: 'cwda',
-        displayName: 'cwda',
-        tooltip: 'Choose one of four armies for each player.',
+        displayName: _('cwda'),
+        tooltip: _('Choose one of four armies for each player.'),
         startFen: CWDA_DEFAULT_FEN,
         ratingEnabled: false,
         icon: '⚔',
@@ -1859,69 +1952,84 @@ export const VARIANTS: Record<string, Variant> = {
         },
         rules: { enPassant: true },
         alternateStart: {
-            'FIDE — Clobberers': { fen: CWDA_DEFAULT_FEN, canRated: true },
+            'FIDE — Clobberers': { fen: CWDA_DEFAULT_FEN, canRated: true, label: _('FIDE — Clobberers') },
             'FIDE — Knights': {
                 fen: 'gihokhig/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
                 canRated: true,
+                label: _('FIDE — Knights'),
             },
             'FIDE — Rookies': {
                 fen: 'smfekfms/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
                 canRated: true,
+                label: _('FIDE — Rookies'),
             },
             'Clobberers — FIDE': {
                 fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/DWACKAWD w KQkq - 0 1',
                 canRated: true,
+                label: _('Clobberers — FIDE'),
             },
             'Clobberers — Clobberers': {
                 fen: 'dwackawd/pppppppp/8/8/8/8/PPPPPPPP/DWACKAWD w KQkq - 0 1',
                 canRated: true,
+                label: _('Clobberers — Clobberers'),
             },
             'Clobberers — Knights': {
                 fen: 'gihokhig/pppppppp/8/8/8/8/PPPPPPPP/DWACKAWD w KQkq - 0 1',
                 canRated: true,
+                label: _('Clobberers — Knights'),
             },
             'Clobberers — Rookies': {
                 fen: 'smfekfms/pppppppp/8/8/8/8/PPPPPPPP/DWACKAWD w KQkq - 0 1',
                 canRated: true,
+                label: _('Clobberers — Rookies'),
             },
             'Knights — FIDE': {
                 fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/GIHOKHIG w KQkq - 0 1',
                 canRated: true,
+                label: _('Knights — FIDE'),
             },
             'Knights — Clobberers': {
                 fen: 'dwackawd/pppppppp/8/8/8/8/PPPPPPPP/GIHOKHIG w KQkq - 0 1',
                 canRated: true,
+                label: _('Knights — Clobberers'),
             },
             'Knights — Knights': {
                 fen: 'gihokhig/pppppppp/8/8/8/8/PPPPPPPP/GIHOKHIG w KQkq - 0 1',
                 canRated: true,
+                label: _('Knights — Knights'),
             },
             'Knights — Rookies': {
                 fen: 'smfekfms/pppppppp/8/8/8/8/PPPPPPPP/GIHOKHIG w KQkq - 0 1',
                 canRated: true,
+                label: _('Knights — Rookies'),
             },
             'Rookies — FIDE': {
                 fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/SMFEKFMS w KQkq - 0 1',
                 canRated: true,
+                label: _('Rookies — FIDE'),
             },
             'Rookies — Clobberers': {
                 fen: 'dwackawd/pppppppp/8/8/8/8/PPPPPPPP/SMFEKFMS w KQkq - 0 1',
                 canRated: true,
+                label: _('Rookies — Clobberers'),
             },
             'Rookies — Knights': {
                 fen: 'gihokhig/pppppppp/8/8/8/8/PPPPPPPP/SMFEKFMS w KQkq - 0 1',
                 canRated: true,
+                label: _('Rookies — Knights'),
             },
             'Rookies — Rookies': {
                 fen: 'smfekfms/pppppppp/8/8/8/8/PPPPPPPP/SMFEKFMS w KQkq - 0 1',
                 canRated: true,
+                label: _('Rookies — Rookies'),
             },
         },
     }),
 
     orda: variant({
         name: 'orda',
-        tooltip: 'Asymmetric variant where one army has pieces that move like knights but capture differently.',
+        displayName: _('orda'),
+        tooltip: _('Asymmetric variant where one army has pieces that move like knights but capture differently.'),
         startFen: 'lhaykahl/8/pppppppp/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1',
         icon: 'R',
         boardFamily: 'standard8x8',
@@ -1936,7 +2044,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     khans: variant({
         name: 'khans',
-        tooltip: 'Orda Chess variant. The scout and khatun replaces the pawn and yurt.',
+        displayName: _('khans'),
+        tooltip: _('Orda Chess variant. The scout and khatun replaces the pawn and yurt.'),
         startFen: 'lhatkahl/ssssssss/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1',
         icon: '🐎',
         boardFamily: 'standard8x8',
@@ -1950,8 +2059,9 @@ export const VARIANTS: Record<string, Variant> = {
 
     synochess: variant({
         name: 'synochess',
+        displayName: _('synochess'),
         tooltip:
-            'Asymmetric East vs. West variant which pits the western Chess army against a Xiangqi and Janggi-styled army.',
+            _('Asymmetric East vs. West variant which pits the western Chess army against a Xiangqi and Janggi-styled army.'),
         startFen: 'rneakenr/8/1c4c1/1ss2ss1/8/8/PPPPPPPP/RNBQKBNR[ss] w KQ - 0 1',
         icon: '_',
         boardFamily: 'standard8x8',
@@ -1964,7 +2074,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     shinobi: variant({
         name: 'shinobi',
-        tooltip: 'Asymmetric variant which pits the western Chess army against a drop-based, Shogi-styled army.',
+        displayName: _('shinobi'),
+        tooltip: _('Asymmetric variant which pits the western Chess army against a drop-based, Shogi-styled army.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/LH1CK1HL[LHMMDJ] w kq - 0 1',
         icon: '🐢',
         boardFamily: 'standard8x8',
@@ -1987,8 +2098,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     shinobiplus: variant({
         name: 'shinobiplus',
-        displayName: 'shinobi+',
-        tooltip: 'Asymmetric variant which pits the western Chess army against a drop-based, Shogi-styled army.',
+        displayName: _('shinobi+'),
+        tooltip: _('Asymmetric variant which pits the western Chess army against a drop-based, Shogi-styled army.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/4K3[JDFCLHM] w kq - 0 1',
         icon: '🐢',
         boardFamily: 'standard8x8',
@@ -2008,14 +2119,18 @@ export const VARIANTS: Record<string, Variant> = {
             },
         },
         alternateStart: {
-            '': '',
-            'Original Shinobi': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/LH1CK1HL[LHMMDJ] w kq - 0 1',
+            '': { fen: '', label: '' },
+            'Original Shinobi': {
+                fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/LH1CK1HL[LHMMDJ] w kq - 0 1',
+                label: _('Original Shinobi'),
+            },
         },
     }),
 
     empire: variant({
         name: 'empire',
-        tooltip: 'Asymmetric variant where one army has pieces that move like queens but capture as usual.',
+        displayName: _('empire'),
+        tooltip: _('Asymmetric variant where one army has pieces that move like queens but capture as usual.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/PPPSSPPP/8/TECDKCET w kq - 0 1',
         icon: '♚',
         boardFamily: 'standard8x8',
@@ -2028,8 +2143,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     ordamirror: variant({
         name: 'ordamirror',
-        displayName: 'orda mirror',
-        tooltip: 'Orda Chess variant with two Horde armies. The Falcon replaces the Yurt.',
+        displayName: _('orda mirror'),
+        tooltip: _('Orda Chess variant with two Horde armies. The Falcon replaces the Yurt.'),
         startFen: 'lhafkahl/8/pppppppp/8/8/PPPPPPPP/8/LHAFKAHL w - - 0 1',
         icon: '◩',
         boardFamily: 'standard8x8',
@@ -2042,7 +2157,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     chak: variant({
         name: 'chak',
-        tooltip: 'Mayan chess. Inspired by cultural elements of Mesoamerica.',
+        displayName: _('chak'),
+        tooltip: _('Mayan chess. Inspired by cultural elements of Mesoamerica.'),
         startFen: 'rvsqkjsvr/4o4/p1p1p1p1p/9/9/9/P1P1P1P1P/4O4/RVSJKQSVR w - - 0 1',
         icon: '🐬',
         boardFamily: 'chak9x9',
@@ -2076,7 +2192,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     chennis: variant({
         name: 'chennis',
-        tooltip: 'Pieces alternate between two forms with each move.',
+        displayName: _('chennis'),
+        tooltip: _('Pieces alternate between two forms with each move.'),
         startFen: '1fkm3/1p1s3/7/7/7/3S1P1/3MKF1[] w - 0 1',
         icon: '🎾',
         boardFamily: 'chennis7x7',
@@ -2088,7 +2205,7 @@ export const VARIANTS: Record<string, Variant> = {
 
     spartan: variant({
         name: 'spartan',
-        tooltip: 'Asymmetric Spartans vs. Persians variant.',
+        tooltip: _('Asymmetric Spartans vs. Persians variant.'),
         startFen: 'lgkcckwl/hhhhhhhh/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1',
         icon: '⍺',
         boardFamily: 'standard8x8',
@@ -2098,7 +2215,8 @@ export const VARIANTS: Record<string, Variant> = {
 
     mansindam: variant({
         name: 'mansindam',
-        tooltip: "A variant that combines the Shogi's drop rule with strong pieces.",
+        displayName: _('mansindam'),
+        tooltip: _("A variant that combines the Shogi's drop rule with strong pieces."),
         startFen: 'rnbakqcnm/9/ppppppppp/9/9/9/PPPPPPPPP/9/MNCQKABNR[] w - - 0 1',
         icon: '⛵',
         boardFamily: 'standard9x9',
@@ -2112,7 +2230,7 @@ export const VARIANTS: Record<string, Variant> = {
     // but don't want to add them to leaderboard page
     embassy: variant({
         name: 'embassy',
-        tooltip: 'Like Capablanca Chess but with Grand starting setup.',
+        tooltip: _('Like Capablanca Chess but with Grand starting setup.'),
         startFen: 'rnbqkcabnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNBQKCABNR w KQkq - 0 1',
         icon: 'P',
         boardFamily: 'standard10x8',
@@ -2123,7 +2241,7 @@ export const VARIANTS: Record<string, Variant> = {
 
     embassyhouse: variant({
         name: 'embassyhouse',
-        tooltip: 'Embassy with Crazyhouse drop rules.',
+        tooltip: _('Embassy with Crazyhouse drop rules.'),
         startFen: 'rnbqkcabnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNBQKCABNR[] w KQkq - 0 1',
         icon: '&',
         boardFamily: 'standard10x8',
@@ -2135,7 +2253,7 @@ export const VARIANTS: Record<string, Variant> = {
 
     gothic: variant({
         name: 'gothic',
-        tooltip: 'Like Capablanca Chess but with a different starting setup.',
+        tooltip: _('Like Capablanca Chess but with a different starting setup.'),
         startFen: 'rnbqckabnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNBQCKABNR w KQkq - 0 1',
         icon: 'P',
         boardFamily: 'standard10x8',
@@ -2146,7 +2264,7 @@ export const VARIANTS: Record<string, Variant> = {
 
     gothhouse: variant({
         name: 'gothhouse',
-        tooltip: 'Gothic with Crazyhouse drop rules.',
+        tooltip: _('Gothic with Crazyhouse drop rules.'),
         startFen: 'rnbqckabnr/pppppppppp/10/10/10/10/PPPPPPPPPP/RNBQCKABNR[] w KQkq - 0 1',
         icon: '&',
         boardFamily: 'standard10x8',

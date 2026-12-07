@@ -1,4 +1,4 @@
-{
+window.PYCHESS_I18N = {
     "": {
         "language": "en",
         "plural-forms": "nplurals=2; plural=(n != 1);"
@@ -153,4 +153,4 @@
     "Creating account...": "Creating account...",
     "Confirm": "Confirm",
     "Login": "Login"
-}
+};

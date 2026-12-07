@@ -4,6 +4,7 @@ import { Chessground } from 'chessgroundx/chessground';
 import * as cg from 'chessgroundx/types';
 
 import { _ } from './i18n';
+import { colorName } from './variantColor';
 import { modalDialogHooks, patch } from './document';
 import { alertDialog } from './alertDialog';
 import { timeago } from './datetime';
@@ -535,7 +536,7 @@ export function forumView(model: PyChessModel) {
         const captchaVariant = VARIANTS[variantKey];
         const variantLabel = captchaVariantLabel(variantKey);
         const color = formCaptcha.color === 'black' ? 'black' : 'white';
-        const sideLabel = _(color === 'white' ? captchaVariant.colors.first : captchaVariant.colors.second);
+        const sideLabel = colorName(color === 'white' ? captchaVariant.colors.first : captchaVariant.colors.second);
         const dests = parseCaptchaDests(formCaptcha.moves);
         return h(
             'div.forum-captcha',

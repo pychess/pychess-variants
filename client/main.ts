@@ -7,7 +7,7 @@ import ffishModule, { FairyStockfish } from 'ffish-es6';
 
 import ffishAliceModule from 'ffish-alice-es6';
 
-import { _, i18n } from './i18n';
+import { _ } from './i18n';
 import { aboutView } from './about';
 import { settingsView, hideSettings } from './settingsView';
 import { challengeView, hideChallenge } from './challengeView';
@@ -513,38 +513,7 @@ if (el instanceof Element) {
     soundThemeSettings.update();
     volumeSettings.update();
 
-    const lang = el.getAttribute('data-lang') ?? 'en';
-
-    async function loadTranslations(): Promise<void> {
-        try {
-            const response = await fetch(model.assetURL + '/lang/' + lang + '/LC_MESSAGES/client.json');
-            if (!response.ok) {
-                throw new Error(`Translation request failed with status ${response.status}`);
-            }
-            const translation = await response.json();
-            i18n.loadJSON(translation, 'messages');
-            i18n.setLocale(lang);
-            // console.log('Loaded translations for lang', lang);
-        } catch (error) {
-            console.error('Could not load translations for lang', lang);
-            console.error(error);
-            i18n.setLocale('');
-        }
-    }
-
-    /* THE HEADER NAV IS WIRED BEFORE THE TRANSLATION FETCH, unlike everything below it. Its labels
-       come from the server-rendered template, so it has no i18n dependency -- and `start()` only
-       runs after an awaited `fetch` of client.json, which would leave the six menus dead for a
-       round trip after first paint, exactly when a screen reader is building its buffer. */
     initTopNavDisclosures();
-
-    void loadTranslations()
-        .then(() => {
-            start();
-            initLoginDropdown();
-        })
-        .catch(error => {
-            console.error('Could not start the client');
-            console.error(error);
-        });
+    start();
+    initLoginDropdown();
 }

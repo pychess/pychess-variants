@@ -12,11 +12,11 @@ from pychess_global_app_state_utils import get_app_state
 from request_utils import read_post_data
 from seek import (
     ACTIVE_DIRECT_CHALLENGE_STATUSES,
+    DECLINE_REASON_MESSAGES,
     DIRECT_CHALLENGE_CANCELED,
     DIRECT_CHALLENGE_CREATED,
     DIRECT_CHALLENGE_DECLINED,
     DIRECT_CHALLENGE_OFFLINE,
-    resolve_decline_reason,
 )
 from session_security import session_expiry_timeout
 from sse_utils import (
@@ -428,9 +428,11 @@ async def challenge_seek_decline(request: web.Request) -> web.StreamResponse:
     reason_data = await read_post_data(request)
     if reason_data is None:
         return json_response({})
-    reason_key = reason_data.get("reason")
-    decline_reason = resolve_decline_reason(None if reason_key is None else str(reason_key))
-    seek.set_challenge_decline_reason(decline_reason)
+    # Stored as the key; each page translates it into its reader's language.
+    reason_key = str(reason_data.get("reason") or "")
+    seek.set_challenge_decline_reason(
+        reason_key if reason_key in DECLINE_REASON_MESSAGES else "generic"
+    )
     set_direct_challenge_status(seek, DIRECT_CHALLENGE_DECLINED)
     await broadcast_challenge_state(app_state, usernames)
     await app_state.lobby.lobby_broadcast_seeks(usernames)
