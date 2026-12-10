@@ -3021,7 +3021,22 @@ vari-move {
 #movelist.tview2.analysis-tree {
   --tree-border: color-mix(in srgb, var(--font-color) 18%, transparent);
   --tree-hover: color-mix(in srgb, var(--bg-color2) 78%, var(--bg-color1));
+
+  /* Move annotation colors from lila's light and default themes. */
+  --tree-inaccuracy: hsl(202 78% 40%);
+  --tree-mistake: hsl(41 100% 35%);
+  --tree-blunder: hsl(0 68% 50%);
+  --tree-brilliant: hsl(129 71% 30%);
+  --tree-interesting: hsl(307 80% 59%);
   white-space: normal;
+}
+
+[data-theme='dark'] #movelist.tview2.analysis-tree {
+  --tree-inaccuracy: hsl(202 78% 62%);
+  --tree-mistake: hsl(41 100% 45%);
+  --tree-blunder: hsl(0 69% 60%);
+  --tree-brilliant: hsl(129 71% 45%);
+  --tree-interesting: hsl(307 80% 70%);
 }
 
 #movelist.tview2.analysis-tree move {
@@ -3206,22 +3221,35 @@ vari-move {
   font-style: normal;
 }
 
-#movelist.tview2.analysis-tree glyph.good,
-#movelist.tview2.analysis-tree glyph.brilliant {
-  color: var(--good);
-}
-
-#movelist.tview2.analysis-tree glyph.interesting {
-  color: #3a8f89;
-}
-
-#movelist.tview2.analysis-tree glyph.mistake,
+/* Match lila's move coloring while keeping the existing active and hover text styles. */
+#movelist.tview2.analysis-tree move:not(.active, :hover) > san:has(~ glyph.inaccuracy),
 #movelist.tview2.analysis-tree glyph.inaccuracy {
-  color: #c48a1c;
+  color: var(--tree-inaccuracy);
 }
 
+#movelist.tview2.analysis-tree move:not(.active, :hover) > san:has(~ glyph.mistake),
+#movelist.tview2.analysis-tree glyph.mistake {
+  color: var(--tree-mistake);
+}
+
+#movelist.tview2.analysis-tree move:not(.active, :hover) > san:has(~ glyph.blunder),
 #movelist.tview2.analysis-tree glyph.blunder {
-  color: var(--bad);
+  color: var(--tree-blunder);
+}
+
+#movelist.tview2.analysis-tree move:not(.active, :hover) > san:has(~ glyph.good),
+#movelist.tview2.analysis-tree glyph.good {
+  color: hsl(88 62% 37%);
+}
+
+#movelist.tview2.analysis-tree move:not(.active, :hover) > san:has(~ glyph.brilliant),
+#movelist.tview2.analysis-tree glyph.brilliant {
+  color: var(--tree-brilliant);
+}
+
+#movelist.tview2.analysis-tree move:not(.active, :hover) > san:has(~ glyph.interesting),
+#movelist.tview2.analysis-tree glyph.interesting {
+  color: var(--tree-interesting);
 }
 
 #movelist.tview2.analysis-tree inline {
