@@ -108,6 +108,9 @@ export interface MsgBoard {
     history?: GameDisplayHistory;
     twoBoardHistory?: TwoBoardDisplayHistory;
     berserk: { w: boolean; b: boolean };
+    // Server-authoritative move list, sent only to the player to move in
+    // variants whose legality the client cannot derive from the masked FEN.
+    legalMoves?: string[];
     jieqiCaptures?: string[];
     // Per-move captured fake identities for Jieqi; only populated for the viewer during play.
     jieqiCaptureStack?: Array<string | null>;

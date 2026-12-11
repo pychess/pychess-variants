@@ -19,6 +19,7 @@ def house(fen):
 VALID_FEN = {
     "alice": (LOOKING_GLASS_ALICE_FEN,),
     "fogofwar": (STANDARD_FEN,),
+    "fogofwardouble": (STANDARD_FEN,),
     "capablanca": (
         BIRD,
         CARRERA,

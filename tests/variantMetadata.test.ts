@@ -7,6 +7,7 @@ import {
     cwdaEngineVariant,
     devVariants,
     VARIANTS,
+    variantGroups,
 } from '../client/variants';
 
 test('hidden info metadata is set for fogofwar', () => {
@@ -67,4 +68,27 @@ test('Chess with Different Armies identifies each side for army-specific artwork
 
     expect(cwdaArmyClassNames(fen)).toEqual(['cwda-black-knights', 'cwda-white-clobberers']);
     expect(cwdaArmyClassNames('')).toEqual([]);
+});
+
+test('a double-random sibling is offered through its parent, not as its own entry', () => {
+    const parent = VARIANTS.fogofwar;
+    const sibling = VARIANTS[parent.doubleRandomVariant!];
+
+    // The parent still offers the ordinary mirrored 960 choice...
+    expect(parent.chess960).toBe(true);
+    expect(parent.randomStart).toBe(false);
+
+    // ...while the sibling is always randomized, so it must never render a
+    // Chess960 checkbox of its own (lobby and study form both key off this).
+    expect(sibling.randomStart).toBe(true);
+
+    // It is reached through the parent's checkbox, so it is not a standalone
+    // option in the shared variant picker.
+    expect(variantGroups.chess.variants).toContain('fogofwar');
+    expect(variantGroups.chess.variants).not.toContain('fogofwardouble');
+});
+
+test('the double-random sibling may differ from its parent in whether it is rated', () => {
+    expect(VARIANTS.fogofwar.ratingEnabled).toBe(true);
+    expect(VARIANTS.fogofwardouble.ratingEnabled).toBe(false);
 });

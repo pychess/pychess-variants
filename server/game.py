@@ -325,7 +325,10 @@ class Game:
 
         self.id: str = gameId
 
-        self.fow: bool = variant == "fogofwar"
+        # Fog hides board occupancy and needs redaction everywhere a position
+        # is exposed. Jieqi's hidden_info only hides piece identities, which
+        # its FEN already encodes safely, so it must not be redacted here.
+        self.fow: bool = self.server_variant.hidden_info_mode == "fog"
         self.jieqi: bool = self.variant == "jieqi"
 
         # Jieqi captures must be tracked per side; the opponent
@@ -1445,7 +1448,14 @@ class Game:
 
     @property
     def legal_moves(self) -> tuple[str, ...]:
-        return self.board.cached_legal_moves()
+        moves = self.board.cached_legal_moves()
+        if self.server_variant.drops_require_visibility:
+            # Filter here rather than at move submission so that move
+            # acceptance, has_legal_move and bot move selection all agree on
+            # what is playable.
+            visible = self.board.visible_drop_squares()
+            moves = tuple(m for m in moves if "@" not in m or m[2:4] in visible)
+        return moves
 
     @property
     def has_legal_move(self) -> bool:
@@ -2143,7 +2153,13 @@ class Game:
             crosstable = self.crosstable if self.status > STARTED else ""
 
         if self.fow and self.status <= STARTED:
-            steps = get_fog_steps(steps, persp_color)
+            steps = get_fog_steps(
+                steps,
+                persp_color,
+                self.variant,
+                bool(self.chess960),
+                self.server_variant.drops_require_visibility,
+            )
             fen = steps[-1]["fen"]
             if (persp_color is None) or (persp_color == self.board.color):
                 lastmove = ""
@@ -2188,6 +2204,15 @@ class Game:
         }
         if browser_replay:
             response["history"] = self.display_history()
+        if (
+            self.server_variant.drops_require_visibility
+            and self.status <= STARTED
+            and persp_color == self.board.color
+        ):
+            # The browser generates moves from the masked FEN, which cannot
+            # express "this empty square is not a legal drop target". Send the
+            # authoritative list so it offers exactly what we would accept.
+            response["legalMoves"] = list(self.legal_moves)
         if self.jieqi and self.jieqi_captures is not None:
             if self.status > STARTED:
                 # After game end, reveal captured covered identities to everyone.
@@ -2326,13 +2351,21 @@ class Game:
         self.messages.append(chat_message)
 
 
-def get_fog_steps(steps: Sequence[GameStep], persp_color: int | None) -> list[GameStep]:
+def get_fog_steps(
+    steps: Sequence[GameStep],
+    persp_color: int | None,
+    variant: str = "fogofwar",
+    chess960: bool = False,
+    drops_require_visibility: bool = False,
+) -> list[GameStep]:
     if persp_color is None:
         return [{"fen": DARK_FEN} for step in steps]
     else:
         return [
             {
-                "fen": get_fog_fen(step["fen"], persp_color),
+                "fen": get_fog_fen(
+                    step["fen"], persp_color, variant, chess960, drops_require_visibility
+                ),
                 "san": "?",
                 "turnColor": step["turnColor"],
             }

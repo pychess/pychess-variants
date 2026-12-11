@@ -364,6 +364,13 @@ castlingKingPiece = k
 #extinctionValue = loss
 #extinctionPieceTypes = k
 
+[fogofwardouble:fogofwar]
+
+[laotzu:fogofwar]
+startFen = rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w KQkq - 0 1
+pieceDrops = true
+capturesToHand = true
+
 # Hybrid variant of xiangqi and crazyhouse
 [xiangqihouse:xiangqi]
 startFen = rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR[] w - - 0 1
