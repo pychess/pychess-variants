@@ -451,7 +451,7 @@ export const PIECE_FAMILIES: Record<string, PieceFamily> = {
     orda: { pieceCSS: ['orda0', 'orda1', 'disguised'], pieceNames: ORDA_NAMES },
     khans: { pieceCSS: ['khans0', 'khans1', 'disguised'] },
     synochess: {
-        pieceCSS: ['synochess0', 'synochess1', 'synochess2', 'synochess3', 'synochess4', 'synochess5', 'disguised'],
+        pieceCSS: ['synochess0', 'synochess1', 'synochess2', 'synochess3', 'synochess4', 'synochess5', 'synochess6', 'disguised'],
     },
     hoppel: { pieceCSS: ['hoppel0', 'hoppel1', 'hoppel2', 'disguised'] },
     shinobi: { pieceCSS: ['shinobi0', 'shinobi1', 'disguised'] },
