@@ -1619,12 +1619,9 @@ class Game:
                     except Exception:
                         pass
 
-        moves = " ".join(
-            (
-                move if ind % 2 == 1 else "%s. %s" % (((ind + 1) // 2) + 1, move)
-                for ind, move in enumerate(mlist)
-            )
-        )
+        from game_analysis import numbered_game_moves
+
+        moves = numbered_game_moves(mlist, self.board.initial_fen)
         # Archived browser views no longer materialize steps. Stored analysis is
         # sufficient to retain annotations in the existing server PGN response.
         analysis = (

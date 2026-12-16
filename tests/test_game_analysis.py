@@ -120,6 +120,40 @@ class GameAdviceTestCase(unittest.TestCase):
         text = annotated_game_moves(["e5", "e4"], fen, [None, None, analysis])
         self.assertEqual(text, "7... e5 8. e4 $4 {Blunder. d4 was best.} (8. d4 d6)")
 
+    def test_unannotated_pgn_numbers_moves_from_the_start_fen(self):
+        moves = ["e7e5", "g1f3", "b8c6"]
+        for fen, expected in (
+            (
+                "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 7",
+                "7... e5 8. Nf3 Nc6 *",
+            ),
+            (
+                "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+                "1... e5 2. Nf3 Nc6 *",
+            ),
+        ):
+            with self.subTest(fen=fen):
+                game = analysed_game(fen, moves)
+                self.assertEqual(game.pgn.strip().splitlines()[-1], expected)
+
+                variant = get_server_variant("chess", False)
+                doc = {
+                    "_id": game.id,
+                    "v": variant.code,
+                    "m": list(map(variant.move_encoding, moves)),
+                    "d": datetime.now(UTC),
+                    "us": ["White", "Black"],
+                    "r": R2C["*"],
+                    "b": 5,
+                    "i": 0,
+                    "if": fen,
+                }
+                self.assertEqual(export_pgn(doc).strip().splitlines()[-1], expected)
+
+    def test_unannotated_pgn_from_standard_start_is_unchanged(self):
+        game = analysed_game()
+        self.assertEqual(game.pgn.strip().splitlines()[-1], "1. e4 e5 2. Nf3 Nc6 3. Bb5 *")
+
     def test_mate_transitions_and_stable_advantage(self):
         cases = [
             ({"cp": 0}, {"mate": 3}, "Checkmate is now unavoidable"),

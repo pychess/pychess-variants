@@ -1497,12 +1497,9 @@ def pgn(doc):
                 log.error("%s %s %s movelist contains invalid move", doc["_id"], variant, doc["d"])
                 mlist = mlist[0]
 
-    moves = " ".join(
-        (
-            move if ind % 2 == 1 else "%s. %s" % (((ind + 1) // 2) + 1, move)
-            for ind, move in enumerate(mlist)
-        )
-    )
+    from game_analysis import numbered_game_moves
+
+    moves = numbered_game_moves(mlist, fen)
     if not get_server_variant(variant, chess960).two_boards and any(
         row and row.get("advice") for row in doc.get("a", [])
     ):
