@@ -260,11 +260,6 @@ class GameBug:
         if self.status > STARTED:
             log.warning("play_move: game %s already ended", self.id)
             return
-        if self.ply == 0:  # game is considered started right off the bat - notify lobbies
-            self.app_state.g_cnt[0] += 1
-            response = {"type": "g_cnt", "cnt": self.app_state.g_cnt[0]}
-            await self.app_state.lobby.lobby_broadcast(response)
-
         cur_player_a = self.bplayerA if self.boards["a"].color == BLACK else self.wplayerA
         cur_player_b = self.bplayerB if self.boards["b"].color == BLACK else self.wplayerB
         cur_player = cur_player_a if board == "a" else cur_player_b
@@ -357,6 +352,13 @@ class GameBug:
                 # Queue the ply BEFORE the end-of-game branch: a mating move is still a ply, and
                 # `save_game()` drains this queue before it writes the final arrays.
                 self._queue_move_persist(board, move)
+
+                # Only a successfully played first move on either board starts the count.
+                if self.ply == 1:
+                    self.app_state.g_cnt[0] += 1
+                    await self.app_state.lobby.lobby_broadcast(
+                        {"type": "g_cnt", "cnt": self.app_state.g_cnt[0]}
+                    )
 
                 if self.status > STARTED:
                     await self.save_game()
@@ -506,9 +508,11 @@ class GameBug:
 
         await self.gameClocks.cancel_stopwatches()
 
-        self.app_state.g_cnt[0] -= 1
-        response = {"type": "g_cnt", "cnt": self.app_state.g_cnt[0]}
-        await self.app_state.lobby.lobby_broadcast(response)
+        if self.ply > 0:
+            self.app_state.g_cnt[0] -= 1
+            await self.app_state.lobby.lobby_broadcast(
+                {"type": "g_cnt", "cnt": self.app_state.g_cnt[0]}
+            )
 
         self.app_state.schedule_game_cache_removal(self)
 

@@ -43,6 +43,43 @@ class LobbySocketCleanupTestCase(AioHTTPTestCase):
     async def tearDownAsync(self):
         await self.client.close()
 
+    async def test_lobby_counts_tabs_once_and_broadcasts_last_disconnect(self):
+        state = get_app_state(self.app)
+        base = state.online_count()
+        origin = str(self.client.make_url("/")).rstrip("/")
+
+        async def connect():
+            return await self.client.ws_connect("/wsl", headers={"Origin": origin})
+
+        async def next_count(ws):
+            async with asyncio.timeout(2):
+                while True:
+                    message = await ws.receive_json()
+                    if message["type"] == "u_cnt":
+                        return message["cnt"]
+
+        observer = await connect()
+        self.assertEqual(await next_count(observer), base + 1)
+        self.client.session.cookie_jar.clear()
+        first = await connect()
+        self.assertEqual(await next_count(observer), base + 2)
+        second = await connect()
+        self.assertEqual(await next_count(second), base + 2)
+        await first.close()
+        await second.close()
+        self.assertEqual(await next_count(observer), base + 1)
+        self.assertEqual(state.online_count(), base + 1)
+
+        # Abrupt transport loss cancels the handler in aiohttp's test server.
+        reconnected = await connect()
+        self.assertEqual(await next_count(observer), base + 2)
+        connection = reconnected._response.connection
+        assert connection is not None and connection.transport is not None
+        connection.transport.abort()
+        self.assertEqual(await next_count(observer), base + 1)
+        await reconnected.close()
+        await observer.close()
+
     async def test_finally_logic_handles_missing_lobby_socket_key(self):
         app_state = get_app_state(self.app)
         ws = WebSocketResponse()

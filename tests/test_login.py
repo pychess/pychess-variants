@@ -334,6 +334,7 @@ class LoginRouteTestCase(AioHTTPTestCase):
         user = User(app_state, username="alice")
         app_state.users["alice"] = user
         now = int(time.time())
+        baseline = app_state.online_count()
         paths = ("/api/header/subscribe", "/notify", "/challenge/subscribe", "/inbox/subscribe")
         for path in paths:
             with self.subTest(path=path):
@@ -353,6 +354,8 @@ class LoginRouteTestCase(AioHTTPTestCase):
                 self.assertFalse(user.notify_channels)
                 self.assertFalse(user.challenge_channels)
                 self.assertFalse(user.inbox_channels)
+                if path in ("/api/header/subscribe", "/challenge/subscribe"):
+                    self.assertEqual(app_state.lobby.last_broadcast_online_count, baseline)
 
     async def test_removed_and_unknown_oauth_providers_are_rejected(self):
         for provider in ("facebook", "microsoft", "unknown"):

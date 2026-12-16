@@ -5,10 +5,11 @@ from unittest.mock import patch
 
 import test_logger
 from aiohttp.test_utils import AioHTTPTestCase
+from aiohttp.web_ws import WebSocketResponse
 from fairy.fairy_board import FOG_FEN_CACHE_SIZE
 from mongomock_motor import AsyncMongoMockClient
 from pychess_global_app_state_utils import get_app_state
-from server_metrics import _peak_rss_kib, memory_stats, process_memory_stats
+from server_metrics import _counter_summary, _peak_rss_kib, memory_stats, process_memory_stats
 from tournament.tournament import PLAYER_JSON_CACHE_SIZE
 from user import User
 
@@ -78,6 +79,34 @@ class ServerMetricsDiagnosticsTestCase(AioHTTPTestCase):
     async def tearDownAsync(self):
         await self.client.close()
 
+    async def test_counter_checks_are_read_only_and_deduplicate_closed_sockets(self):
+        state = get_app_state(self.app)
+        initial = state.online_count()
+        stale = User(state, username="stale")
+        state.users[stale.username] = stale
+        closed = WebSocketResponse()
+        fresh = WebSocketResponse()
+        stale.lobby_sockets.add(closed)
+        stale.authenticated_sockets.add(closed)
+        stale.update_online()
+        missing = User(state, username="missing")
+        state.users[missing.username] = missing
+        missing.add_ws_for_game("game", fresh)
+        state.g_cnt[0] = 3
+        with patch.object(WebSocketResponse, "closed", property(lambda ws: ws is closed)):
+            checks = _counter_summary(state)
+        self.assertEqual(checks["online_count"], initial + 1)
+        self.assertEqual(checks["closed_websockets"], 1)
+        self.assertEqual(checks["online_without_connection"], 1)
+        self.assertEqual(checks["connected_offline"], 1)
+        self.assertEqual(checks["games_in_play"], 3)
+        self.assertEqual(checks["active_games_recount"], 0)
+        self.assertTrue(stale.online)
+        self.assertFalse(missing.online)
+        stale.lobby_sockets.clear()
+        stale.authenticated_sockets.clear()
+        missing.game_sockets.clear()
+
     async def test_lightweight_summary_skips_heap_walk_and_reports_quota_memory(self):
         app_state = get_app_state(self.app)
         app_state.catalogued_variants["metric_probe"] = {
@@ -110,6 +139,8 @@ class ServerMetricsDiagnosticsTestCase(AioHTTPTestCase):
         self.assertGreater(process_memory["allocated_blocks"], 0)
 
         state = payload["state"]
+        self.assertEqual(state["online_count"], app_state.online_count())
+        self.assertEqual(state["games_in_play"], state["active_games_recount"])
         self.assertGreater(state["active_tasks"], 0)
         self.assertGreaterEqual(state["pyffish_variants"], state["catalogued_variants"])
         self.assertGreaterEqual(state["tournaments"], state["finished_tournaments"])

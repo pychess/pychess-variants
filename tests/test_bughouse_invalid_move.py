@@ -71,6 +71,27 @@ class BughouseInvalidMoveTestCase(AioHTTPTestCase):
         game.date = datetime.now(UTC)
         return game
 
+    async def test_only_first_accepted_move_counts_and_finish_balances_it(self):
+        state = get_app_state(self.app)
+        initial = state.g_cnt[0]
+        game = self.make_game()
+        mover = self.players[0]
+        mover.send_game_message = AsyncMock()
+        await play_move_bug(state, mover, game, ILLEGAL, CLOCKS, CLOCKS, "a")
+        self.assertEqual(state.g_cnt[0], initial)
+        await game.play_move("e2e4", CLOCKS, CLOCKS, "b")
+        self.assertEqual(state.g_cnt[0], initial + 1)
+        await game.play_move("d2d4", CLOCKS, CLOCKS, "a")
+        self.assertEqual(state.g_cnt[0], initial + 1)
+        await game.abort()
+        self.assertEqual(state.g_cnt[0], initial)
+
+    async def test_aborting_before_first_move_does_not_decrement_count(self):
+        state = get_app_state(self.app)
+        initial = state.g_cnt[0]
+        await self.make_game().abort()
+        self.assertEqual(state.g_cnt[0], initial)
+
     async def test_the_game_survives_a_move_the_engine_refuses(self):
         game = self.make_game()
         mover = self.players[0]
