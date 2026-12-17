@@ -237,6 +237,19 @@ The default recording takes seven samples ten minutes apart and writes a
 mode-0600 JSONL file under `/tmp`. Keep the raw file private. Never print,
 commit, or paste `monitor.sh`; it contains the production credential.
 
+The recorder also checks lobby counters. Compare `online_count` with
+`last_broadcast_online_count` (−1 before the first broadcast). The total
+includes online system accounts, which are excluded from `registered_online`
+and `anon_online`. Check `online_without_connection`, `connected_offline` and
+`closed_websockets` for persistent nonzero values. These checks exclude BOTs
+and count a header challenge stream as a connection. They measure presence,
+not recent human activity.
+
+Compare `games_in_play` with `active_games_recount`, which counts started
+games with at least one move, including correspondence. Brief differences
+can occur while connections close or games are restored. Investigate gaps
+that persist across samples.
+
 Evaluate at least:
 
 - `rss_plus_swap_mib`, not RSS alone;

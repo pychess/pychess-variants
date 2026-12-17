@@ -20,6 +20,16 @@ DEFAULT_INTERVAL_SECONDS = 600.0
 DEFAULT_SAMPLES = 7
 MIN_PRODUCTION_INTERVAL_SECONDS = 60.0
 
+COUNTER_KEYS = (
+    "online_count",
+    "last_broadcast_online_count",
+    "online_without_connection",
+    "connected_offline",
+    "closed_websockets",
+    "games_in_play",
+    "active_games_recount",
+)
+
 SUMMARY_KEYS = (
     "rss_mib",
     "swap_mib",
@@ -31,6 +41,8 @@ SUMMARY_KEYS = (
     "loop_lag_stalls_100ms",
     "loop_lag_stalls_250ms",
     "users",
+    "registered_online",
+    "anon_online",
     "user_perf_entries",
     "user_puzzle_perf_entries",
     "registered_total",
@@ -117,6 +129,8 @@ def summarize_metrics(metrics: Mapping[str, Any]) -> dict[str, int | float]:
         queues = _number(counts, "queues")
         cache_entries = _number(counts, "caches")
 
+    # Older servers do not expose counter checks. Keep missing readings distinct from zero.
+    counters = {key: _number(state, key) for key in COUNTER_KEYS if key in state}
     loop_lag = _mapping(metrics, "event_loop_lag")
     return {
         "loop_lag_stalls_20ms": _number(loop_lag, "stalls_20ms"),
@@ -133,6 +147,9 @@ def summarize_metrics(metrics: Mapping[str, Any]) -> dict[str, int | float]:
         or _number(process, "rss_mib"),
         "peak_rss_mib": _number(process, "peak_rss_mib"),
         "allocated_blocks": _number(process, "allocated_blocks"),
+        **counters,
+        "registered_online": _number(registered, "registered_online"),
+        "anon_online": _number(anon, "anon_online"),
         "users": _number(state, "users"),
         "user_perf_entries": _number(state, "user_perf_entries"),
         "user_puzzle_perf_entries": _number(state, "user_puzzle_perf_entries"),
@@ -220,10 +237,12 @@ def _new_output_file(output: Path | None) -> tuple[Path, Any]:
 
 
 def _format_summary(sample: int, summary: Mapping[str, int | float]) -> str:
+    checks = " ".join(f"{key}={summary[key]}" for key in COUNTER_KEYS if key in summary)
     return (
         f"sample={sample} total={summary['rss_plus_swap_mib']:.2f} MiB "
         f"rss={summary['rss_mib']:.2f} MiB swap={summary['swap_mib']:.2f} MiB "
         f"users={summary['users']} cache_only={summary['registered_cache_only']} "
+        f"registered_online={summary['registered_online']} anon_online={summary['anon_online']} "
         f"ratings={summary['user_perf_entries']}+{summary['user_puzzle_perf_entries']} "
         f"games={summary['games']} tasks={summary['tasks']} streams={summary['streams']} "
         f"game_sse={summary['game_sse']} "
@@ -232,6 +251,7 @@ def _format_summary(sample: int, summary: Mapping[str, int | float]) -> str:
         f"bot_backlog={summary['bot_event_queued_messages'] + summary['bot_game_queued_messages']} "
         f"loop_lag_max={summary['loop_lag_max_ms']:.1f}ms "
         f"loop_stalls_100ms={summary['loop_lag_stalls_100ms']}"
+        f"{' ' + checks if checks else ''}"
     )
 
 

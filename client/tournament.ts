@@ -452,10 +452,9 @@ export class TournamentController implements ChatController {
                             return h('score.point.empty', '\u00a0');
                         }
                         let score = Array.isArray(s) ? s[0] : s;
-                        if (this.system > 0 && score !== '*' && score !== '-' && this.variant.name !== 'janggi')
-                            score = score / 2;
-                        const pointKlass = this.system > 0 ? '.point' : '';
                         const isNumericScore = typeof score === 'number';
+                        if (this.system > 0 && isNumericScore && this.variant.name !== 'janggi') score = score / 2;
+                        const pointKlass = this.system > 0 ? '.point' : '';
                         const resultKlass =
                             this.system > 0 && isNumericScore
                                 ? score >= 1
