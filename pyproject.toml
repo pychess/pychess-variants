@@ -20,7 +20,7 @@ dependencies = [
     "jinja2==3.1.6",
     "pyffish==0.0.91",
     "pyffish-alice==0.0.5",
-    "py4swiss==0.3.1",
+    "py4swiss==0.4.0",
     "pymongo==4.20.3",
     "pywebpush==2.5.0",
     "rapidfuzz==3.14.7",

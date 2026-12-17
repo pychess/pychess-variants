@@ -948,17 +948,23 @@ wheels = [
 
 [[package]]
 name = "py4swiss"
-version = "0.3.1"
+version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
+    { name = "typing-extensions" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/80/0e/96c0dc22a4d2dae574f49c1cbc69cae836d59385057dbc13152eb7b8e902/py4swiss-0.3.1-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:99ff41b46ebcb9ef0eb12dffd8c02068d074c6bea2c64737eac03844401657b8", size = 369582, upload-time = "2025-12-22T20:23:02.836Z" },
-    { url = "https://files.pythonhosted.org/packages/39/74/54f5b9146b9b155b3b17a759290cc6cbd79e19c0e8f649423789f1343c77/py4swiss-0.3.1-cp314-cp314-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:8eef07baf5771c2fd110a05311969797a9839f6c60dd1732cdb1cbdf067df6c6", size = 418267, upload-time = "2025-12-22T20:23:03.904Z" },
-    { url = "https://files.pythonhosted.org/packages/52/1d/1ed4ec783cb1f6291f00e89765fe9dc34a01ac5d9841786235f6cfe65e0d/py4swiss-0.3.1-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:5895f596c91d5f865efe9d170d5759a30b29c7a9784bdfc6556763e80d3b101c", size = 1454291, upload-time = "2025-12-22T20:23:05.348Z" },
-    { url = "https://files.pythonhosted.org/packages/f4/47/9a1e65eba065e85cb5c3ec14f4b40b19fd08c6d7a548c8e70ee8903ace19/py4swiss-0.3.1-cp314-cp314-win32.whl", hash = "sha256:898128f296475068a2437df5fd9fd5296eb22d8a47b682170131d547ea56ea6a", size = 305881, upload-time = "2025-12-22T20:23:06.925Z" },
-    { url = "https://files.pythonhosted.org/packages/b1/14/a89b7b3b005c5c602eb7e0262f99f28f2ab9b10551d0d8b039e9848ceb5f/py4swiss-0.3.1-cp314-cp314-win_amd64.whl", hash = "sha256:8e0f481d358e3d03b3689dc8d8bad067457b4f512cd074e9c41ef0a1cc183829", size = 327369, upload-time = "2025-12-22T20:23:08.428Z" },
+    { url = "https://files.pythonhosted.org/packages/43/96/20e5f906f2cc90879d9d7a5664a17b480ce2b92d9a63f0ef58cb3ee996e4/py4swiss-0.4.0-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:ec90306cee761065ffae1031c39780589e8ed8b4ac49c930ea73dce59e2f2947", size = 380808, upload-time = "2026-12-17T13:11:17.919Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/af/c0ab5bc053aee219bfed7e0c8019682a2fa7b796313dcb1c108cb5411f86/py4swiss-0.4.0-cp314-cp314-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:c3c786d7855bb6675f9f13eb84d00496795105616552c1d036a067389b67ab3e", size = 432344, upload-time = "2026-12-17T13:11:19.289Z" },
+    { url = "https://files.pythonhosted.org/packages/af/55/62138f27fa9c2482b3b9894ce81bce47f3bbf3da2fe3735129cb61f4abe2/py4swiss-0.4.0-cp314-cp314-musllinux_1_2_x86_64.whl", hash = "sha256:9e51b85fca0faae1b62af5967decfc810e52f497c2daa87d9093e0c8e73c205e", size = 1469649, upload-time = "2026-12-17T13:11:20.695Z" },
+    { url = "https://files.pythonhosted.org/packages/d8/4d/5322fcf3979b3a4afcfa62e4c0087b9b1cc13ca3b8d86f24e636f81410d5/py4swiss-0.4.0-cp314-cp314-win32.whl", hash = "sha256:2c37b9ccc68b6b50bf03d308a3d37b57f64af4276f70de3782b971a9703cc899", size = 516311, upload-time = "2026-12-17T13:11:21.963Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/54/2ad5c45c6dd601350302977822d1dfdebcad9c380d44d85e486e66c39e3c/py4swiss-0.4.0-cp314-cp314-win_amd64.whl", hash = "sha256:81f502dd65a1b8a317f135136066aa4c5f96f7013b350de4390c8d4c17d76e9a", size = 550335, upload-time = "2026-12-17T13:11:23.122Z" },
+    { url = "https://files.pythonhosted.org/packages/ce/06/34cbca9c658696b74a63ac790c7f826d4280ff9fc251de8833ed86d7d34e/py4swiss-0.4.0-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:88901ae48f1ee89dc07ac78cccc78f63ffd46a3d340c04847c080712f4dca9a7", size = 380895, upload-time = "2026-12-17T13:11:24.305Z" },
+    { url = "https://files.pythonhosted.org/packages/0d/f0/bbe3be4f6dac92bcd2e3290fafcae4b33711cd82486431968dbd235ae0f7/py4swiss-0.4.0-cp315-cp315-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:5197a3fce96c9d555362f7c58183105ebbb323fc0453ce20502c8a32b2d3c8fa", size = 434032, upload-time = "2026-12-17T13:11:25.608Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/c7/60ab629c00d2f30e7b98530423b2ec3d402586a4c3d08043d56e2db387d8/py4swiss-0.4.0-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:551079b1ea2a8715143aa1688870835dccf58973c130de901d28899ecc10c91f", size = 1470099, upload-time = "2026-12-17T13:11:26.762Z" },
+    { url = "https://files.pythonhosted.org/packages/e6/4a/529fb8590bdf07bc95491ebd23b6886eb5d35b707357913b6e0c07d8df2b/py4swiss-0.4.0-cp315-cp315-win32.whl", hash = "sha256:e1606017cef0e2c1ddf1a3f1dac92683799d60327266dd627844af6692cdfa3b", size = 516501, upload-time = "2026-12-17T13:11:28.038Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/6e/c6f655cf85f4a81061c4f2c956ded834f2e6861fd1c93a316fcd4eb67ef1/py4swiss-0.4.0-cp315-cp315-win_amd64.whl", hash = "sha256:51fdea37bbb4a2fe200e0a32d0d2ba145346ff7ea901eb66732c99cc7411c765", size = 550345, upload-time = "2026-12-17T13:11:29.257Z" },
 ]
 
 [[package]]
@@ -1030,7 +1036,7 @@ requires-dist = [
     { name = "objgraph", marker = "extra == 'dev'", specifier = "==3.7.0" },
     { name = "playwright", marker = "extra == 'dev'", specifier = "==1.66.0" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=4.6.2" },
-    { name = "py4swiss", specifier = "==0.3.1" },
+    { name = "py4swiss", specifier = "==0.4.0" },
     { name = "pyffish", specifier = "==0.0.91" },
     { name = "pyffish-alice", specifier = "==0.0.5" },
     { name = "pymongo", specifier = "==4.20.3" },

@@ -111,9 +111,8 @@ workload is enabled only by flags. The preset is explicitly local-only.
 From the repository root, use the Python 3.15 setup launcher. It creates a separate
 `.venv-py315` environment without changing `.venv` or `uv.lock`. It installs
 runtime requirements from `pyproject.toml`, resolving dependencies for Python 3.15
-independently of `uv.lock`. It uses the local
-[`py4swiss` source override](../requirements/python315-overrides.in), installs
-CPython 3.15 wheels for the engines and other supported native dependencies
+independently of `uv.lock`. It installs CPython 3.15 wheels for `py4swiss`, the
+engines, and other supported native dependencies
 (including `pydantic-core`), and then starts the profiler. Transitive versions
 may differ from the production lockfile:
 
@@ -223,13 +222,9 @@ output path. If you attach to an already-running server, inspect its authenticat
 `/metrics?summary=True` endpoint instead. Neither the shutdown file nor the
 sampling monitor is enabled by default in production.
 
-The launcher requires `uv` and a C++ compiler (`g++`); it installs packages
-only in `.venv-py315`. Building `py4swiss` from the tagged GitHub source
-archive additionally requires network access and its build dependencies
-(`setuptools`, `pybind11`), which `uv` installs into an isolated build
-environment. `pyffish` and `pyffish-alice` must have CPython 3.15 wheels;
-the script will not silently compile them from source. When you have
+The launcher requires `uv` and installs packages in `.venv-py315`.
+`py4swiss`, `pyffish`, and `pyffish-alice` require CPython 3.15 wheels. When you have
 local CPython 3.15 wheels, set `PYCHESS_CP315_WHEELS=/path/to/wheels` for the
 launcher to prefer them. The `scripts/run_profile_stress.sh` wrapper uses the
 same `.venv-py315` interpreter by default; override it with
-`PYCHESS_PROFILE_PYTHON` if needed. A completed build is reused on later runs.
+`PYCHESS_PROFILE_PYTHON` if needed.
