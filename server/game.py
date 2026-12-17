@@ -1619,11 +1619,10 @@ class Game:
                     except Exception:
                         pass
 
-        moves = " ".join(
-            (
-                move if ind % 2 == 1 else "%s. %s" % (((ind + 1) // 2) + 1, move)
-                for ind, move in enumerate(mlist)
-            )
+        from game_analysis import numbered_game_moves
+
+        moves = numbered_game_moves(
+            mlist, self.board.initial_fen, self.variant, bool(self.chess960)
         )
         # Archived browser views no longer materialize steps. Stored analysis is
         # sufficient to retain annotations in the existing server PGN response.
@@ -1637,7 +1636,9 @@ class Game:
         ):
             from game_analysis import annotated_game_moves
 
-            moves = annotated_game_moves(mlist, self.board.initial_fen, analysis)
+            moves = annotated_game_moves(
+                mlist, self.board.initial_fen, analysis, self.variant, bool(self.chess960)
+            )
         no_setup = self.board.initial_fen == FairyBoard.start_fen("chess") and not self.chess960
         # Use lichess format for crazyhouse games to support easy import
         setup_fen = (

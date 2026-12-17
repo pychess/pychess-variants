@@ -6,7 +6,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from analysis_advice import advice_for_move, analysis_pv, analysis_score, prepare_analysis_line
-from fairy.fairy_board import FairyBoard
+from fairy.fairy_board import FairyBoard, normalized_fen
 from typing_defs import AnalysisStep, FishnetAnalysisItem
 
 if TYPE_CHECKING:
@@ -70,15 +70,45 @@ def enrich_game_analysis(
         analysis["p"] = current["pv"]
 
 
+def pgn_start_ply(initial_fen: str, variant: str = "chess", chess960: bool = False) -> int:
+    """Return the absolute ply of the first move, from the FEN side and move counter.
+
+    The FEN is read in the engine's normalized form, the position SAN replay uses:
+    a FEN may omit the fullmove field or carry variant fields after it.
+    """
+    parts = normalized_fen(variant, initial_fen, chess960).split()
+    white_starts = len(parts) < 2 or parts[1] == "w"
+    # The engine's form ends with the fullmove number, in Shogi-family FENs too.
+    move_number = int(parts[-1]) if parts and parts[-1].isdigit() else 1
+    return 2 * (max(1, move_number) - 1) + (0 if white_starts else 1)
+
+
+def numbered_game_moves(
+    sans: list[str], initial_fen: str, variant: str = "chess", chess960: bool = False
+) -> str:
+    """Render PGN movetext with move numbers that match the starting position."""
+    start = pgn_start_ply(initial_fen, variant, chess960)
+    tokens: list[str] = []
+    for index, san in enumerate(sans):
+        absolute_ply = start + index
+        if absolute_ply % 2 == 0:
+            tokens.append(f"{absolute_ply // 2 + 1}. {san}")
+        elif index == 0:
+            tokens.append(f"{absolute_ply // 2 + 1}... {san}")
+        else:
+            tokens.append(san)
+    return " ".join(tokens)
+
+
 def annotated_game_moves(
-    sans: list[str], initial_fen: str, analysis: list[AnalysisStep | None]
+    sans: list[str],
+    initial_fen: str,
+    analysis: list[AnalysisStep | None],
+    variant: str = "chess",
+    chess960: bool = False,
 ) -> str:
     """Render annotations in game PGN exports using already validated SAN lines."""
-    white_starts = initial_fen.split()[1] == "w"
-    parts = initial_fen.split()
-    # Shogi-family FENs use their final field as the move counter too.
-    move_number = int(parts[-1]) if parts[-1].isdigit() else 1
-    start = 2 * (max(1, move_number) - 1) + (0 if white_starts else 1)
+    start = pgn_start_ply(initial_fen, variant, chess960)
     tokens: list[str] = []
     for index, san in enumerate(sans):
         absolute_ply = start + index

@@ -120,6 +120,78 @@ class GameAdviceTestCase(unittest.TestCase):
         text = annotated_game_moves(["e5", "e4"], fen, [None, None, analysis])
         self.assertEqual(text, "7... e5 8. e4 $4 {Blunder. d4 was best.} (8. d4 d6)")
 
+    def assert_pgn_movetext(self, variant_name: str, fen: str, moves: list[str], expected: str):
+        """Check Game.pgn and the utils.pgn export of the same game."""
+        game = analysed_game(fen, moves, variant_name)
+        self.assertEqual(game.pgn.strip().splitlines()[-1], expected)
+
+        variant = get_server_variant(variant_name, False)
+        doc = {
+            "_id": game.id,
+            "v": variant.code,
+            "m": list(map(variant.move_encoding, moves)),
+            "d": datetime.now(UTC),
+            "us": ["White", "Black"],
+            "r": R2C["*"],
+            "b": 5,
+            "i": 0,
+            "if": fen,
+        }
+        self.assertEqual(export_pgn(doc).strip().splitlines()[-1], expected)
+
+    def test_unannotated_pgn_numbers_moves_from_the_start_fen(self):
+        moves = ["e7e5", "g1f3", "b8c6"]
+        for fen, expected in (
+            (
+                "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 7",
+                "7... e5 8. Nf3 Nc6 *",
+            ),
+            (
+                "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+                "1... e5 2. Nf3 Nc6 *",
+            ),
+        ):
+            with self.subTest(fen=fen):
+                self.assert_pgn_movetext("chess", fen, moves, expected)
+
+    def test_pgn_move_number_comes_from_the_engine_normalized_fen(self):
+        """FEN layouts whose last field is not the fullmove number."""
+        for variant_name, fen, moves, expected in (
+            # Fullmove field omitted: the engine reads 12 as the halfmove clock, so move 1.
+            (
+                "chess",
+                "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 12",
+                ["e7e5", "g1f3", "b8c6"],
+                "1... e5 2. Nf3 Nc6 *",
+            ),
+            # Lichess three-check counter after the fullmove number.
+            (
+                "3check",
+                "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 12 7 +0+0",
+                ["e7e5", "g1f3", "b8c6"],
+                "7... e5 8. Nf3 Nc6 *",
+            ),
+            # Five-field layout of the built-in start: the engine reads 7 as the halfmove clock.
+            (
+                "xiangfu",
+                "2rbm4/2cwn4/2+g1+g4/9/9/9/4+G1+G2/4NWC2/4MBR2[] b - 0 7",
+                ["c9a9", "g1h1", "a9a1"],
+                "1... Ra9 2. Rh1 Ra1 *",
+            ),
+        ):
+            with self.subTest(variant=variant_name, fen=fen):
+                self.assert_pgn_movetext(variant_name, fen, moves, expected)
+                sans = expected.removesuffix(" *").split()
+                sans = [token for token in sans if not token[0].isdigit()]
+                self.assertEqual(
+                    annotated_game_moves(sans, fen, [None] * (len(sans) + 1), variant_name),
+                    expected.removesuffix(" *"),
+                )
+
+    def test_unannotated_pgn_from_standard_start_is_unchanged(self):
+        game = analysed_game()
+        self.assertEqual(game.pgn.strip().splitlines()[-1], "1. e4 e5 2. Nf3 Nc6 3. Bb5 *")
+
     def test_mate_transitions_and_stable_advantage(self):
         cases = [
             ({"cp": 0}, {"mate": 3}, "Checkmate is now unavoidable"),
