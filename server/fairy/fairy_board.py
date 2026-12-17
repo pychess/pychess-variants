@@ -663,6 +663,21 @@ def get_san_moves(variant, fen, mlist, chess960, notation):
         return sf.get_san_moves(normalized_variant, fen, mlist, normalized_chess960, notation)
 
 
+def normalized_fen(variant, fen, chess960):
+    """Return the engine's own form of fen, or fen itself if the engine rejects it.
+
+    The engine fills in fields a FEN may leave out and puts variant extras, such as
+    the three-check counter, in its standard place, so the last field is always the
+    fullmove number.
+    """
+    normalized_variant, normalized_chess960 = _normalize_variant_and_chess960(variant, chess960)
+    engine = sf_alice if normalized_variant == "alice" else sf
+    try:
+        return engine.get_fen(normalized_variant, fen, [], normalized_chess960)
+    except Exception:
+        return fen
+
+
 def validate_fen(fen, variant, chess960):
     normalized_variant, normalized_chess960 = _normalize_variant_and_chess960(variant, chess960)
     if normalized_variant == "alice":
