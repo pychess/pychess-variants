@@ -199,6 +199,7 @@ class BoardSettings {
         this.settings['showDests'] = new ShowDestsSettings(this);
         this.settings['keyboardMove'] = new KeyboardMoveSettings(this);
         this.settings['autoPromote'] = new AutoPromoteSettings(this);
+        this.settings['autoSwitchBoards'] = new AutoSwitchBoardsSettings();
         this.settings['autoClaimDraw'] = new AutoClaimDrawSettings(this);
         this.settings['confirmCorrMove'] = new ConfirmCorrMoveSettings(this);
         this.settings['materialDifference'] = new MaterialDifferenceSettings(this);
@@ -419,6 +420,8 @@ class BoardSettings {
         settingsList.push(this.settings['keyboardMove'].view());
 
         if (variant.promotion.autoPromoteable) settingsList.push(this.settings['autoPromote'].view());
+
+        if (variant.twoBoards) settingsList.push(this.settings['autoSwitchBoards'].view());
 
         settingsList.push(this.settings['autoClaimDraw'].view());
 
@@ -800,6 +803,18 @@ class AutoPromoteSettings extends BooleanSettings {
 
     view(): VNode {
         return h('div', checkbox(this, 'autoPromote', _('Promote to the top choice automatically')));
+    }
+}
+
+class AutoSwitchBoardsSettings extends BooleanSettings {
+    constructor() {
+        super('autoSwitchBoards', true);
+    }
+
+    update(): void {}
+
+    view(): VNode {
+        return h('div', checkbox(this, this.name, _('Automatically switch boards to show my board first')));
     }
 }
 

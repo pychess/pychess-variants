@@ -1,5 +1,7 @@
+import { jest } from '@jest/globals';
 import { h } from 'snabbdom';
 
+import { boardSettings } from '../client/boardSettings';
 import { patch } from '../client/document';
 import { twoBoardSeats } from '../client/two-board/common/seatConfiguration';
 import { Seat } from '../client/two-board/common/seat';
@@ -75,6 +77,7 @@ function ctrlStub(
     const seats = twoBoardSeats(model(overrides), viewer);
     const ctrl = Object.create(RoundControllerBughouse.prototype) as CtrlInternals;
     ctrl.seats = seats;
+    ctrl.spectator = seats.isSpectator();
     ctrl.seatViews = views;
     ctrl.topColor = { a: seats.initialTopColor('a'), b: seats.initialTopColor('b') };
     ctrl.username = viewer;
@@ -201,6 +204,49 @@ describe('RoundSeatView markup', () => {
         expect(indicator.textContent).toBe('-7');
         expect(indicator.classList.contains('negative')).toBe(true);
         expect(indicator.classList.contains('positive')).toBe(false);
+    });
+});
+
+describe('initial bughouse board order', () => {
+    const preference = boardSettings.settings['autoSwitchBoards'];
+    const originalValue = preference.value;
+    const originalStorage = localStorage.getItem(preference.name);
+
+    afterEach(() => {
+        preference.value = originalValue;
+        if (originalStorage === null) localStorage.removeItem(preference.name);
+        else localStorage.setItem(preference.name, originalStorage);
+    });
+
+    test('the checkbox saves changes for bughouse and is hidden for chess', () => {
+        document.body.innerHTML = '<div id="root"></div>';
+        const settings = patch(el('root')!, boardSettings.view('bughouse', ''));
+        const checkbox = el('autoSwitchBoards') as HTMLInputElement;
+        expect(checkbox.checked).toBe(true);
+
+        checkbox.click();
+        expect(preference.value).toBe(false);
+        expect(localStorage.getItem(preference.name)).toBe('false');
+
+        patch(settings, boardSettings.view('chess', ''));
+        expect(el('autoSwitchBoards')).toBeNull();
+    });
+
+    test.each([
+        { viewer: 'Dana', enabled: undefined, overrides: {}, switches: 1 },
+        { viewer: 'Dana', enabled: true, overrides: {}, switches: 1 },
+        { viewer: 'Dana', enabled: false, overrides: {}, switches: 0 },
+        { viewer: 'Anna', enabled: true, overrides: {}, switches: 0 },
+        { viewer: 'Anna', enabled: true, overrides: { bplayerB: 'Anna' }, switches: 0 },
+        { viewer: 'Spectator', enabled: true, overrides: {}, switches: 0 },
+    ])('$viewer with autoSwitchBoards=$enabled and seats $overrides', ({ viewer, enabled, overrides, switches }) => {
+        if (enabled !== undefined) preference.value = enabled;
+        const ctrl = ctrlStub(viewer, mountViews(), overrides);
+        const switchBoards = jest.spyOn(ctrl, 'switchBoards').mockImplementation(() => {});
+
+        ctrl['applyInitialBoardOrder']();
+
+        expect(switchBoards).toHaveBeenCalledTimes(switches);
     });
 });
 

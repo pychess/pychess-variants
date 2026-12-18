@@ -3,6 +3,7 @@ import * as Mousetrap from 'mousetrap';
 import * as cg from 'chessgroundx/types';
 import * as util from 'chessgroundx/util';
 
+import { boardSettings } from '../../boardSettings';
 import { _ } from '../../i18n';
 import { RoundSeatView, RoundSeatViews } from './roundSeatView';
 import { ChatPresetsView } from './chatPresets';
@@ -221,18 +222,8 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
         // same text would be.
         chatPresetsView?.wire(chatSender(this, 'bugroundchat'));
 
-        /////////////////
-        // const amISimuling = this.mycolor.get('a') !== undefined && this.mycolor.get('b') !== undefined;
-        // const distinctOpps = new Set([this.wplayer, this.bplayer, this.wplayerB, this.bplayerB].filter((e) => e !== this.username));
-        // const isOppSimuling = distinctOpps.size === 1;
-        if (this.seats.me('a') === undefined && !this.spectator) {
-            // I am not playing on board A at all. Switch:
-            this.switchBoards();
-        }
-        // After the initial placement, so the first paint already knows which strip
-        // is whose. switchBoards() marks again; this covers the case where it never
-        // ran — a board-A player, a spectator, and simul, where the viewer holds a
-        // seat on board A as well and so is never switched.
+        this.applyInitialBoardOrder();
+        // Mark roles before the first paint even when the boards stayed in place.
         markRoles(this.seatViews);
         // After the boards and the parts exist, so the first measurement is of the
         // real page; it keeps itself in step from then on.
@@ -281,6 +272,12 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
         }
 
         soundThemeSettings.buildBugChatSounds();
+    }
+
+    private applyInitialBoardOrder(): void {
+        if (boardSettings.settings['autoSwitchBoards'].value && this.seats.me('a') === undefined && !this.spectator) {
+            this.switchBoards();
+        }
     }
 
     private viewAt(position: 0 | 1, board: BugBoardName): RoundSeatView {
