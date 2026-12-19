@@ -53,9 +53,17 @@ class Lobby:
         self._last_u_cnt = cnt
         await self.lobby_broadcast(response)
 
+    def auto_pairing_snapshot(self) -> LobbyCountMessage:
+        registered = self.app_state.auto_pairing_users
+        options = sorted(
+            option
+            for option, users in self.app_state.auto_pairings.items()
+            if any(user in registered and user.ready_for_auto_pairing for user in users)
+        )
+        return {"type": "ap_cnt", "cnt": self.app_state.auto_pairing_count(), "options": options}
+
     async def lobby_broadcast_ap_cnt(self) -> None:
-        response: LobbyCountMessage = {"type": "ap_cnt", "cnt": self.app_state.auto_pairing_count()}
-        await self.lobby_broadcast(response)
+        await self.lobby_broadcast(self.auto_pairing_snapshot())
 
     async def lobby_broadcast_seeks(self, usernames: Iterable[str] | None = None) -> None:
         """Refresh all lobby users, or only the named users for a private challenge."""

@@ -86,7 +86,10 @@ export interface MsgShutdown {
     message: string;
 }
 
+export type AutoPairingOption = [variant: string, chess960: boolean, base: number, increment: number, byoyomiPeriod: number];
+
 export interface MsgCounter {
+    options?: AutoPairingOption[];
     cnt: number;
 }
 export interface MsgStreams {
