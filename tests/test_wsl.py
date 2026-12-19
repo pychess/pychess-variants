@@ -1,4 +1,5 @@
 import asyncio
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -17,9 +18,11 @@ from wsl import (
     CATALOGUED_CASUAL_ONLY_MESSAGE,
     finally_logic,
     handle_accept_seek,
+    handle_cancel_auto_pairing,
     handle_create_auto_pairing,
     handle_create_bot_challenge,
     handle_create_seek,
+    send_lobby_user_connected,
 )
 
 from server import make_app
@@ -201,6 +204,122 @@ class LobbySocketCleanupTestCase(AioHTTPTestCase):
         self.assertIn(
             "BOT accounts cannot create or join lobby games", accept_ws.send_str.call_args.args[0]
         )
+
+    async def test_auto_pairing_snapshot_on_connect_and_broadcast(self):
+        state = get_app_state(self.app)
+        other = User(state, username="other", perfs=PERFS)
+        stale = User(state, username="stale", perfs=PERFS)
+        for player in (self.user, other, stale):
+            player.ready_for_auto_pairing = True
+        state.auto_pairing_users.update({self.user: (-100, 200), other: (-200, 300)})
+        options = [
+            ("chess", False, 3, 2, 0),
+            ("chess", False, 5, 5, 0),
+            ("chess", True, 3, 2, 0),
+            ("shogi", False, 2, 15, 1),
+            ("shogi", False, 2, 15, 3),
+        ]
+        for option in reversed(options):
+            state.auto_pairings[option] = {self.user, other}
+        state.auto_pairings[("chess", False, 1, 0, 0)] = set()
+        state.auto_pairings[("chess", False, 3, 0, 0)] = {stale}
+
+        ws = AsyncMock(spec=WebSocketResponse)
+        await send_lobby_user_connected(state, ws, self.user)
+        await state.lobby.lobby_broadcast_ap_cnt()
+        messages = [json.loads(call.args[0]) for call in ws.send_str.await_args_list]
+        expected = {"type": "ap_cnt", "cnt": 2, "options": [list(item) for item in options]}
+        self.assertEqual([msg for msg in messages if msg["type"] == "ap_cnt"], [expected] * 2)
+
+    async def test_auto_pairing_disconnect_reconnect_and_cancel(self):
+        state = get_app_state(self.app)
+        ws = AsyncMock(spec=WebSocketResponse)
+        observer = AsyncMock(spec=WebSocketResponse)
+        state.lobby.lobbysockets["observer"] = {observer}
+        await send_lobby_user_connected(state, ws, self.user)
+        await handle_create_auto_pairing(
+            state,
+            ws,
+            self.user,
+            {
+                "type": "create_auto_pairing",
+                "variants": [("chess", False)],
+                "tcs": [(3, 2, 0)],
+                "rrmin": -1000,
+                "rrmax": 1000,
+            },
+        )
+        await finally_logic(state, ws, self.user)
+        await send_lobby_user_connected(state, ws, self.user)
+        await handle_cancel_auto_pairing(state, ws, self.user, {"type": "cancel_auto_pairing"})
+        messages = [json.loads(call.args[0]) for call in observer.send_str.await_args_list]
+        available = {"type": "ap_cnt", "cnt": 1, "options": [["chess", False, 3, 2, 0]]}
+        empty = {"type": "ap_cnt", "cnt": 0, "options": []}
+        self.assertEqual(
+            [msg for msg in messages if msg["type"] == "ap_cnt"],
+            [available, empty, available, empty],
+        )
+
+    async def test_single_option_and_normal_seek_consume_auto_pairing(self):
+        state = get_app_state(self.app)
+        other = User(state, username="joiner", perfs=PERFS)
+        state.users[other.username] = other
+        ws = AsyncMock(spec=WebSocketResponse)
+        await send_lobby_user_connected(state, ws, other)
+        for normal_seek in (False, True):
+            await handle_create_auto_pairing(
+                state,
+                ws,
+                self.user,
+                {
+                    "type": "create_auto_pairing",
+                    "variants": [("chess", False)],
+                    "tcs": [(1, 0, 0), (3, 2, 0)],
+                    "rrmin": -1000,
+                    "rrmax": 1000,
+                },
+            )
+            advertised = json.loads(ws.send_str.await_args.args[0])["options"]
+            variant, chess960, base, inc, periods = advertised[1]
+            with patch("auto_pair.join_seek", return_value={"type": "new_game"}) as join:
+                if normal_seek:
+                    await handle_create_seek(
+                        state,
+                        ws,
+                        other,
+                        {
+                            "type": "create_seek",
+                            "variant": variant,
+                            "chess960": chess960,
+                            "minutes": base,
+                            "increment": inc,
+                            "byoyomiPeriod": periods,
+                            "fen": "",
+                            "color": "r",
+                            "rated": True,
+                        },
+                    )
+                else:
+                    await handle_create_auto_pairing(
+                        state,
+                        ws,
+                        other,
+                        {
+                            "type": "create_auto_pairing",
+                            "variants": [(variant, chess960)],
+                            "tcs": [(base, inc, periods)],
+                            "rrmin": -1000,
+                            "rrmax": 1000,
+                        },
+                    )
+                join.assert_awaited_once()
+                _, player, seek = join.await_args.args
+                self.assertEqual({player, seek.creator}, {self.user, other})
+                self.assertEqual((seek.base, seek.inc), (3, 2))
+            self.assertEqual(
+                json.loads(ws.send_str.await_args.args[0]),
+                {"type": "ap_cnt", "cnt": 0, "options": []},
+            )
 
     async def test_standard_variant_auto_pairing_uses_variants_list(self):
         app_state = get_app_state(self.app)

@@ -48,6 +48,7 @@ import {
     MsgPing,
     MsgError,
     MsgShutdown,
+    AutoPairingOption,
     MsgCounter,
     MsgStreams,
     MsgSpotlights,
@@ -140,6 +141,10 @@ export class LobbyController {
     readyState: number;
     seeks: Seek[];
     seeksRevision = 0;
+    private liveTable?: VNode;
+    private liveRows?: VNode;
+    private autoPairingOptions: AutoPairingOption[] = [];
+    private autoPairingQueued = false;
     streams: VNode | HTMLElement;
     spotlights: VNode | HTMLElement;
     timeline: LiveTimelinePanel | null;
@@ -999,6 +1004,10 @@ export class LobbyController {
             if (inp.checked) tcs.push(autoPairingTCs[index]);
         });
 
+        this.sendAutoPairing(variants, tcs);
+    }
+
+    private sendAutoPairing(variants: [string, boolean][], tcs: [number, number, number][]) {
         const minEle = document.getElementById('auto-rating-min') as HTMLInputElement;
         const rrMin = Number(minEle.value);
         localStorage.auto_rating_min = minEle.value;
@@ -1327,10 +1336,61 @@ export class LobbyController {
         return fen === '' || validFen(VARIANTS[variant], fen);
     }
 
-    renderSeeks(seeks: Seek[]) {
+    private autoPairingVariantAllowed(name: string) {
+        return (
+            this.isVariantAllowed(name) && enabledVariants.includes(name) &&
+            !devVariants.includes(name) && !isCataloguedVariant(name) && !VARIANTS[name].twoBoards
+        );
+    }
+
+    private autoPairingRow(): VNode[] {
+        if (this.anon || this.title === 'BOT') return [];
+        const options = this.autoPairingOptions.filter(([name, chess960]) =>
+            this.autoPairingVariantAllowed(name) && (!chess960 || VARIANTS[name].chess960),
+        );
+        if (!options.length) return [];
+
+        const select = h('select#available-pairings', options.map(option => {
+            const [name, chess960, base, inc, periods] = option;
+            const label = `${VARIANTS[name].displayName(chess960)} ${timeControlStr(base, inc, periods)}`;
+            return h('option', { key: JSON.stringify(option) }, label);
+        }));
+        const join = () => {
+            const selected = options[(select.elm as HTMLSelectElement).selectedIndex];
+            if (this.autoPairingQueued || !selected) return;
+            const [name, chess960, base, inc, periods] = selected;
+            this.sendAutoPairing([[name, chess960]], [[base, inc, periods]]);
+        };
+        return [h('tr.auto-pairing-available', [
+            h('td', { attrs: { colspan: '6' }, style: { whiteSpace: 'normal' } }, [
+                h('label', { attrs: { for: 'available-pairings' } }, _('Auto pairing available')),
+                ' ', select, ' ',
+                h('button', {
+                    props: { type: 'button', disabled: this.autoPairingQueued },
+                    on: { click: join },
+                }, _('Join auto pairing')),
+                h('div', _('If no compatible player is available, you’ll queue until matched. Cancel in Auto pairing.')),
+            ]),
+        ])];
+    }
+
+    private refreshLiveTable() {
+        const table = this.liveTable ?? document.querySelector('.seek-container table.seeks');
+        if (!table) return;
+        this.liveTable = patch(table, h('table.seeks', [
+            seekHeader(),
+            h('tbody.available-pairings', this.autoPairingRow()),
+            this.liveRows ?? h('tbody'),
+        ]));
+    }
+
+    private renderSeekBody(seeks: Seek[], revision?: number) {
         seeks.sort((a, b) => (a.bot && !b.bot ? 1 : -1));
-        const rows = seeks.flatMap(seek => this.seekView(seek));
-        return [seekHeader(), h('tbody', rows)];
+        return h('tbody', { key: revision }, seeks.flatMap(seek => this.seekView(seek)));
+    }
+
+    renderSeeks(seeks: Seek[]) {
+        return [seekHeader(), this.renderSeekBody(seeks)];
     }
 
     private seekViewRegular(seek: Seek): VNode[] {
@@ -1661,6 +1721,8 @@ export class LobbyController {
     }
 
     renderAutoPairingActions(autoPairingIsOn: boolean) {
+        this.autoPairingQueued = autoPairingIsOn;
+        this.refreshLiveTable();
         const eRange = document.querySelector('div.auto-rating-range') as Element;
         const eTimeControls = document.querySelector('div.timecontrols') as Element;
         const eVariants = document.querySelector('div.variants') as Element;
@@ -1705,12 +1767,22 @@ export class LobbyController {
     renderAutoPairingTable() {
         const variantList: VNode[] = [];
         enabledVariants.forEach(v => {
-            if (!this.isVariantAllowed(v)) return;
-            if (devVariants.includes(v) || isCataloguedVariant(v)) return;
+            if (!this.autoPairingVariantAllowed(v)) return;
             const variant = VARIANTS[v];
             let variantName = variant.name;
             let checked = localStorage[`va_${variantName}`] ?? 'false';
-            if (!variant.twoBoards) {
+            variantList.push(
+                h('label', [
+                    h('input', {
+                        props: { name: `va_${variantName}`, type: 'checkbox' },
+                        attrs: { checked: checked === 'true' },
+                    }),
+                    variantName,
+                ]),
+            );
+            if (variant.chess960) {
+                variantName = variantName + '960';
+                checked = localStorage[`va_${variantName}`] ?? 'false';
                 variantList.push(
                     h('label', [
                         h('input', {
@@ -1720,19 +1792,6 @@ export class LobbyController {
                         variantName,
                     ]),
                 );
-                if (variant.chess960) {
-                    variantName = variantName + '960';
-                    checked = localStorage[`va_${variantName}`] ?? 'false';
-                    variantList.push(
-                        h('label', [
-                            h('input', {
-                                props: { name: `va_${variantName}`, type: 'checkbox' },
-                                attrs: { checked: checked === 'true' },
-                            }),
-                            variantName,
-                        ]),
-                    );
-                }
             }
         });
         patch(document.querySelector('div.variants') as Element, h('div.variants', variantList));
@@ -1902,9 +1961,9 @@ export class LobbyController {
         if (revision !== this.seeksRevision) return;
         const visibleSeeks = msg.seeks.filter(seek => this.isVariantAllowed(seek.variant));
 
-        const oldSeeks = document.querySelector('.seek-container table.seeks') as Element;
-        oldSeeks.innerHTML = '';
-        patch(oldSeeks, h('table.seeks', this.renderSeeks(visibleSeeks.filter(seek => seek.day === 0))));
+        // Replace seek widgets only when the seek list changes, keeping the dropdown mounted.
+        this.liveRows = this.renderSeekBody(visibleSeeks.filter(seek => seek.day === 0), revision);
+        this.refreshLiveTable();
 
         const oldCorrs = document.querySelector('.corr-container table.seeks') as Element;
         oldCorrs.innerHTML = '';
@@ -1963,7 +2022,8 @@ export class LobbyController {
     }
 
     private onMsgAutoPairingCounter(msg: MsgCounter) {
-        // console.log("APcnt=", msg.cnt);
+        this.autoPairingOptions = msg.options ?? [];
+        this.refreshLiveTable();
         const gameCount = document.getElementById('ap_cnt') as HTMLElement;
         patch(gameCount, h('counter#ap_cnt', ngettext('%1 auto pairing', '%1 auto pairings', msg.cnt)));
     }

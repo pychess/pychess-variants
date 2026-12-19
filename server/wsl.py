@@ -228,7 +228,10 @@ async def finally_logic(
         await schedule_abandon_if_waiting_for_round_socket()
 
         if (user.game_in_progress is not None) or len(user.lobby_sockets) == 0:
+            was_queued = user in app_state.auto_pairing_users and user.ready_for_auto_pairing
             user.update_auto_pairing(ready=False)
+            if was_queued:
+                await app_state.lobby.lobby_broadcast_ap_cnt()
             await user.update_seeks(pending=True)
             if not user.online:
                 schedule_direct_challenge_offline(app_state, user.username)
@@ -424,7 +427,9 @@ async def handle_create_seek(
         # Try to create a new game
         auto_paired = await auto_pair(app_state, matching_user, variant_tc, user, seek_value)
 
-    if not auto_paired:
+    if auto_paired:
+        await app_state.lobby.lobby_broadcast_ap_cnt()
+    else:
         if seek_value.is_direct_challenge:
             participants = challenge_participants(seek_value)
             await app_state.lobby.lobby_broadcast_seeks(participants)
@@ -724,12 +729,12 @@ async def send_lobby_user_connected(
 
     await app_state.lobby.lobby_broadcast_u_cnt(joining=ws)
 
-    # send auto pairing count
-    auto_pairing_count: LobbyCountMessage = {
-        "type": "ap_cnt",
-        "cnt": app_state.auto_pairing_count(),
-    }
-    await ws_send_json(ws, auto_pairing_count)
+    rejoining_queue = user in app_state.auto_pairing_users and not user.ready_for_auto_pairing
+    user.update_auto_pairing(ready=True)
+    if rejoining_queue:
+        await app_state.lobby.lobby_broadcast_ap_cnt()
+    else:
+        await ws_send_json(ws, app_state.lobby.auto_pairing_snapshot())
 
     spotlights = lobby_spotlights(app_state)
     if len(spotlights) > 0:
@@ -760,7 +765,6 @@ async def send_lobby_user_connected(
                 assert isinstance(game, Game)
             await ws_send_json(ws, game.tv_game_json)
 
-    user.update_auto_pairing(ready=True)
     await user.update_seeks(pending=False)
 
     auto_pairing: Literal["auto_pairing_on", "auto_pairing_off"] = (

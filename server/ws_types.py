@@ -30,6 +30,7 @@ ChatLine: TypeAlias = ChatMessage | TournamentChatMessage
 class LobbyCountMessage(TypedDict):
     type: Literal["u_cnt", "ap_cnt", "g_cnt"]
     cnt: int
+    options: NotRequired[list[tuple[str, bool, int, int, int]]]
 
 
 class LobbySeeksMessage(TypedDict):
