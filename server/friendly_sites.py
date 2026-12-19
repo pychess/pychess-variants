@@ -45,6 +45,12 @@ FRIENDLY_SITES = (
         icon_url="https://raw.githubusercontent.com/Mind-Sports-Games/lila/master/public/logo/playstrategy.svg",
     ),
     FriendlySite(
+        name="Ligungi",
+        url="https://ligungi.org/",
+        description="Gungi, the board game from HUNTER×HUNTER, with the official rules, built on lila.",
+        icon_url="/static/images/friendly-sites/ligungi.svg",
+    ),
+    FriendlySite(
         name="81Dojo",
         url="https://81dojo.com/en/",
         description="Free international shogi server with shared analysis, handicaps, and shogi variants.",
