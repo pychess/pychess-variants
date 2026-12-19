@@ -1231,6 +1231,9 @@ export class RoundController extends GameController {
         if (msg.gameId !== this.gameId) return;
         msg = materializeGameHistory(msg, this.ffish, this.notationAsObject);
         this.positionId = msg.positionId;
+        // Only valid for the position this message carries, so drop any
+        // previous list even when the server sent none this time.
+        this.serverLegalMoves = msg.legalMoves;
 
         // console.log("got board msg:", msg);
         let latestPly;
@@ -1580,8 +1583,7 @@ export class RoundController extends GameController {
                 increment = 0;
             }
 
-            const legalMoves = this.ffishBoard.legalMoves().split(' ').filter(Boolean);
-            if (!legalMoves.includes(move)) {
+            if (!this.currentLegalMoves().includes(move)) {
                 // Local UI can be stale after reconnect/takeback races; never send out-of-position moves.
                 this.clearLocalMoveQueueState();
                 this.doSend({ type: 'board', gameId: this.gameId });

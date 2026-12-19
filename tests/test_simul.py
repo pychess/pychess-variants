@@ -12,7 +12,7 @@ import aiohttp
 import pytest
 import test_logger
 import wsr as round_wss
-from const import ABORTED, CASUAL, MATE, T_CREATED, T_FINISHED, T_STARTED
+from const import ABORTED, CASUAL, DARK_FEN, MATE, T_CREATED, T_FINISHED, T_STARTED
 from mongomock_motor import AsyncMongoMockClient
 from newid import id8
 from pychess_global_app_state import PychessGlobalAppState
@@ -85,6 +85,43 @@ class TestGUI:
             assert simul_doc is not None
             assert simul_doc["status"] == T_STARTED
             assert len(simul_doc["players"]) == NB_PLAYERS
+
+    async def test_fog_simul_boards_stay_hidden_until_the_game_ends(self, aiohttp_server):
+        # The simul page is public and shows every board, so a running fog
+        # game must not ship its position there.
+        app = make_app(db_client=AsyncMongoMockClient(tz_aware=True))
+        await aiohttp_server(app, host="127.0.0.1")
+        app_state = get_app_state(app)
+        sid = id8()
+
+        host = User(app_state, username="FogHost")
+        app_state.users[host.username] = host
+        simul = await Simul.create(
+            app_state, sid, name="Fog Simul", created_by=host.username, variants=["fogofwar960"]
+        )
+        app_state.simuls[sid] = simul
+
+        for i in range(2):
+            player = User(app_state, username=f"FogPlayer_{i}")
+            app_state.users[player.username] = player
+            simul.join(player)
+            simul.approve(player.username)
+        assert await simul.start() is True
+
+        game = next(iter(simul.ongoing_games))
+        assert game.fow
+
+        assert simul.game_json(game)["fen"] == DARK_FEN
+        assert simul.game_json(game)["lastMove"] == ""
+
+        with patch.object(simul, "broadcast", new=AsyncMock()) as broadcast:
+            await simul.game_update(game)
+        assert broadcast.await_args.args[0]["fen"] == DARK_FEN
+        assert broadcast.await_args.args[0]["lastMove"] == ""
+
+        game.status = MATE
+        game.result = "1-0"
+        assert simul.game_json(game)["fen"] == game.fen
 
     async def test_simul_custom_start_position(self, aiohttp_server):
         app = make_app(db_client=AsyncMongoMockClient(tz_aware=True), simple_cookie_storage=True)

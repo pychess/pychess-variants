@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 import settings
-from const import CASUAL, STARTED, T_ABORTED, T_CREATED, T_FINISHED, T_STARTED
+from const import CASUAL, DARK_FEN, STARTED, T_ABORTED, T_CREATED, T_FINISHED, T_STARTED
 from game import Game
 from newid import new_id
 from team import is_enabled_team_member
@@ -75,6 +75,17 @@ def is_simul_featurable(
     if is_tournament_director(host, app_state):
         return True
     return _is_top_ten_in_any_variant(app_state, host.username, variants)
+
+
+def _visible_position(game: Game) -> tuple[str, str]:
+    """The position a simul's board list may show to everyone watching it.
+
+    A fog game's board is secret while it runs, and the simul page is public,
+    so it only gets the position once the game is over.
+    """
+    if game.fow and game.status <= STARTED:
+        return DARK_FEN, ""
+    return game.fen, game.lastmove
 
 
 class Simul:
@@ -226,14 +237,15 @@ class Simul:
         host_side = game.simulHostColor
         if host_side not in ("w", "b"):
             raise ValueError(f"Simul game {game.id} is missing persisted host side")
+        fen, lastmove = _visible_position(game)
         return {
             "gameId": game.id,
             "wplayer": game.wplayer.username,
             "bplayer": game.bplayer.username,
             "hostSide": "white" if host_side == "w" else "black",
             "variant": game.variant + ("960" if game.chess960 else ""),
-            "fen": game.fen,
-            "lastMove": game.lastmove,
+            "fen": fen,
+            "lastMove": lastmove,
             "rated": bool(game.rated),
             "base": game.base,
             "inc": game.inc,
@@ -618,11 +630,12 @@ class Simul:
             await self.broadcast_spotlight()
 
     async def game_update(self, game):
+        fen, lastmove = _visible_position(game)
         response = {
             "type": "game_update",
             "gameId": game.id,
-            "fen": game.fen,
-            "lastMove": game.lastmove,
+            "fen": fen,
+            "lastMove": lastmove,
             "status": game.status,
             "result": game.result,
         }

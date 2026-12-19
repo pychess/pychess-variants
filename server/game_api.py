@@ -574,6 +574,8 @@ async def get_user_games(request: web.Request) -> web.StreamResponse:
 
             doc["initialFen"] = doc.get("if", "")
 
+            _redact_live_fog_doc(doc, variant)
+
             if uci_moves:
                 game_doc_list.append(
                     {
@@ -587,11 +589,6 @@ async def get_user_games(request: web.Request) -> web.StreamResponse:
                     }
                 )
             else:
-                if doc["s"] <= STARTED and variant == "fogofwar":
-                    doc["f"] = DARK_FEN
-                    doc["lm"] = ""
-                    doc["m"] = ""
-
                 game_doc_list.append(doc)
 
     return json_response(game_doc_list)
@@ -709,8 +706,8 @@ async def _get_games(request: web.Request) -> web.StreamResponse:
             {
                 "gameId": game.id,
                 "variant": game.variant,
-                "fen": DARK_FEN if game.variant == "fogofwar" else game.preview_fen,
-                "lastMove": "" if game.variant == "fogofwar" else game.lastmove,
+                "fen": DARK_FEN if game.fow else game.preview_fen,
+                "lastMove": "" if game.fow else game.lastmove,
                 "tp": game.turn_player,
                 "w": game.wplayer.username,
                 "wTitle": game.wplayer.title,
@@ -752,6 +749,41 @@ async def get_games_by_variant(request: web.Request) -> web.StreamResponse:
     return await _get_games(request)
 
 
+def _is_live_fog_game(doc: GameDoc, variant: str) -> bool:
+    """Whether this document is a fog game that is still being played.
+
+    Its moves and starting position are still secret, so it must not be
+    exported - not even to its own players, who are not allowed to see the
+    opponent's half of the board yet.
+
+    The variant comes from the caller because the serializers rewrite doc["v"]
+    from the stored code to the variant name before redacting.
+    """
+    if doc.get("s", 0) > STARTED:
+        return False
+    try:
+        server_variant = get_server_variant(variant, bool(doc.get("z", 0)))
+    except KeyError:
+        return False
+    return server_variant.hidden_info_mode == "fog"
+
+
+def _redact_live_fog_doc(doc: GameDoc, variant: str) -> GameDoc:
+    """Hide an in-progress fog game's position, start and moves.
+
+    Derived fields are not enough on their own: the serializers hand back the
+    stored document, so the raw keys they came from have to go too.
+    """
+    if not _is_live_fog_game(doc, variant):
+        return doc
+    doc["f"] = DARK_FEN
+    doc["lm"] = ""
+    doc["m"] = ""
+    doc["initialFen"] = ""
+    doc.pop("if", None)
+    return doc
+
+
 async def _stream_pgn_cursor(
     request: web.Request, cursor: object, *, disconnect_message: str
 ) -> web.StreamResponse:
@@ -767,6 +799,8 @@ async def _stream_pgn_cursor(
         async for doc in cursor:
             game_counter += 1
             try:
+                if _is_live_fog_game(doc, C2V.get(doc["v"], "")):
+                    continue
                 if doc["v"] not in C2V and not doc.get("vini"):
                     await _resolve_user_game_variant(get_app_state(request.app), doc)
                 pgn_text = pgn(doc)
@@ -992,10 +1026,7 @@ async def _game_doc_for_list(request: web.Request, doc: GameDoc) -> GameDoc | No
     if tournament_id is not None:
         doc["tn"] = await get_tournament_name(request, tournament_id)
     doc["initialFen"] = doc.get("if", "")
-    if doc["s"] <= STARTED and variant == "fogofwar":
-        doc["f"] = DARK_FEN
-        doc["lm"] = ""
-        doc["m"] = ""
+    _redact_live_fog_doc(doc, variant)
     return doc
 
 

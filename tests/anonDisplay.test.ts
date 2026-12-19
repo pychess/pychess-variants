@@ -2,7 +2,7 @@ import { expect, jest, test } from '@jest/globals';
 
 import { displayUsername, isAnonUsername, userLink } from '../client/user';
 import { gameInfo } from '../client/gameInfo';
-import { disabledVariantsForCreateMode, VARIANTS } from '../client/variants';
+import { disabledVariantsForCreateMode, unsupportedAiVariants, VARIANTS } from '../client/variants';
 import { Seek } from '../client/lobbyType';
 
 jest.unstable_mockModule('@/lobby', () => ({
@@ -128,8 +128,13 @@ test('two-board variants are disabled for targeted game creation', async () => {
 test('play with AI only statically disables variants without a supported server engine path', async () => {
     const disabled = disabledVariantsForCreateMode('playAI', '', false);
     expect(disabled).not.toContain('alice');
-    expect(disabled).toContain('fogofwar');
     expect(disabled).toContain('jieqi');
+    // Fairy-Stockfish cannot play the fog variants, but Random-Mover can and
+    // both the lobby and the server fall back to it, so they stay selectable
+    // instead of silently switching the dialog to another variant.
+    expect(unsupportedAiVariants).toContain('fogofwar');
+    expect(disabled).not.toContain('fogofwar');
+    expect(disabled).not.toContain('fogofwardouble');
 });
 
 test('external bot capabilities distinguish normal and 960 variants', async () => {
