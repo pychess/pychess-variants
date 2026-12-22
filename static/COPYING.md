@@ -82,6 +82,7 @@ static/sound/standard/* | pychess-variants contributors | [AGPLv3+](https://www.
 static/images/board/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
 static/images/board/ChuShogi{Blue,Gray}.png | Lishogi contributors, pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) | Palettes from [Lishogi's board themes](https://github.com/WandererXII/lishogi/blob/master/ui/common/style/shogiground/_board-theme.scss)
 static/images/trophy/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
+static/images/ShogiGuide/ChuShogiReference.png | Couch Tomato | Used with permission | From the [Lishogi Chu Shogi guide](https://lishogi.org/variant/chushogi)
 static/images/\*Guide/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
 static/images/bughouse.jpg | [Alexandre Duret-Lutz](https://www.flickr.com/photos/gadl/91700546) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 static/images/greenchess-logo.png | Uray M. János | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.en) | From [Green Chess](https://greenchess.net/info.php?item=downloads)
