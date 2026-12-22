@@ -1367,6 +1367,8 @@ async def play_move(
             "gameId": gameId,
             "pgn": game.pgn,
         }
+        if not invalid_move and "endReason" in board_response:
+            game_end_response["endReason"] = board_response["endReason"]
         # Invalid moves skip the normal board push path, so notify the mover
         # explicitly to avoid round clients waiting forever for terminal state.
         if invalid_move and not user.bot:

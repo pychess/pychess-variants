@@ -13,6 +13,7 @@ import {
     uci2cg,
 } from '@/chess';
 import type { DrawShape } from 'chessgroundx/draw';
+import { ChuShogiClientBoard } from '@/chushogi';
 import { patch, bind } from '@/document';
 import { GameController } from '@/gameCtrl';
 import { ExtraInput } from './input';
@@ -99,7 +100,10 @@ export class PromotionInput extends ExtraInput {
         // Immediately after our own move, the engine still awaits the server acknowledgement.
         if (board.turn() === (queued.piece.color === 'white')) return;
 
-        const preview = new this.ctrl.ffish.Board(this.ctrl.engineVariant, board.fen(true), this.ctrl.chess960);
+        const preview =
+            board instanceof ChuShogiClientBoard
+                ? new ChuShogiClientBoard(board.fen())
+                : new this.ctrl.ffish.Board(this.ctrl.engineVariant, board.fen(true), this.ctrl.chess960);
         const suffixes = new Set<PromotionSuffix>();
         try {
             // Look one opponent turn ahead. This keeps regions, optional promotions,

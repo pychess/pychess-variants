@@ -1308,6 +1308,7 @@ export class AnalysisController extends GameController {
 
         this.result = msg.result;
         this.status = msg.status;
+        this.endReason = msg.endReason;
 
         if (msg.steps.length > 1) {
             this.steps = [];

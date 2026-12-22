@@ -36,13 +36,32 @@ class ChuShogiTestCase(unittest.TestCase):
         self.assertEqual(sanitize_fen("chushogi", fen, False), (True, fen))
         self.assertFalse(sanitize_fen("chushogi", fen.replace("+E10R", "KK10"), False)[0])
 
-        game = make_game(
-            "chulast", "chushogi", "12/12/12/12/12/6k5/6R5/12/12/12/12/K11 w - 1", corr=True
-        )
+        game = make_game("chulast", "chushogi", "12/12/12/12/12/6k5/6R5/12/12/12/12/K11 w - 1")
         game.status = STARTED
         game.board.push("g6g7")
         game.update_status()
         self.assertEqual((game.status, game.result), (VARIANTEND, "1-0"))
+        self.assertEqual(game.get_board(full=True)["endReason"], "royals_captured")
+
+    def test_repetition_reason_survives_reload(self):
+        fen = "10k1/2r9/12/12/12/12/12/12/12/12/9R2/1K10 w - 1"
+        game = make_game("churepeat", "chushogi", fen)
+        game.status = STARTED
+        self.assertNotIn("endReason", game.get_board(full=True))
+        for move in ("j2j3", "c11c10", "j3j2", "c10c11") * 3:
+            game.board.push(move)
+        game.update_status()
+        self.assertEqual((game.status, game.result), (VARIANTEND, "1/2-1/2"))
+        self.assertEqual(game.get_board(full=True)["endReason"], "repetition")
+
+        restored = make_game("churepeat", "chushogi", fen)
+        restored.status, restored.result = game.status, game.result
+        restored.board.move_stack = game.board.move_stack.copy()
+        restored.board.fen = game.board.fen
+        restored.board.ply = game.board.ply
+        self.assertEqual(
+            restored.get_board(full=True, client_history=True)["endReason"], "repetition"
+        )
 
     def test_server_replay_and_notation_reuse(self):
         game = make_game("chureply", "chushogi", LION_FEN)

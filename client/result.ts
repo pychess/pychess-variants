@@ -1,5 +1,6 @@
 import { h } from 'snabbdom';
 
+import type { GameController } from './gameCtrl';
 import { _ } from './i18n';
 import { colorName } from './variantColor';
 import { isCataloguedVariant, Variant } from './variants';
@@ -42,12 +43,36 @@ export function renderRdiff(rdiff: number) {
     }
 }
 
+export function gameResultText(game: Pick<GameController, 'variant' | 'status' | 'result' | 'endReason'>) {
+    return result(game.variant, game.status, game.result, '', '', game.endReason);
+}
+
+function chushogiEnding(reason?: string): string {
+    switch (reason) {
+        case 'royals_captured':
+            return _('All royal pieces captured');
+        case 'bare_king':
+            return _('Bare king');
+        case 'stalemate':
+            return _('No legal moves');
+        case 'perpetual':
+            return _('Perpetual attack');
+        case 'repetition':
+            return _('Fourfold repetition');
+        case 'insufficient_material':
+            return _('Insufficient material');
+        default:
+            return _('Variant ending');
+    }
+}
+
 export function result(
     variant: Variant,
     status: number,
     result: string,
     bughouseTeamNameFirst: string = '',
     bughouseTeamNameSecond: string = '',
+    endReason?: string,
 ) {
     let text = '';
     const variantName = variant.name;
@@ -92,7 +117,7 @@ export function result(
             text = _('Time out');
             break;
         case 5:
-            text = _('Draw');
+            text = variantName === 'chushogi' && endReason === 'move_limit' ? _('Move limit reached') : _('Draw');
             break;
         case 6:
             text = _('Time out');
@@ -139,6 +164,9 @@ export function result(
                 case '3check':
                     text = _('Three checks');
                     break;
+                case 'chushogi':
+                    text = chushogiEnding(endReason);
+                    break;
                 case 'duck':
                 case 'fogofwar':
                     text = _('King captured');
@@ -176,7 +204,7 @@ export function result(
     if (status <= 0) {
         return text;
     } else if (result === '1/2-1/2') {
-        if (status === 5 || text === _('Draw')) {
+        if (text === _('Draw')) {
             return text;
         } else {
             return text + ' • ' + _('Draw');

@@ -1466,6 +1466,15 @@ class Game:
     def ply(self) -> int:
         return self.board.ply
 
+    @property
+    def end_reason(self) -> str | None:
+        if self.variant == "chushogi":
+            if self.status == VARIANTEND and (outcome := self.board.chushogi_outcome()) is not None:
+                return outcome.termination.name.lower()
+            if self.status == DRAW and self.board.ply >= CHUSHOGI_MAX_PLY:
+                return "move_limit"
+        return None
+
     def update_status(self, status: int | None = None, result: str | None = None) -> None:
         if self.status > STARTED:
             return
@@ -2213,6 +2222,8 @@ class Game:
         }
         if self.variant == "chushogi" and self.status <= STARTED:
             response["legalMoves"] = list(self.legal_moves)
+        if (end_reason := self.end_reason) is not None:
+            response["endReason"] = end_reason
         if browser_replay:
             response["history"] = self.display_history()
         if self.jieqi and self.jieqi_captures is not None:

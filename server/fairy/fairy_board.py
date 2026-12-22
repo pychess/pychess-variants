@@ -493,6 +493,9 @@ class FairyBoard:
             )
         return immediate_end, result
 
+    def chushogi_outcome(self) -> chushogi.Outcome | None:
+        return self._sync_chu().outcome() if self._chu is not None else None
+
     def is_optional_game_end(self):
         if self._chu is not None:
             return False, 0

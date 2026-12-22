@@ -257,7 +257,7 @@ export class RoundController extends GameController {
                     },
                 },
                 premovable: {
-                    enabled: this.variant.name !== 'chushogi',
+                    enabled: true,
                     premoveFunc: premoveForVariant(this.variant.name, this.chess960, this.variant.board.dimensions),
                     predropFunc: predrop(this.variant.name, this.variant.board.dimensions),
                     events: {
@@ -1187,6 +1187,7 @@ export class RoundController extends GameController {
         if (msg.status >= 0) {
             this.status = msg.status;
             this.result = msg.result;
+            this.endReason = msg.endReason;
             this.promotion.dismiss();
             this.chessground.cancelPremove();
             this.syncCevalActiveRoundTracking();
@@ -1578,7 +1579,7 @@ export class RoundController extends GameController {
     }
 
     protected override onUserMove(orig: cg.Key, dest: cg.Key, meta: cg.MoveMetadata) {
-        if (!(this.ffishBoard instanceof ChuShogiClientBoard)) {
+        if (!(this.ffishBoard instanceof ChuShogiClientBoard) || meta.premove) {
             super.onUserMove(orig, dest, meta);
             return;
         }

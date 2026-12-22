@@ -6,6 +6,8 @@ Chu Shogi (中将棋) is played on a 12×12 board. Sente (Black) moves first. Ca
 
 A lion can jump up to two squares or move twice in one turn, capturing on either step. After the first step, choose a highlighted square to continue, click the lion again to finish there, or click outside the highlighted squares to cancel. Choose the starting square as the second square to capture and return, or to pass through an empty square and return. The horned falcon and soaring eagle can also make two-step moves in specific directions. Special rules restrict when one lion may capture another.
 
+A queued lion premove goes straight to the chosen square in one step.
+
 ## Promotion and game end
 
 The promotion zone is the farthest four ranks. Most pieces can promote when entering that zone or capturing on a move that touches it. Pawns and lances also get a chance to promote on reaching the last rank.

@@ -104,6 +104,7 @@ export interface MsgBoard {
     tp: string;
     uci_usi: string;
     result: string;
+    endReason?: string;
     steps: Step[];
     history?: GameDisplayHistory;
     legalMoves?: string[];
@@ -154,6 +155,7 @@ export interface MsgGameEnd {
     /*"type": "gameEnd"*/
     status: number;
     result: string;
+    endReason?: string;
     gameId: string;
     pgn: string;
     ct: CrossTable;
