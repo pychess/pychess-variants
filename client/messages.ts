@@ -106,6 +106,7 @@ export interface MsgBoard {
     result: string;
     steps: Step[];
     history?: GameDisplayHistory;
+    legalMoves?: string[];
     twoBoardHistory?: TwoBoardDisplayHistory;
     berserk: { w: boolean; b: boolean };
     jieqiCaptures?: string[];

@@ -1,0 +1,59 @@
+.piece-style-chushogi-kanji piece {
+    container-type: inline-size;
+}
+.piece-style-chushogi-kanji piece::before {
+    position: absolute;
+    inset: 5%;
+    display: grid;
+    place-content: center;
+    padding-top: 12%;
+    clip-path: polygon(50% 1%, 84% 17%, 99% 99%, 1% 99%, 16% 17%);
+    background: linear-gradient(110deg, #f8e5b3, #e1ad61);
+    color: var(--chu-ink, #281a10);
+    content: var(--chu-kanji);
+    font: 700 36cqw / 0.95 serif;
+    white-space: pre;
+    text-align: center;
+}
+.piece-style-chushogi-kanji div.orientation-white piece.black::before, .piece-style-chushogi-kanji div.orientation-black piece.white::before {
+    transform: rotate(180deg);
+}
+.piece-style-chushogi-kanji piece.k-piece { --chu-kanji: '玉\A 将'; }
+.piece-style-chushogi-kanji piece.g-piece { --chu-kanji: '金\A 将'; }
+.piece-style-chushogi-kanji piece.s-piece { --chu-kanji: '銀\A 将'; }
+.piece-style-chushogi-kanji piece.c-piece { --chu-kanji: '銅\A 将'; }
+.piece-style-chushogi-kanji piece.f-piece { --chu-kanji: '猛\A 豹'; }
+.piece-style-chushogi-kanji piece.l-piece { --chu-kanji: '香\A 車'; }
+.piece-style-chushogi-kanji piece.a-piece { --chu-kanji: '反\A 車'; }
+.piece-style-chushogi-kanji piece.p-piece { --chu-kanji: '歩\A 兵'; }
+.piece-style-chushogi-kanji piece.i-piece { --chu-kanji: '仲\A 人'; }
+.piece-style-chushogi-kanji piece.t-piece { --chu-kanji: '盲\A 虎'; }
+.piece-style-chushogi-kanji piece.e-piece { --chu-kanji: '酔\A 象'; }
+.piece-style-chushogi-kanji piece.o-piece { --chu-kanji: '麒\A 麟'; }
+.piece-style-chushogi-kanji piece.x-piece { --chu-kanji: '鳳\A 凰'; }
+.piece-style-chushogi-kanji piece.n-piece { --chu-kanji: '獅\A 子'; }
+.piece-style-chushogi-kanji piece.q-piece { --chu-kanji: '奔\A 王'; }
+.piece-style-chushogi-kanji piece.m-piece { --chu-kanji: '横\A 行'; }
+.piece-style-chushogi-kanji piece.v-piece { --chu-kanji: '竪\A 行'; }
+.piece-style-chushogi-kanji piece.r-piece { --chu-kanji: '飛\A 車'; }
+.piece-style-chushogi-kanji piece.b-piece { --chu-kanji: '角\A 行'; }
+.piece-style-chushogi-kanji piece.h-piece { --chu-kanji: '龍\A 馬'; }
+.piece-style-chushogi-kanji piece.d-piece { --chu-kanji: '龍\A 王'; }
+.piece-style-chushogi-kanji piece.pp-piece { --chu-kanji: 'と'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pi-piece { --chu-kanji: '酔\A 象'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.ps-piece { --chu-kanji: '竪\A 行'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pc-piece { --chu-kanji: '横\A 行'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pg-piece { --chu-kanji: '飛\A 車'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pf-piece { --chu-kanji: '角\A 行'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pt-piece { --chu-kanji: '飛\A 鹿'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pe-piece { --chu-kanji: '太\A 子'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pm-piece { --chu-kanji: '奔\A 猪'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pv-piece { --chu-kanji: '飛\A 牛'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pr-piece { --chu-kanji: '龍\A 王'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pb-piece { --chu-kanji: '龍\A 馬'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.ph-piece { --chu-kanji: '角\A 鷹'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pd-piece { --chu-kanji: '飛\A 鷲'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pa-piece { --chu-kanji: '鯨\A 鯢'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.pl-piece { --chu-kanji: '白\A 駒'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.po-piece { --chu-kanji: '獅\A 子'; --chu-ink: #a22319; }
+.piece-style-chushogi-kanji piece.px-piece { --chu-kanji: '奔\A 王'; --chu-ink: #a22319; }

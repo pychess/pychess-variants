@@ -464,6 +464,15 @@ wheels = [
 ]
 
 [[package]]
+name = "chushogi"
+version = "1.0.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c3/cb/4ad51109cd9d2384b1cec47ae7ea5af201a6f7c91abe1f13a8e157cb440a/chushogi-1.0.0.tar.gz", hash = "sha256:5884f9ba7fb361c09e8ed13f09cc3d561decde0646c354b1b9d5f34960f67ba1", size = 44791, upload-time = "2026-12-22T10:11:35.423Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/76/16/82b09c4e13430d1c766874cc2f73fee614f7f2b8e57ef1409e56cedcdeca/chushogi-1.0.0-py3-none-any.whl", hash = "sha256:a43727754135a9ed7af706ac890316f554f0636eed89210b0df4d1a38e09a6bd", size = 17710, upload-time = "2026-12-22T10:11:34.151Z" },
+]
+
+[[package]]
 name = "colorama"
 version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
@@ -981,6 +990,7 @@ dependencies = [
     { name = "aiohttp-swagger3" },
     { name = "betza-visualizer" },
     { name = "brotli" },
+    { name = "chushogi" },
     { name = "cryptography" },
     { name = "discord-py" },
     { name = "dnspython" },
@@ -1026,6 +1036,7 @@ requires-dist = [
     { name = "aiohttp-swagger3", specifier = "==0.10.0" },
     { name = "betza-visualizer", specifier = "==0.1.1" },
     { name = "brotli", specifier = "==1.2.1" },
+    { name = "chushogi", specifier = "==1.0.0" },
     { name = "cryptography", specifier = "==51.0.1" },
     { name = "discord-py", specifier = "==2.7.1" },
     { name = "dnspython", specifier = "==2.9.2" },

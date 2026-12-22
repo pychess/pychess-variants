@@ -305,6 +305,7 @@ CATEGORIES = {
     "makruk": ("makruk", "makbug", "makpong", "cambodian", "sittuyin", "asean"),
     "shogi": (
         "shogi",
+        "chushogi",
         "shoshogi",
         "yokai",
         "minishogi",

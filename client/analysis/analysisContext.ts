@@ -37,6 +37,7 @@ export function analysisContext(model: PyChessModel): AnalysisContext {
     const analysisBoard = model.gameId === '' && !puzzle;
     const ongoing = model.status <= -1;
     const replayOnly = VARIANTS[model.variant]?.replayOnly ?? false;
+    const humanOnly = model.variant === 'chushogi';
 
     const mode: AnalysisMode = study
         ? 'study'
@@ -59,11 +60,11 @@ export function analysisContext(model: PyChessModel): AnalysisContext {
             // AnalysisController. Phase 0B centralizes the answers without changing
             // behavior; later modes such as Study can extend this vocabulary cleanly.
             resizableCharts: !embed && !practiceLearner,
-            localAnalysisAllowed: !ongoing && studyComputerAllowed && !replayOnly,
-            editableTree: !ongoing && !embed && !replayOnly,
+            localAnalysisAllowed: !ongoing && studyComputerAllowed && !replayOnly && !humanOnly,
+            editableTree: !ongoing && !embed && !replayOnly && !humanOnly,
             gamePanels: !analysisBoard && !embed && !ongoing,
             roundChat: !analysisBoard && !embed && !puzzle && !ongoing,
-            engineTools: !embed && !ongoing && !replayOnly,
+            engineTools: !embed && !ongoing && !replayOnly && !humanOnly,
             analysisTabs: !puzzle && !ongoing && !embed && !practiceLearner,
             usesRoundSocket: !puzzle && !ongoing && model.gameId !== '',
             // Learn -> Practice deliberately omits the normal analysis FEN/PGN panel.
@@ -71,10 +72,10 @@ export function analysisContext(model: PyChessModel): AnalysisContext {
             // AnalysisController from writing into DOM nodes that Practice does not render.
             positionMetadata: !puzzle && !ongoing && !practiceLearner,
             evalCharts: !puzzle && !ongoing && !practiceLearner,
-            positionEvaluation: !ongoing && !replayOnly,
+            positionEvaluation: !ongoing && !replayOnly && !humanOnly,
             // Whether this page mode may ask the server for analysis. Variant/worker
             // support is intentionally decided server-side and is independent of WASM.
-            serverAnalysisRequest: !analysisBoard && !embed && !replayOnly,
+            serverAnalysisRequest: !analysisBoard && !embed && !replayOnly && !humanOnly,
             moveTimeChart: !embed && !practiceLearner,
         },
     };

@@ -92,7 +92,7 @@ from ws_structs import LOBBY_TYPED_DECODERS
 
 log = logging.getLogger(__name__)
 
-UNSUPPORTED_FSF_AI_VARIANTS = ("fogofwar", "jieqi")
+UNSUPPORTED_FSF_AI_VARIANTS = ("fogofwar", "jieqi", "chushogi")
 BOT_LOBBY_ACTION_MESSAGE = "BOT accounts cannot create or join lobby games."
 BOT_UNSUPPORTED_VARIANT_MESSAGE = "This BOT does not support the selected variant."
 CATALOGUED_CASUAL_ONLY_MESSAGE = (
@@ -501,6 +501,10 @@ async def handle_create_bot_challenge(
     engine = await app_state.users.get(profileid)
 
     if (engine is None) or (not engine.online):
+        return
+
+    if data["variant"] == "chushogi" and engine.username != "Random-Mover":
+        await ws_send_json(ws, {"type": "error", "message": BOT_UNSUPPORTED_VARIANT_MESSAGE})
         return
 
     bot_variant = data["variant"] + ("960" if data["chess960"] else "")

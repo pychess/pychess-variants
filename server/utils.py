@@ -851,6 +851,14 @@ async def join_seek(
 async def new_game(
     app_state: PychessGlobalAppState, seek: Seek, game_id: str | None = None
 ) -> NewGameMessage | ErrorMessage:
+    if seek.variant == "chushogi" and any(
+        player is not None and player.bot and player.username != "Random-Mover"
+        for player in (seek.player1, seek.player2)
+    ):
+        return {
+            "type": "error",
+            "message": "Chu Shogi supports Random-Mover as its computer opponent.",
+        }
     fen_valid = True
     if seek.fen:
         fen_valid, sanitized_fen = sanitize_fen(seek.variant, seek.fen, seek.chess960)
@@ -1648,6 +1656,11 @@ def sanitize_fen(variant, initial_fen, chess960, base=False):
         sf_validate = validate_fen(initial_fen, variant, True)
     if sf_validate != FEN_OK and variant != "duck":
         return False, ""
+
+    if variant == "chushogi":
+        from fairy.fairy_board import normalized_fen
+
+        return True, normalized_fen(variant, initial_fen, chess960)
 
     if is_catalogued_variant(variant):
         # Community rules can allow no kings, different royal pieces, or pieces

@@ -14,6 +14,7 @@ dependencies = [
     "aiohttp-swagger3==0.10.0",
     "betza-visualizer==0.1.1",
     "brotli==1.2.1",
+    "chushogi==1.0.0",
     "cryptography==51.0.1",
     "discord-py==2.7.1",
     "dnspython==2.9.2",

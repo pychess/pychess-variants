@@ -276,6 +276,7 @@ class GameBoardResponse(TypedDict):
     tp: str
     steps: list[GameStep]
     history: NotRequired[GameDisplayHistory]
+    legalMoves: NotRequired[list[str]]
     check: bool
     ply: int
     positionId: NotRequired[str]
