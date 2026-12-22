@@ -80,6 +80,7 @@ static/sound/sfx/* | [Enigmahack](https://github.com/Enigmahack) | [AGPLv3+](htt
 static/sound/silent/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
 static/sound/standard/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
 static/images/board/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
+static/images/board/ChuShogi{Blue,Gray}.png | Lishogi contributors, pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) | Palettes from [Lishogi's board themes](https://github.com/WandererXII/lishogi/blob/master/ui/common/style/shogiground/_board-theme.scss)
 static/images/trophy/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
 static/images/\*Guide/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
 static/images/bughouse.jpg | [Alexandre Duret-Lutz](https://www.flickr.com/photos/gadl/91700546) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |

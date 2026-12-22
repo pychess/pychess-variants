@@ -535,22 +535,23 @@ class BoardStyleSettings extends NumberSettings {
             );
         }
 
-        const boardCSS = BOARD_FAMILIES[this.boardFamily].boardCSS;
+        const { boardCSS, boardCSSLabels } = BOARD_FAMILIES[this.boardFamily];
         // An uploaded board replaces the family's first theme; other themes
         // keep their existing indices and remain available in the chooser.
         for (let i = this.variant.hasBoard ? 1 : 0; i < boardCSS.length; i++) {
+            const label = boardCSSLabels?.[boardCSS[i]];
             boards.push(
                 h('input#board' + i, {
                     on: { change: evt => (this.value = Number((evt.target as HTMLInputElement).value)) },
                     props: { type: 'radio', name: 'board', value: i },
-                    attrs: { checked: vboard === i, 'aria-label': boardCSS[i] },
+                    attrs: { checked: vboard === i, 'aria-label': label ? _(label) : boardCSS[i] },
                 }),
             );
             boards.push(
                 h(
                     'label.board.board' + i + '.' + this.boardFamily,
                     {
-                        attrs: { for: 'board' + i },
+                        attrs: { for: 'board' + i, ...(label ? { title: _(label) } : {}) },
                         style: { backgroundImage: `url('/static/images/board/${boardCSS[i]}')` },
                     },
                     '',

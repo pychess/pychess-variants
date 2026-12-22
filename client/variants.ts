@@ -25,6 +25,7 @@ export interface BoardFamily {
     readonly dimensions: cg.BoardDimensions;
     readonly cg: string;
     readonly boardCSS: string[];
+    readonly boardCSSLabels?: Readonly<Record<string, string>>;
 }
 
 // Names keyed by piece letter ('r', '+p'); pieceName() translates them when shown,
@@ -113,7 +114,14 @@ export const BOARD_FAMILIES: Record<string, BoardFamily> = {
     chushogi12x12: {
         dimensions: { width: 12, height: 12 },
         cg: 'cg-chushogi',
-        boardCSS: ['chushogi.png'],
+        boardCSS: ['chushogi.svg', 'ChuShogiKaya.webp', 'ChuShogiOak.webp', 'ChuShogiBlue.png', 'ChuShogiGray.png'],
+        boardCSSLabels: {
+            'chushogi.svg': 'Classic',
+            'ChuShogiKaya.webp': 'Kaya wood',
+            'ChuShogiOak.webp': 'Oak',
+            'ChuShogiBlue.png': 'Blue',
+            'ChuShogiGray.png': 'Gray',
+        },
     },
     shogi10x10: {
         dimensions: { width: 10, height: 10 },
