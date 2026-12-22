@@ -33,6 +33,7 @@ export type PieceNameTable = Readonly<Record<string, string>>;
 
 export interface PieceFamily {
     readonly pieceCSS: string[];
+    readonly pieceCSSLabels?: Readonly<Record<string, string>>;
     // What its pieces are called, unless a variant names them otherwise
     readonly pieceNames?: PieceNameTable;
     // These styles draw at least one piece on ::before so its artwork can rotate
@@ -355,7 +356,28 @@ export const PIECE_FAMILIES: Record<string, PieceFamily> = {
     },
     asean: { pieceCSS: ['aseani', 'aseanm', 'aseanc', 'aseans', 'aseancb', 'disguised'], pieceNames: CHESS_NAMES },
     chushogi: {
-        pieceCSS: ['kanji'],
+        pieceCSS: [
+            'ryoko-1kanji',
+            'eigetsu-gyoryu',
+            'czech',
+            'international',
+            'international-bw',
+            'firi',
+            'alfaerie',
+            'greenwade',
+            'disguised',
+        ],
+        pieceCSSLabels: {
+            'ryoko-1kanji': 'Ryoko 1-Kanji',
+            'eigetsu-gyoryu': 'Eigetsu Gyoryu',
+            czech: 'Czech',
+            international: 'International',
+            'international-bw': 'International (black and white)',
+            firi: 'Firi',
+            alfaerie: 'Alfaerie',
+            greenwade: 'Greenwade',
+            disguised: 'Disguised',
+        },
     },
     shogi: {
         pieceNames: SHOGI_NAMES,

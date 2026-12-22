@@ -1,0 +1,6 @@
+.chushogi piece.ally {
+    background-image: url('../../images/pieces/disguised/shogi-ally.svg');
+}
+.chushogi piece.enemy {
+    background-image: url('../../images/pieces/disguised/shogi-enemy.svg');
+}

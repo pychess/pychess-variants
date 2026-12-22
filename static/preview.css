@@ -43,9 +43,35 @@ label.piece.piece1.cwda {
     background-image: url('images/pieces/green/wK.svg');
 }
 
+label.piece.piece0.chushogi {
+    background-image: url('images/pieces/chushogi/ryoko-1kanji/0_LION.svg');
+}
+label.piece.piece1.chushogi {
+    background-image: url('images/pieces/chushogi/eigetsu-gyoryu/0_LION.png');
+}
+label.piece.piece2.chushogi {
+    background-image: url('images/pieces/chushogi/czech/0_LION.svg');
+}
+label.piece.piece3.chushogi {
+    background-image: url('images/pieces/chushogi/international/0_LION.svg');
+}
+label.piece.piece4.chushogi {
+    background-image: url('images/pieces/chushogi/international-bw/0_LION.svg');
+}
+label.piece.piece5.chushogi {
+    background-image: url('images/pieces/chushogi/firi/0_LION.svg');
+}
+label.piece.piece6.chushogi {
+    background-image: url('images/pieces/chushogi/alfaerie/0_LION.svg');
+}
+label.piece.piece7.chushogi {
+    background-image: url('images/pieces/chushogi/greenwade/0_LION.svg');
+}
+
 label.piece.piece0.yokai {
     background-image: url('images/pieces/yokai/0K-WhiteKing.svg');
 }
+label.piece.piece8.chushogi,
 label.piece.piece1.yokai {
     background-image: url('images/pieces/disguised/shogi-ally.svg');
 }

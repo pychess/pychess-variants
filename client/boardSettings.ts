@@ -595,6 +595,7 @@ class PieceStyleSettings extends NumberSettings {
         const previewRole = this.variant?.pieceRow.white[0] ?? this.variant?.kingRoles[0] ?? 'k-piece';
         for (const { idx } of pieceCSS) {
             const css = selectedPieceCSS(this.pieceFamily, idx, this.variant);
+            const label = PIECE_FAMILIES[this.pieceFamily].pieceCSSLabels?.[css];
             const previewClass = css === 'letters' ? 'piece99' : css === 'invisible' ? 'piece98' : 'piece' + idx;
             const isCataloguedPreview = !!this.variant && isCataloguedPreviewStyle(this.pieceFamily, css);
             if (isCataloguedPreview) ensurePieceCSS(this.boardSettings.assetURL, this.pieceFamily, css);
@@ -602,14 +603,14 @@ class PieceStyleSettings extends NumberSettings {
                 h('input#piece' + idx, {
                     on: { change: e => (this.value = Number((e.target as HTMLInputElement).value)) },
                     props: { type: 'radio', name: 'piece', value: idx },
-                    attrs: { checked: checkedPiece === idx, 'aria-label': css },
+                    attrs: { checked: checkedPiece === idx, 'aria-label': label ? _(label) : css },
                 }),
             );
             pieces.push(
                 h(
                     'label.piece.' + previewClass + '.' + this.pieceFamily,
                     {
-                        attrs: { for: 'piece' + idx },
+                        attrs: { for: 'piece' + idx, ...(label ? { title: _(label) } : {}) },
                         class: isCataloguedPreview
                             ? {
                                   'catalogued-custom-preview': css.startsWith('custom'),
