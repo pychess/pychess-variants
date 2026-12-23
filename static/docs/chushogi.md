@@ -2,7 +2,7 @@
 
 ## The most popular historical variant of shogi played on a 12x12 board
 
-This article assumes certain knowledge of shogi rules, but if this assumption is incorrect, you can learn shogi [here](https://lishogi.org/learn).
+This article assumes certain knowledge of shogi rules, but if this assumption is incorrect, you can learn shogi [here](https://www.pychess.org/variants/shogi).
 
 I will list the rules here in a concise way, but if you want to read a great explanation of chu shogi rules, that match the rules used on lishogi, I recommend this [article](https://drericsilverman.com/2020/04/05/chu-shogi-part-i-how-to-play/) by Dr Eric Silverman. Another useful source might be [wikipedia](https://en.wikipedia.org/wiki/Chu_shogi), but keep in mind, that wikipedia mentions also alternative rules to Japanese Chu Shogi Association.
 
@@ -109,4 +109,4 @@ No impasse rule is used in chu shogi, but players might agree to a draw.
 
 Image with piece movements was provided by CouchTomato.
 
-P.S. This article might change in the future, if you want to suggest an edit, please open an issue on [GitHub](https://github.com/WandererXII/lishogi).
+P.S. This article might change in the future, if you want to suggest an edit, please open an issue on [GitHub](https://github.com/pychess/pychess-variants).
