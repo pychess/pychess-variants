@@ -551,8 +551,12 @@ export function canRateCustomStart(variant: Variant, fen: string): boolean {
     );
 }
 
-export function canRateStart(variant: Variant, fen: string): boolean {
-    return variant.ratingEnabled && canRateCustomStart(variant, fen);
+export function canRateStart(variant: Variant, fen: string, chess960 = false): boolean {
+    return (
+        variant.ratingEnabled &&
+        !(chess960 && devVariants.includes(variantKey(variant.name, true))) &&
+        canRateCustomStart(variant, fen)
+    );
 }
 
 export interface Variant {
@@ -2459,7 +2463,38 @@ export function variantAllowsComputerAnalysis(name: string | undefined): boolean
     return name !== 'chushogi' && !variant?.hiddenInfo && !variant?.replayOnly;
 }
 
-export const devVariants = ['borderlands', 'chushogi', 'cwda', 'makbug', 'supply'];
+export const devVariants = [
+    'borderlands',
+    'chushogi',
+    'cwda',
+    'fogofwar960',
+    'fogofwardouble',
+    'laotzu',
+    'makbug',
+    'supply',
+];
+
+export function hideDevVariants(): void {
+    for (const group of Object.values(variantGroups)) {
+        group.variants = group.variants.filter(name => !devVariants.includes(name));
+    }
+    for (const name of devVariants) {
+        const index = enabledVariants.indexOf(name);
+        if (index !== -1) enabledVariants.splice(index, 1);
+    }
+    for (const variant of Object.values(VARIANTS)) {
+        const { name, doubleRandomVariant } = variant;
+        const hide960 = devVariants.includes(variantKey(name, true));
+        const hideDoubleRandom = doubleRandomVariant !== undefined && devVariants.includes(doubleRandomVariant);
+        if (hide960 || hideDoubleRandom) {
+            VARIANTS[name] = {
+                ...variant,
+                chess960: variant.chess960 && !hide960,
+                doubleRandomVariant: hideDoubleRandom ? undefined : doubleRandomVariant,
+            };
+        }
+    }
+}
 export const CATALOGUED_VARIANT_ICON = '☐';
 
 export interface CataloguedVariantClientDocument {

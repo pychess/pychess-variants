@@ -54,7 +54,14 @@ from typing_defs import (
 )
 from user import User
 from utils import load_game, load_game_from_doc
-from variants import ALL_VARIANTS, C2V, VARIANTS, get_server_variant, is_catalogued_variant
+from variants import (
+    ALL_VARIANTS,
+    C2V,
+    VARIANTS,
+    get_playable_variant,
+    get_server_variant,
+    is_catalogued_variant,
+)
 from ws_types import ChatLine
 
 from tournament.auto_play_tournament import (
@@ -931,7 +938,7 @@ async def create_or_update_tournament(
             text="Only public user-defined variants can be used in tournaments."
         )
     try:
-        server_variant = get_server_variant(variant_name, variant960)
+        server_variant = get_playable_variant(variant_name, variant960)
     except KeyError:
         raise web.HTTPBadRequest(text="Unknown tournament variant.") from None
     if server_variant.two_boards:

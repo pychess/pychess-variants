@@ -86,6 +86,7 @@ from variants import (
     REVERSI_VARIANTS,
     TWO_BOARD_VARIANT_CODES,
     catalogued_variant_random_start,
+    get_playable_variant,
     get_server_variant,
     is_catalogued_variant,
 )
@@ -851,6 +852,10 @@ async def join_seek(
 async def new_game(
     app_state: PychessGlobalAppState, seek: Seek, game_id: str | None = None
 ) -> NewGameMessage | ErrorMessage:
+    try:
+        server_variant = get_playable_variant(seek.variant, seek.chess960)
+    except KeyError:
+        return {"type": "error", "message": "This variant is not available."}
     if seek.variant == "chushogi" and any(
         player is not None and player.bot and player.username != "Random-Mover"
         for player in (seek.player1, seek.player2)
@@ -870,7 +875,7 @@ async def new_game(
     else:
         sanitized_fen = ""
 
-    if seek.fen and not get_server_variant(seek.variant, seek.chess960).two_boards:
+    if seek.fen and not server_variant.two_boards:
         board = FairyBoard(seek.variant, sanitized_fen, bool(seek.chess960))
         if not board.has_legal_move():
             message = NO_LEGAL_MOVES_START_FEN_MESSAGE

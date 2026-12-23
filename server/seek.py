@@ -14,7 +14,12 @@ from json_utils import json_dumps
 from misc import time_control_str
 from newid import new_id
 from rated_start import can_rate_start
-from variants import catalogued_variant_random_start, get_server_variant, is_catalogued_variant
+from variants import (
+    catalogued_variant_random_start,
+    get_playable_variant,
+    get_server_variant,
+    is_catalogued_variant,
+)
 
 log = logging.getLogger(__name__)
 
@@ -576,7 +581,7 @@ async def create_seek(
     day = data.get("day", 0)
     chess960: bool | None = data.get("chess960")
     try:
-        get_server_variant(data["variant"], chess960)
+        get_playable_variant(data["variant"], chess960)
     except KeyError:
         log.info(
             "Rejecting seek creation for unavailable variant %s",

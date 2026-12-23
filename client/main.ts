@@ -49,10 +49,9 @@ import { analysisView as bugAnalysisView } from './two-board/analysis/analysis';
 import {
     allVariantsIni,
     variantConfigIni,
-    devVariants,
+    hideDevVariants,
     loadCataloguedVariantsFromJson,
     splitVariantKey,
-    variantGroups,
     VARIANTS,
 } from './variants';
 import { variantsIni } from './variantsIni';
@@ -86,16 +85,7 @@ if (
 function initModel(el: HTMLElement) {
     loadCataloguedVariantsFromJson(el.getAttribute('data-catalogued-variants'));
 
-    // Remove twoBoards variants from variants on prod site until they stabilize
-    if (el.getAttribute('data-dev') !== 'True') {
-        Object.keys(variantGroups).forEach(g => {
-            const group = variantGroups[g];
-            devVariants.forEach(v => {
-                const idx = group.variants.indexOf(v);
-                if (idx > -1) group.variants.splice(idx, 1);
-            });
-        });
-    }
+    if (el.getAttribute('data-dev') !== 'True') hideDevVariants();
 
     let ct = el.getAttribute('data-ct') ?? '';
     if (ct) ct = JSON.parse(ct);

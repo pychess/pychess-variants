@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import pytest
 import test_logger
+from aiohttp_jinja2 import get_env
 from const import T_FINISHED
 from game import Game
 from mongomock_motor import AsyncMongoMockClient
@@ -2596,6 +2597,54 @@ class TestGUI:
                 finally:
                     await context.close()
                     await browser.close()
+
+    @pytest.mark.parametrize("dev", [False, True])
+    async def test_playtest_variants_in_lobby(self, aiohttp_server, dev):
+        app = make_app(db_client=AsyncMongoMockClient(tz_aware=True))
+        server = await aiohttp_server(app, host="127.0.0.1")
+        get_env(app).globals["dev"] = dev
+
+        async with async_playwright() as playwright:
+            browser = await self._launch_browser(playwright)
+            try:
+                page = await browser.new_page()
+                await page.add_init_script(
+                    "localStorage.seek_chess960 = 'true'; localStorage.seek_double_random = 'true';"
+                )
+                await page.goto(f"http://{server.host}:{server.port}/")
+                await page.get_by_role("button", name="Create a game").click()
+                await page.select_option("#variant", "fogofwar")
+                for variant in ("laotzu", "chushogi"):
+                    await expect(page.locator(f'#variant option[value="{variant}"]')).to_have_count(
+                        int(dev)
+                    )
+
+                for option in ("chess960", "double-random"):
+                    block = page.locator(f"#{option}-block")
+                    if dev:
+                        await expect(block).to_be_visible()
+                    else:
+                        await expect(block).to_be_hidden()
+                        await expect(page.locator(f"#{option}")).not_to_be_checked()
+
+                await page.select_option("#variant", "chess")
+                await expect(page.locator("#chess960-block")).to_be_visible()
+                await page.keyboard.press("Escape")
+
+                await page.locator("#layer1chess").click()
+                await expect(
+                    page.get_by_role("heading", name="FOG OF WAR", exact=True)
+                ).to_be_visible()
+                await expect(page.get_by_role("heading", name="LAO TZU", exact=True)).to_have_count(
+                    int(dev)
+                )
+                await page.locator("#chessl2back").click()
+                await page.locator("#layer1shogi").click()
+                await expect(
+                    page.get_by_role("heading", name="CHU SHOGI", exact=True)
+                ).to_have_count(int(dev))
+            finally:
+                await browser.close()
 
     async def test_round_robin_full_browser_flow(self, aiohttp_server):
         with patch("settings.TOURNAMENT_DIRECTORS", ["rr_host"]):

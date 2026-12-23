@@ -97,7 +97,7 @@ export function layer3variant(container2Id: string, lobbyCtrl: LobbyController, 
                 {
                     class: { icon: true, 'icon-book': true },
                     attrs: {
-                        href: lobbyCtrl.home + '/variants/' + variantKey(variant.name, chess960),
+                        href: lobbyCtrl.home + '/variants/' + variantKey(variant.name, variant.randomStart),
                         target: '_blank',
                     },
                 },

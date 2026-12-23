@@ -136,7 +136,7 @@ class ServerVariants(Enum):
     DUCK = Variant("U", "duck", _("Duck Chess"), "🦆", move_encoding=encode_move_duck, move_decoding=decode_move_duck)  # fmt: skip
     ALICE = Variant("Y", "alice", _("Alice Chess"), "👧")
     FOGOFWAR = Variant("Q", "fogofwar", _("Fog of War"), "🌫", hidden_info=True, hidden_info_mode="fog")  # fmt: skip
-    FOGOFWAR960 = Variant("Q", "fogofwar", _("Fog of War 960"), "🌁", chess960=True, hidden_info=True, hidden_info_mode="fog")  # fmt: skip
+    FOGOFWAR960 = Variant("Q", "fogofwar", _("Fog of War 960"), "🌁", chess960=True, rating_enabled=False, hidden_info=True, hidden_info_mode="fog")  # fmt: skip
     # Double Fischer random: each side draws its own back rank. Needs its own
     # uci_variant because server_name only distinguishes a plain and a "960"
     # form per variant. The plain form exists only to pair with the 960 one
@@ -250,10 +250,6 @@ ALL_VARIANTS: dict[str, ServerVariants | CataloguedServerVariant] = {
 
 CATALOGUED_VARIANTS: dict[str, CataloguedServerVariant] = {}
 
-VARIANTS: dict[str, ServerVariants] = {
-    variant.server_name: variant for variant in ServerVariants if variant not in NO_VARIANTS
-}
-
 VARIANT_ICONS: dict[str, str] = {variant.server_name: variant.icon for variant in ServerVariants}
 
 
@@ -263,12 +259,29 @@ DEV_VARIANTS: tuple[ServerVariants, ...] = (
     ServerVariants.BORDERLANDS,
     ServerVariants.CWDA,
     ServerVariants.CHUSHOGI,
+    ServerVariants.FOGOFWAR960,
+    ServerVariants.FOGOFWARDOUBLE,
+    ServerVariants.FOGOFWARDOUBLE960,
+    ServerVariants.LAOTZU,
+    ServerVariants.LAOTZU960,
 )
 
-# Remove DEV variants on prod site until they stabilize
-if PROD:
-    for variant in DEV_VARIANTS:
-        del VARIANTS[variant.server_name]
+
+def get_playable_variant(
+    uci_variant: str, chess960: bool | None
+) -> ServerVariants | CataloguedServerVariant:
+    """Resolve a variant for new games, including variants omitted from pickers."""
+    variant = get_server_variant(uci_variant, chess960)
+    if PROD and variant in DEV_VARIANTS:
+        raise KeyError(variant.server_name)
+    return variant
+
+
+VARIANTS: dict[str, ServerVariants] = {
+    variant.server_name: variant
+    for variant in ServerVariants
+    if variant not in NO_VARIANTS and (not PROD or variant not in DEV_VARIANTS)
+}
 
 # Two-board and explicitly casual-only variants have no ratings.
 RATED_VARIANTS: tuple[str, ...] = tuple(

@@ -3,7 +3,7 @@ import { h } from 'snabbdom';
 import { _ } from '../i18n';
 import { LobbyController } from '../lobby';
 import { patch } from '../document';
-import { VARIANTS } from '../variants';
+import { VARIANTS, variantGroups } from '../variants';
 import { goBackToLayer1, variantBoard } from './util';
 import { layer3variant } from './layer3';
 
@@ -164,20 +164,24 @@ export function layer2chess(lobbyCtrl: LobbyController, containerId: string, sho
                     h('div.variant-title-l2', [
                         h('div.icon', { attrs: { 'data-icon': fogofwar.icon() } }),
                         h('h3', VARIANTS['fogofwar'].displayName()),
-                        h('div.icon', { attrs: { 'data-icon': 'V' } }),
+                        fogofwar.chess960 ? h('div.icon', { attrs: { 'data-icon': 'V' } }) : '',
                     ]),
                 ],
             ),
-            h(
-                'button.layer-2-category',
-                { on: { click: () => layer3variant('layer2chesscont', lobbyCtrl, 'laotzu') } },
-                [
-                    h('div.variant-title-l2', [
-                        h('div.icon', { attrs: { 'data-icon': laotzu.icon() } }),
-                        h('h3', VARIANTS['laotzu'].displayName(true)),
-                    ]),
-                ],
-            ),
+            ...(variantGroups.chess.variants.includes('laotzu')
+                ? [
+                      h(
+                          'button.layer-2-category',
+                          { on: { click: () => layer3variant('layer2chesscont', lobbyCtrl, 'laotzu') } },
+                          [
+                              h('div.variant-title-l2', [
+                                  h('div.icon', { attrs: { 'data-icon': laotzu.icon() } }),
+                                  h('h3', laotzu.displayName(true)),
+                              ]),
+                          ],
+                      ),
+                  ]
+                : []),
         ]),
     ]);
 

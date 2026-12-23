@@ -72,3 +72,10 @@ test('Rated comes back for the parent variant', () => {
     expect(rated.disabled).toBe(false);
     expect(rated.checked).toBe(true);
 });
+
+test('Fog of War 960 is casual during DEV testing', () => {
+    (document.getElementById('chess960') as HTMLInputElement).checked = true;
+    const rated = setVariant(false);
+    expect(rated.disabled).toBe(true);
+    expect((document.getElementById('casual') as HTMLInputElement).checked).toBe(true);
+});

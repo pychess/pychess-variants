@@ -46,6 +46,20 @@ export function layer2shogi(lobbyCtrl: LobbyController, containerId: string, sho
                     h('p.variant-extra-info', _('Original Shogi')),
                 ],
             ),
+            ...(shogiVariants.has('chushogi')
+                ? [
+                      h(
+                          'button.layer-2-category',
+                          { on: { click: () => layer3variant('layer2shogicont', lobbyCtrl, 'chushogi') } },
+                          [
+                              h('div.variant-title-l2', [
+                                  h('div.icon', { attrs: { 'data-icon': VARIANTS.chushogi.icon() } }),
+                                  h('h3', VARIANTS.chushogi.displayName()),
+                              ]),
+                          ],
+                      ),
+                  ]
+                : []),
             ...(shogiVariants.has('shoshogi')
                 ? [
                       h(

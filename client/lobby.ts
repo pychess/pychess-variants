@@ -519,6 +519,7 @@ export class LobbyController {
         // it changes which variant we seek rather than adding a third state to
         // the chess960 flag. Rated-ness is the sibling's, not the parent's.
         const seekVariant = this.selectedSeekVariant(variant);
+        const chess960 = this.selectedSeekChess960(seekVariant, fen);
 
         e = document.querySelector('input[name="mode"]:checked') as HTMLInputElement;
         let rated: boolean;
@@ -526,7 +527,7 @@ export class LobbyController {
             this.createMode === 'playAI' ||
             this.anon ||
             this.title === 'BOT' ||
-            !canRateStart(seekVariant, fen) ||
+            !canRateStart(seekVariant, fen, chess960) ||
             (minutes < 1 && increment === 0) ||
             (minutes === 0 && increment === 1) ||
             catalogued
@@ -547,9 +548,6 @@ export class LobbyController {
         const doubleRandomInput = document.getElementById('double-random') as HTMLInputElement | null;
         localStorage.seek_chess960 = e.checked;
         localStorage.seek_double_random = doubleRandomInput?.checked ?? false;
-
-        const chess960 =
-            fen.trim() === '' && (seekVariant.randomStart || (seekVariant.chess960 && e.checked));
 
         // console.log("CREATE SEEK variant, color, fen, minutes, increment, hide, chess960", variant, color, fen, minutes, increment, chess960, rated, rrMin, rrMax);
 
@@ -689,12 +687,14 @@ export class LobbyController {
         // The checkbox does not exist yet, so resolve the sibling from the
         // stored choice the dialog is about to restore.
         const vSeekVariant = vDoubleRandomStored && vSibling ? VARIANTS[vSibling] : VARIANTS[vVariant];
+        const vChess960 = localStorage.seek_chess960 ?? 'false';
         const vRated =
-            twoBoards || catalogued || !vSeekVariant.ratingEnabled ? '0' : (localStorage.seek_rated ?? '0');
+            twoBoards || catalogued || !canRateStart(vSeekVariant, '', vChess960 === 'true')
+                ? '0'
+                : (localStorage.seek_rated ?? '0');
         const vRatingMin = localStorage.seek_rating_min ?? -1000;
         const vRatingMax = localStorage.seek_rating_max ?? 1000;
         const vLevel = Number(localStorage.seek_level ?? '1');
-        const vChess960 = localStorage.seek_chess960 ?? 'false';
         const vDoubleRandom = localStorage.seek_double_random ?? 'false';
         const vRMplay = localStorage.seek_rmplay ?? 'false';
         return h('dialog#id01.modal', [
@@ -1169,6 +1169,11 @@ export class LobbyController {
             : variant;
     }
 
+    private selectedSeekChess960(variant: Variant, fen: string): boolean {
+        const chess960 = document.getElementById('chess960') as HTMLInputElement | null;
+        return fen.trim() === '' && (variant.randomStart || (variant.chess960 && !!chess960?.checked));
+    }
+
     // The two randomized-start options are alternatives, not a combination.
     private syncRandomStartChoice(changed: 'chess960' | 'double-random') {
         const other = changed === 'chess960' ? 'double-random' : 'chess960';
@@ -1206,17 +1211,14 @@ export class LobbyController {
         this.updateRatedAvailability(variant, '');
         // TODO use toggle class instead of setting style directly
         const offers960 = variant.chess960 && !variant.randomStart;
+        const chess960 = document.getElementById('chess960') as HTMLInputElement;
         document.getElementById('chess960-block')!.style.display = offers960 ? 'block' : 'none';
         const doubleRandom = document.getElementById('double-random') as HTMLInputElement;
-        document.getElementById('double-random-block')!.style.display = variant.doubleRandomVariant
-            ? 'block'
-            : 'none';
+        document.getElementById('double-random-block')!.style.display = variant.doubleRandomVariant ? 'block' : 'none';
         if (!variant.doubleRandomVariant) doubleRandom.checked = false;
         // Both boxes can come back checked from a previous session, where the
         // change handler that keeps them exclusive never ran.
-        if (doubleRandom.checked) {
-            (document.getElementById('chess960') as HTMLInputElement).checked = false;
-        }
+        if (!offers960 || doubleRandom.checked) chess960.checked = false;
         document.getElementById('byoyomi-period')!.style.display = byoyomi ? 'block' : 'none';
         document.getElementById('corr')!.style.display = this.tcMode === 'corr' ? 'block' : 'none';
         e = document.getElementById('fen') as HTMLInputElement;
@@ -1348,7 +1350,7 @@ export class LobbyController {
             this.anon ||
             seekVariant.twoBoards ||
             isCataloguedVariant(seekVariant.name) ||
-            !canRateStart(seekVariant, fen);
+            !canRateStart(seekVariant, fen, this.selectedSeekChess960(seekVariant, fen));
         if (rated.disabled && rated.checked) {
             rated.checked = false;
             casual.checked = true;
@@ -1785,7 +1787,7 @@ export class LobbyController {
                         variantName,
                     ]),
                 );
-                if (variant.chess960) {
+                if (variant.chess960 && !devVariants.includes(variantKey(v, true))) {
                     variantName = variantName + '960';
                     checked = localStorage[`va_${variantName}`] ?? 'false';
                     variantList.push(
