@@ -1266,6 +1266,9 @@ export class RoundController extends GameController {
                 this.ffishBoard.setFen(msg.fen);
                 this.setDests();
             }
+        } else {
+            // Replace the previous list each time the server sends a position.
+            this.serverLegalMoves = msg.legalMoves;
         }
         this.positionId = msg.positionId;
 
@@ -1667,8 +1670,7 @@ export class RoundController extends GameController {
                 increment = 0;
             }
 
-            const legalMoves = this.ffishBoard.legalMoves().split(' ').filter(Boolean);
-            if (!legalMoves.includes(move)) {
+            if (!this.currentLegalMoves().includes(move)) {
                 // Local UI can be stale after reconnect/takeback races; never send out-of-position moves.
                 this.clearLocalMoveQueueState();
                 this.doSend({ type: 'board', gameId: this.gameId });

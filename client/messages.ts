@@ -107,6 +107,7 @@ export interface MsgBoard {
     endReason?: string;
     steps: Step[];
     history?: GameDisplayHistory;
+    // Server-authoritative destinations for variants that need them.
     legalMoves?: string[];
     twoBoardHistory?: TwoBoardDisplayHistory;
     berserk: { w: boolean; b: boolean };
