@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import patch
 
+from analysis_advice import prepare_analysis_line
 from const import STARTED, VARIANTEND
 from fairy.fairy_board import FairyBoard
 from test_embassy_castling_pgn import make_game
@@ -12,6 +13,15 @@ LION_MOVE = "d6d7e7"
 
 
 class ChuShogiTestCase(unittest.TestCase):
+    def test_analysis_line_uses_chu_shogi_notation_for_both_fields(self):
+        board = FairyBoard("chushogi", LION_FEN)
+        with patch.object(board.sf, "get_san", side_effect=AssertionError("native SAN")) as native:
+            (step,) = prepare_analysis_line(board, [LION_MOVE])
+
+        native.assert_not_called()
+        self.assertEqual(step["san"], "Lnx9fx8f")
+        self.assertEqual(step["sanSAN"], "Lnx9fx8f")
+
     def test_move_codec_and_reloaded_board(self):
         variant = get_server_variant("chushogi", False)
         for move in (LION_MOVE, "i12j11k10", "k11l12+", "f9e10f9"):

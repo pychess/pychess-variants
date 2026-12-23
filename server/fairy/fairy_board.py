@@ -405,10 +405,12 @@ class FairyBoard:
         if jieqi_mapping is not None:
             self.jieqi_covered_pieces = jieqi_mapping
 
-    def get_san(self, move):
+    def get_san(self, move: str, notation: int | None = None) -> str:
         if self._chu is not None:
             return chushogi.san(self._sync_chu().position, chushogi.Move.parse(move))
-        return self.sf.get_san(self.variant, self.fen, move, self.chess960, self.notation)
+        if notation is None:
+            notation = self.notation
+        return self.sf.get_san(self.variant, self.fen, move, self.chess960, notation)
 
     def has_legal_move(self):
         if self._chu is not None:
