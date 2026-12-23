@@ -24,7 +24,7 @@ dependencies = [
     "py4swiss==0.4.0",
     "pymongo==4.20.3",
     "pywebpush==2.5.0",
-    "rapidfuzz==3.14.7",
+    "rapidfuzz==4.0.1",
     "pyopenssl==26.5.1",
     "python-gettext==5.0",
     "rustworkx==0.18.1",
