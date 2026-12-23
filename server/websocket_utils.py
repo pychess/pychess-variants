@@ -104,7 +104,9 @@ async def get_user(session: aiohttp_session.Session, request: web.Request) -> Us
     return user
 
 
-InitMessageHandler = Callable[["PychessGlobalAppState", WebSocketResponse, "User"], Awaitable[None]]
+SocketLifecycleHandler = Callable[
+    ["PychessGlobalAppState", WebSocketResponse, "User"], Awaitable[None]
+]
 DataT = TypeVar("DataT")
 MessageHandler = Callable[
     ["PychessGlobalAppState", "User", WebSocketResponse, DataT], Awaitable[None]
@@ -115,9 +117,11 @@ async def process_ws(
     session: aiohttp_session.Session,
     request: web.Request,
     user: User,
-    init_msg: InitMessageHandler | None,
+    init_msg: SocketLifecycleHandler | None,
     custom_msg_processor: MessageHandler[DataT],
     typed_decoders: Mapping[str, msgspec.json.Decoder] | None = None,
+    *,
+    on_close: SocketLifecycleHandler | None = None,
 ) -> WebSocketResponse | None:
     """
     Process websocket messages until socket closed or errored. Returns the closed WebSocketResponse object.
@@ -291,7 +295,12 @@ async def process_ws(
             )
         user.authenticated_sockets.discard(ws)
         log.debug("%s finally: await ws.close() %s", request.rel_url.path, user.username)
-        await ws.close()
+        try:
+            await ws.close()
+        finally:
+            # Handler cancellation can prevent process_ws from returning to its caller.
+            if on_close is not None:
+                await on_close(app_state, ws, user)
 
     return ws
 

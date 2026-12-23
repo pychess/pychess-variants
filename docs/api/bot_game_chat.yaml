@@ -1,0 +1,33 @@
+summary: Send a bot chat message
+description: Send a message to the human opponent in a game the bot is playing.
+
+tags: [Bots]
+operationId: sendBotGameChat
+security:
+  - BotToken: []
+
+parameters:
+  - $ref: "#/components/parameters/BotGameId"
+
+requestBody:
+  required: true
+  content:
+    application/x-www-form-urlencoded:
+      schema:
+        type: object
+        required: [room, text]
+        properties:
+          room:
+            type: string
+            example: player
+          text:
+            type: string
+            example: Good game!
+
+responses:
+  "200":
+    $ref: "#/components/responses/BotOK"
+  "403":
+    $ref: "#/components/responses/BotForbidden"
+  "404":
+    $ref: "#/components/responses/BotGameNotFound"

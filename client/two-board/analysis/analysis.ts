@@ -1,6 +1,6 @@
 import { h, VNode } from 'snabbdom';
 import { BoardSummaryView } from '../../accessibility/boardSummary';
-import { pageHeading } from '../../accessibility/headings';
+import { pageHeading, srHeading } from '../../accessibility/headings';
 
 import { _ } from '../../i18n';
 import { GameInfoView } from '../common/gameInfo';
@@ -22,6 +22,7 @@ import { PgnView } from './pgn';
 import { AnalysisClockView } from './analysisClock';
 import { AnalysisSeatView } from './analysisSeatView';
 import { MovetimeChartView } from './movetimeChart';
+import { keyboardMovePlaceholder } from '../../accessibility/keyboardMove';
 
 /** The blank analysis board's variant picker, the content of its VARIANT tab.
  *
@@ -312,9 +313,11 @@ export function analysisView(model: PyChessModel): VNode[] {
         `selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`,
         [
             ...mainClocks.top,
+            srHeading('h2', `${_('Board')} A`),
             h('div.cg-wrap.' + variant.board.cg, {
                 hook: { insert: vnode => (mainboardVNode = vnode) },
             }),
+            h('div.sr-only', [keyboardMovePlaceholder('a')]),
             ...mainClocks.bottom,
         ],
     );
@@ -322,9 +325,11 @@ export function analysisView(model: PyChessModel): VNode[] {
         `selection#bugboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`,
         [
             ...bugClocks.top,
+            srHeading('h2', `${_('Board')} B`),
             h('div.cg-wrap.' + variant.board.cg, {
                 hook: { insert: vnode => (bugboardVNode = vnode) },
             }),
+            h('div.sr-only', [keyboardMovePlaceholder('b')]),
             ...bugClocks.bottom,
         ],
     );
@@ -526,7 +531,9 @@ export function analysisView(model: PyChessModel): VNode[] {
                 ]),
             ],
         ),
+        srHeading('h2', `${_('Board')} A: ${_('Summary')}`),
         BoardSummaryView.placeholder('a', 'polite'),
+        srHeading('h2', `${_('Board')} B: ${_('Summary')}`),
         BoardSummaryView.placeholder('b', 'polite'),
     ];
 }

@@ -11,6 +11,8 @@
       document.getElementById('api-reference').dataset.configuration = JSON.stringify({
         theme: 'default',
         layout: 'modern',
+        showDeveloperTools: 'never',
+        agent: { disabled: true },
         defaultHttpClient: { targetKey: 'js', clientKey: 'fetch' },
         metaData: {
           title: 'PyChess API Reference',
@@ -19,6 +21,6 @@
         }
       });
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.87.0/dist/browser/standalone.js"></script>
   </body>
 </html>

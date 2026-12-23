@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div id="main-wrap">
+    <main class="page-menu legal-page">
+        <aside></aside>
+        <div class="guide legal-doc account-action">
+            <section class="account-action__panel">
+                <h1>{% trans %}Sign in with PyChess{% endtrans %}</h1>
+                {% if consent %}
+                <p class="account-action__lead">
+                    {% trans domain=destination %}The site {{ domain }} is requesting your PyChess account ID and public username.{% endtrans %}
+                </p>
+                {% if anon %}
+                <p>{% trans %}Sign in to PyChess to continue.{% endtrans %}</p>
+                <div class="account-action__actions">
+                    {% for provider in providers %}
+                    <a class="account-action__button account-action__button--secondary"
+                        href="/oauth/{{ provider }}?consent_request={{ consent.request_id }}">{{ provider|capitalize }}</a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p>{% trans %}Signed in as{% endtrans %} <strong>{{ username }}</strong></p>
+                {% endif %}
+                <form class="account-action__form" method="post" action="/oauth/consent">
+                    <input type="hidden" name="request" value="{{ consent.request_id }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                    <div class="account-action__actions">
+                        {% if not anon %}
+                        <input type="hidden" name="username" value="{{ username }}">
+                        <button class="account-action__button account-action__button--primary"
+                            type="submit" name="decision" value="approve">{% trans %}Authorize{% endtrans %}</button>
+                        {% endif %}
+                        <button class="account-action__button account-action__button--secondary"
+                            type="submit" name="decision" value="deny">{% trans %}Cancel{% endtrans %}</button>
+                    </div>
+                </form>
+                {% else %}
+                <p>{% trans %}This sign-in request has expired. Start a new sign-in from the requesting site.{% endtrans %}</p>
+                <a href="/">{% trans %}Return to PyChess{% endtrans %}</a>
+                {% endif %}
+            </section>
+        </div>
+    </main>
+</div>
+{% endblock %}

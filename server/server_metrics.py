@@ -320,6 +320,41 @@ def _catalogued_payload_stats(
     }
 
 
+def _counter_summary(app_state: PychessGlobalAppState) -> dict[str, int]:
+    """Cross-check lobby totals without refreshing cached flags or walking the heap."""
+    online_without_connection = connected_offline = closed_sockets = 0
+    for user in app_state.users.values():
+        # BOT presence comes from fishnet or BOT API streams, not browser sockets.
+        if user.bot:
+            continue
+        sockets = set(user.authenticated_sockets)
+        sockets.update(user.lobby_sockets)
+        for rooms in (
+            user.game_sockets,
+            user.tournament_sockets,
+            user.simul_sockets,
+            user.study_sockets,
+        ):
+            for room in rooms.values():
+                sockets.update(ws for ws in room if ws is not None)
+        closed = sum(ws.closed for ws in sockets)
+        closed_sockets += closed
+        connected = len(sockets) > closed or bool(user.challenge_channels)
+        online_without_connection += int(user.online and not connected)
+        connected_offline += int(connected and not user.online)
+
+    active = sum(game.status == STARTED and game.ply > 0 for game in app_state.games.values())
+    return {
+        "online_count": app_state.online_count(),
+        "last_broadcast_online_count": app_state.lobby.last_broadcast_online_count,
+        "online_without_connection": online_without_connection,
+        "connected_offline": connected_offline,
+        "closed_websockets": closed_sockets,
+        "games_in_play": app_state.g_cnt[0],
+        "active_games_recount": active,
+    }
+
+
 def _state_summary(
     app_state: PychessGlobalAppState,
     request: web.Request,
@@ -330,6 +365,7 @@ def _state_summary(
     payload_stats = _catalogued_payload_stats(app_state.catalogued_variants)
     tournament_stats = app_state.tournament_cache_stats()
     return {
+        **_counter_summary(app_state),
         "users": len(app_state.users),
         "user_perf_entries": sum(len(user.perfs) for user in app_state.users.values()),
         "user_puzzle_perf_entries": sum(len(user.pperfs) for user in app_state.users.values()),

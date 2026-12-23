@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fairy.fairy_board import FEN_OK, FairyBoard
+from fairy.fairy_board import FEN_OK, FairyBoard, validate_fen
 from utils import MAX_CUSTOM_FEN_LENGTH, fen_board_width, pocket_variant_material_fits_engine
 
 
@@ -44,10 +44,10 @@ def validated_study_position(
         "[" in start_placement or "[" in placement or len(ranks) > len(start_ranks)
     ) and not pocket_variant_material_fits_engine(board.fen, start_fen, board.variant):
         raise ValueError("Stored Study FEN exceeds engine material limits")
-    status = board.sf.validate_fen(board.fen, board.variant, chess960)
+    status = validate_fen(board.fen, board.variant, chess960)
     if status != FEN_OK and not chess960 and board.variant in ("seirawan", "shouse"):
         # File-letter gating rights remain valid after the king has moved.
-        status = board.sf.validate_fen(board.fen, board.variant, True)
+        status = validate_fen(board.fen, board.variant, True)
     if status != FEN_OK:
         raise ValueError("Invalid stored Study FEN")
     return board

@@ -1,6 +1,8 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { buildKeyboardHelpSections, isKeyboardHelpShortcut } from '../client/analysis/keyboardHelp';
+import { AnalysisKeyboardHelp, isKeyboardHelpShortcut } from '../client/keyboardHelp';
+
+const buildKeyboardHelpSections = (host: any) => new AnalysisKeyboardHelp(host).sections();
 
 describe('analysis keyboard help', () => {
     test('lists the core analysis shortcuts', () => {

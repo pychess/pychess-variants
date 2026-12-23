@@ -20,6 +20,7 @@ from catalogued.validation import (
     validate_catalogued_ini,
 )
 from nnue_identity import fsf_ini_v1_fingerprint
+from variants import ALL_VARIANTS, ServerVariants
 
 from study.constants import STUDY_MAX_NATIVE_SNAPSHOT_VARIANTS
 
@@ -123,7 +124,12 @@ def study_variant_context(
     """
 
     if not variant_ini:
-        yield StudyVariantOptions(runtime_variant=variant)
+        builtin = ALL_VARIANTS.get(variant)
+        yield StudyVariantOptions(
+            runtime_variant=variant,
+            legal_moves_need_history=isinstance(builtin, ServerVariants)
+            and builtin.legal_moves_need_history,
+        )
         return
 
     try:

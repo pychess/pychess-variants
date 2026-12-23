@@ -1,0 +1,17 @@
+summary: Upgrade an account to BOT
+description: |
+  Upgrades the account associated with the bot token. An eligible account
+  has never played a game. Calling this again for a BOT account also succeeds.
+
+tags: [Bots]
+operationId: upgradeBotAccount
+security:
+  - BotToken: []
+
+responses:
+  "200":
+    $ref: "#/components/responses/BotOK"
+  "400":
+    description: The account is ineligible for an upgrade.
+  "403":
+    $ref: "#/components/responses/BotForbidden"

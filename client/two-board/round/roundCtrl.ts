@@ -29,6 +29,7 @@ import {
     MsgViewRematch,
 } from '../../roundType';
 import { BoardName, BugBoardName, JSONObject, PyChessModel } from '../../types';
+import { bughouseRoundCommands } from '../../accessibility/keyboardMoveCommands';
 import { GameControllerBughouse } from '../common/gameCtrl';
 import { BLACK, WHITE, getTurnColor, uci2LastMove } from '../../chess';
 import { result } from '../../result';
@@ -49,12 +50,6 @@ import {
     swapBoardsForSwitch,
     markRoles,
 } from './roundControls';
-import {
-    buildGameKeyboardHelpSections,
-    hideGameKeyboardHelp,
-    isKeyboardHelpShortcut,
-    showGameKeyboardHelp,
-} from '../../gameKeyboardHelp';
 import { ROUND_DROPPABLE, trackToolsPlacement } from '../common/toolsPlacement';
 import { trackSeatNamePlacement } from '../common/seatNamePlacement';
 import { bindPocketHotkeys } from '../../pocketHotkeys';
@@ -99,9 +94,6 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
     spectator: boolean;
 
     controlsView: RoundControlsView;
-
-    keyboardHelpOpen: boolean;
-    private readonly onKeyboardHelpKeyDown: (event: KeyboardEvent) => void;
 
     get pocketHotkeyRoles(): readonly cg.Role[] | undefined {
         if (this.spectator || this.finishedGame || !this.variant.pocket) return undefined;
@@ -271,65 +263,24 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
         // last so when it receive initial messages on connect all dom is ready to be updated
         this.socket = new RoundControllerBughouseSocket(this);
 
-        this.keyboardHelpOpen = false;
-        this.onKeyboardHelpKeyDown = (event: KeyboardEvent) => {
-            if (!this.keyboardHelpOpen) return;
-
-            if (event.key === 'Escape' || isKeyboardHelpShortcut(event)) {
-                event.preventDefault();
-                event.stopPropagation();
-                this.closeKeyboardHelp();
-                return;
-            }
-
-            if (event.key === 'Tab') return;
-
-            event.preventDefault();
-            event.stopPropagation();
-        };
-
         Mousetrap.bind('left', () => this.movelistView.selectMove(this, this.movelistView.ply() - 1));
         Mousetrap.bind('right', () => this.movelistView.selectMove(this, this.movelistView.ply() + 1));
         Mousetrap.bind('up', () => this.movelistView.selectMove(this, 0));
         Mousetrap.bind('down', () => this.movelistView.selectMove(this, this.steps.length - 1));
         Mousetrap.bind('f', () => this.flipBoards());
-        Mousetrap.bind('?', () => this.helpDialog());
+        Mousetrap.bind('?', () => this.keyboardHelp.toggle());
 
         if (!this.spectator && !this.finishedGame && this.variant.pocket) {
             const myBoards = (['a', 'b'] as const).filter(board => this.seats.myColor(board) !== undefined);
             if (myBoards.length === 1) {
                 const boardName = myBoards[0];
                 const color = this.seats.myColor(boardName)!;
-                const board = boardName === 'a' ? this.boardA : this.boardB;
+                const board = this.board(boardName);
                 bindPocketHotkeys(board.chessground, color, this.variant.pocket.roles[color]);
             }
         }
 
         soundThemeSettings.buildBugChatSounds();
-    }
-
-    helpDialog() {
-        if (this.keyboardHelpOpen) {
-            this.closeKeyboardHelp();
-        } else {
-            this.openKeyboardHelp();
-        }
-    }
-
-    openKeyboardHelp() {
-        this.keyboardHelpOpen = true;
-        document.addEventListener('keydown', this.onKeyboardHelpKeyDown, true);
-        showGameKeyboardHelp(
-            this,
-            buildGameKeyboardHelpSections(this, { flipDescription: _('Flip boards') }),
-        );
-    }
-
-    closeKeyboardHelp() {
-        if (!this.keyboardHelpOpen) return;
-        this.keyboardHelpOpen = false;
-        document.removeEventListener('keydown', this.onKeyboardHelpKeyDown, true);
-        hideGameKeyboardHelp();
     }
 
     private viewAt(position: 0 | 1, board: BugBoardName): RoundSeatView {
@@ -346,7 +297,7 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
             const view = this.viewOf(seat);
             const clock = view.createClock(this.base, this.inc);
             seat.clock = clock;
-            const summary = (seat.boardName === 'a' ? this.boardA : this.boardB).boardSummary;
+            const summary = this.board(seat.boardName).boardSummary;
             summary.followClock(clock, () => seat.color);
             view.renderPlayerBar(seat.player, this.level);
         });
@@ -574,6 +525,10 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
     private draw = () => {
         this.socket.doSend({ type: 'draw', gameId: this.gameId });
     };
+
+    override boardKeyboardMoveCommands(board: GameControllerBughouse) {
+        return bughouseRoundCommands(this, board);
+    }
     //
     // Accepting sends the same message; the server knows it is an acceptance because it
     // comes from the team that did not offer. Deliberately a separate method from draw()
@@ -967,14 +922,14 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
             // for ever, and 1.2.3.4 heals itself the way the tree says it does: the move goes, the
             // board reopens, and the reader can play again.
             (board, move) => {
-                const ground = board === 'a' ? this.boardA : this.boardB;
+                const ground = this.board(board);
                 return ground.ffishBoard.legalMoves().split(' ').includes(move);
             },
             // Whose turn the arriving position leaves it — the other fact the controller cannot
             // hold, and the one that decides whether an armed premove goes now. Read after the
             // repaint for the same reason the legality question is: this must describe the
             // position the server just sent.
-            board => (board === 'a' ? this.boardA : this.boardB).turnColor === this.seats.myColor(board),
+            board => this.board(board).turnColor === this.seats.myColor(board),
         );
 
         // BRANCH 1.1.4 — the server has sent us a position older than one it had already shown us,
@@ -1069,7 +1024,7 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
      */
     private replayPendingMove = (boardName: BugBoardName, move: string | undefined) => {
         if (move === undefined) return;
-        const board = boardName === 'a' ? this.boardA : this.boardB;
+        const board = this.board(boardName);
         const dest = move.slice(-2) as cg.Key;
 
         // A DROP TAKES NOTHING AND COMES OUT OF OUR OWN POCKET. `P@e4` has no origin square, so it
@@ -1389,7 +1344,7 @@ export class RoundControllerBughouse extends TwoBoardController implements ChatC
              */
             const msgStep = msg.steps[msg.steps.length - 1];
             const boardName = msgStep.boardName as BugBoardName;
-            const board = boardName === 'a' ? this.boardA : this.boardB;
+            const board = this.board(boardName);
             const check = boardName == 'a' ? msg.check : msg.checkB!;
             const clocks = boardName == 'a' ? msg.clocks : msg.clocksB!;
             const fen = boardName == 'a' ? msgStep.fen : msgStep.fenB!;

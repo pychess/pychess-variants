@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="498.898" height="544.252" viewBox="0 0 1320 1440">
+    <defs>
+        <linearGradient id="1_TAMA_svg__a" x1="-1430.769" x2="-1409.955" y1="-77.47" y2="-77.47" gradientUnits="userSpaceOnUse" spreadMethod="reflect">
+            <stop offset="0" stop-color="#ffd285"/>
+            <stop offset=".232" stop-color="#ffcd79"/>
+            <stop offset=".616" stop-color="#ffca73"/>
+            <stop offset=".808" stop-color="#ffd386"/>
+            <stop offset="1" stop-color="#ffc86e"/>
+        </linearGradient>
+        <linearGradient id="1_TAMA_svg__b" x1="-904.556" x2="-904.556" y1="-406.052" y2="184.159" gradientUnits="userSpaceOnUse">
+            <stop offset="0"/>
+            <stop offset=".604" stop-color="#fff"/>
+        </linearGradient>
+        <filter id="1_TAMA_svg__c" width="1.079" height="1.083" x="-.039" y="-.042" color-interpolation-filters="sRGB">
+            <feGaussianBlur in="SourceGraphic" result="blur" stdDeviation="6"/>
+            <feDiffuseLighting in="blur" lighting-color="#fff" result="diffuse" surfaceScale="4">
+                <feDistantLight azimuth="235" elevation="45"/>
+            </feDiffuseLighting>
+            <feSpecularLighting in="blur" lighting-color="#fff" result="specular" specularExponent="25" surfaceScale="4">
+                <feDistantLight azimuth="280" elevation="45"/>
+            </feSpecularLighting>
+            <feComposite in="diffuse" in2="SourceGraphic" k1="1.4" operator="arithmetic" result="lit"/>
+            <feComposite in="lit" in2="specular" k2="1" k3="1" operator="arithmetic" result="shaded"/>
+            <feComposite in="shaded" in2="SourceGraphic" operator="in"/>
+        </filter>
+    </defs>
+    <path d="m1048.25 1165.407-52.495 58.046-382.156 144.698-421.6-155.331L41.146 287.208l92.022-99.032z" opacity=".5"/>
+    <path fill="url(#1_TAMA_svg__a)" d="m-1220.221-390.88-194.139 75.893-8.809 28.459-70.567 506.333 10.349 7.986h525.404l10.348-7.986-70.567-506.333-8.809-28.459z" transform="translate(-1787.64 533.54)scale(-2.0051)"/>
+    <path fill="url(#1_TAMA_svg__b)" d="m-904.556-434.511-194.139 75.893-8.809 31.887-70.567 502.905 10.349 7.986h525.404l10.349-7.986-70.567-502.905-8.809-31.887z" opacity=".25" style="mix-blend-mode:overlay" transform="translate(-1154.688 446.054)scale(-2.0051)"/>
+    <path d="m133.204 97.854.043-21.064-20.75 16.013zm932.803 1010.214-17.664-13.248-389.274 149.021v16.402z" opacity=".4"/>
+    <path d="m253.993 1108.068 17.664-13.248 387.412 149.021v16.402z" opacity=".6"/>
+    <path d="m253.993 1108.068 17.664-13.248L133.204 97.854l-20.707-5.052z" opacity=".6"/>
+    <g fill="#fff">
+        <path d="m1066.007 1108.068-17.664-13.248 138.453-996.966 20.707-5.052z" opacity=".3"/>
+        <path d="m1186.796 97.854-.043-21.064 20.75 16.013z" opacity=".8"/>
+        <path d="M1186.796 97.854H133.204l.043-21.064h1053.506z" opacity=".3"/>
+    </g>
+    <path d="m271.655 1165.416-17.663-57.348 405.076 152.176 406.938-152.176-17.663 57.348-389.275 152.176z" opacity=".7"/>
+    <path d="M930.942 936.383c9.759-.305 16.368-10.044 13.003-19.24l-24.463-75.136c-2.337-5.583-7.945-9.129-13.985-8.725H713.275v-181.75h141.552c6.508.088 12.243-4.26 13.985-10.478l24.463-64.656c3.505-9.535-3.812-19.609-13.985-19.223H713.276V349.222h274.356c5.847-.65 10.704-4.77 12.24-10.488l24.463-75.136c2.032-8.927-4.798-17.487-13.988-17.478H307.844c-8.471 1.013-14.166 9.13-12.222 17.478l22.715 75.136a14.29 14.29 0 0 0 13.985 10.488H610.17v207.939H447.648c-10.162-.381-17.46 9.637-13.967 19.223l24.462 64.656a14.29 14.29 0 0 0 13.968 10.49H610.17v181.726H416.202c-6.05-.33-11.64 3.129-13.985 8.724l-24.463 75.146c-3.487 9.535 3.81 19.599 13.968 19.225l538.235-.019q.495.027.99.02z" enable-background="accumulate" filter="url(#1_TAMA_svg__c)" opacity=".99" overflow="visible"/>
+</svg>

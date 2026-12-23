@@ -981,13 +981,7 @@ class StudyMutationService:
                 if move not in board.legal_moves():
                     raise _IllegalStudyMove
                 san = board.get_san(move)
-                san_san = board.sf.get_san(
-                    board.variant,
-                    board.fen,
-                    move,
-                    board.chess960,
-                    NOTATION_SAN,
-                )
+                san_san = board.get_san(move, NOTATION_SAN)
                 board.push(move)
                 return StudyTreeNode(
                     id=node_id,

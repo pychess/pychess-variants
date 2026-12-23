@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias, cast
 
 import msgspec
 from aiohttp import web
+from aiohttp_swagger3 import swagger_doc
 from bot_accounts import (
     BOT_TOKEN_SCOPE,
     BOT_TOKEN_TEST_EXPIRES_MS,
@@ -216,6 +217,7 @@ def authorized(*, require_bot: bool = True) -> Callable[[Handler], Handler]:
     return decorator
 
 
+@swagger_doc("docs/api/bot_token_test.yaml")
 @csrf_exempt
 async def bot_token_test(request: web.Request) -> web.StreamResponse:
     app_state = get_app_state(request.app)
@@ -251,6 +253,7 @@ async def bot_token_test(request: web.Request) -> web.StreamResponse:
     return json_response(response)
 
 
+@swagger_doc("docs/api/bot_account.yaml")
 @authorized(require_bot=False)
 async def account(request: web.Request) -> web.StreamResponse:
     username = _request_username(request)
@@ -268,6 +271,7 @@ async def challenge_create(request: web.Request) -> web.StreamResponse:
     raise web.HTTPForbidden(text="BOT accounts cannot create challenges on PyChess.")
 
 
+@swagger_doc("docs/api/bot_account_upgrade.yaml")
 @authorized(require_bot=False)
 async def upgrade_account(request: web.Request) -> web.StreamResponse:
     app_state = get_app_state(request.app)
@@ -278,6 +282,7 @@ async def upgrade_account(request: web.Request) -> web.StreamResponse:
     return json_response({"ok": True})
 
 
+@swagger_doc("docs/api/bot_challenge_accept.yaml")
 @authorized()
 async def challenge_accept(request: web.Request) -> web.StreamResponse:
     app_state = get_app_state(request.app)
@@ -319,6 +324,7 @@ async def challenge_accept(request: web.Request) -> web.StreamResponse:
     return json_response({"ok": True})
 
 
+@swagger_doc("docs/api/bot_challenge_decline.yaml")
 @authorized()
 async def challenge_decline(request: web.Request) -> web.StreamResponse:
     app_state = get_app_state(request.app)
@@ -363,6 +369,7 @@ async def challenge_decline(request: web.Request) -> web.StreamResponse:
     return json_response({"ok": True})
 
 
+@swagger_doc("docs/api/bot_event_stream.yaml")
 @authorized()
 async def event_stream(request: web.Request) -> web.StreamResponse:
     app_state = get_app_state(request.app)
@@ -457,6 +464,7 @@ async def event_stream(request: web.Request) -> web.StreamResponse:
     return resp
 
 
+@swagger_doc("docs/api/bot_game_stream.yaml")
 @authorized()
 async def game_stream(request: web.Request) -> web.StreamResponse:
     gameId = request.match_info["gameId"]
@@ -530,6 +538,7 @@ async def game_stream(request: web.Request) -> web.StreamResponse:
     return resp
 
 
+@swagger_doc("docs/api/bot_game_move.yaml")
 @authorized()
 async def bot_move(request: web.Request) -> web.StreamResponse:
     gameId = request.match_info["gameId"]
@@ -581,6 +590,7 @@ async def bot_move(request: web.Request) -> web.StreamResponse:
     return json_response({"ok": True})
 
 
+@swagger_doc("docs/api/bot_game_abort.yaml")
 @authorized()
 async def bot_abort(request: web.Request) -> web.StreamResponse:
     app_state = get_app_state(request.app)
@@ -606,6 +616,7 @@ async def bot_abort(request: web.Request) -> web.StreamResponse:
     return json_response({"ok": True})
 
 
+@swagger_doc("docs/api/bot_game_resign.yaml")
 @authorized()
 async def bot_resign(request: web.Request) -> web.StreamResponse:
     app_state = get_app_state(request.app)
@@ -618,6 +629,7 @@ async def bot_resign(request: web.Request) -> web.StreamResponse:
     return json_response({"ok": True})
 
 
+@swagger_doc("docs/api/bot_game_chat.yaml")
 @authorized()
 async def bot_chat(request: web.Request) -> web.StreamResponse:
     app_state = get_app_state(request.app)

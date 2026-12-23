@@ -369,6 +369,8 @@ main.forum .forum-captcha__challenge {
 main.forum .forum-captcha__challenge .forum-captcha-board {
   display: inline-block;
   max-width: 100%;
+  /* The keyboard board is laid over it. */
+  position: relative;
 }
 
 main.forum .forum-captcha__challenge .cg-wrap.mini {

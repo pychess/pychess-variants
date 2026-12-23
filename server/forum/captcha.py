@@ -51,6 +51,8 @@ def _captcha_lock(game_category: str) -> asyncio.Lock:
 async def _captcha_from_fen(*, game_id: str, fen: str, variant: str) -> dict[str, object] | None:
     """Build a mate-in-1 captcha from a FEN using pyffish move legality."""
     board_variant = variant.removesuffix("960")
+    if board_variant == "chushogi":
+        return None
     try:
         board = FairyBoard(board_variant, initial_fen=fen)
         legal_moves = [str(move) for move in board.legal_moves()]
@@ -179,7 +181,7 @@ async def _captcha_from_game_doc(doc: dict[str, object]) -> dict[str, object] | 
     game_id = str(doc.get("_id") or "").strip()
     code = str(doc.get("v") or "").strip()
     variant = C2V.get(code)
-    if len(game_id) == 0 or variant is None or variant not in VARIANTS:
+    if len(game_id) == 0 or variant is None or variant == "chushogi" or variant not in VARIANTS:
         return None
 
     decoded = _decoded_game_moves_and_fen(doc, variant)

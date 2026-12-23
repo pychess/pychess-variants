@@ -742,6 +742,29 @@ class FishnetTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(app_state.workers, set())
         self.assertFalse(engine.online)
 
+    async def test_handle_analysis_rejects_variants_without_engine_support(self):
+        app_state = SimpleNamespace(fishnet_works={}, fishnet_queue=asyncio.PriorityQueue())
+        for variant in ("fogofwar", "jieqi", "chushogi"):
+            with (
+                self.subTest(variant=variant),
+                patch("wsr.ws_send_json", new_callable=AsyncMock) as send,
+                patch("wsr.has_available_fishnet_worker") as has_worker,
+            ):
+                await wsr.handle_analysis(
+                    app_state,
+                    SimpleNamespace(),
+                    {"gameId": "g1", "username": "u"},
+                    SimpleNamespace(id="g1", variant=variant),
+                )
+                has_worker.assert_not_called()
+                send.assert_awaited_once()
+                self.assertEqual(
+                    send.await_args.args[1]["message"],
+                    "Computer analysis is unavailable for this variant.",
+                )
+        self.assertFalse(app_state.fishnet_works)
+        self.assertTrue(app_state.fishnet_queue.empty())
+
     async def test_handle_analysis_with_stale_worker_prunes_worker(self):
         game = SimpleNamespace(
             id="g1",

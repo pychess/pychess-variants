@@ -28,6 +28,7 @@ import {
 import { renderResized, updateBounds } from 'chessgroundx/render';
 import { setSquareColors } from './boardColors';
 import { clampZoom, minZoomPercent, setBoardZoom } from './two-board/squareUnit';
+import type { KeyboardMove } from './accessibility/keyboardMove';
 
 export interface BoardController {
     readonly chessground: Api;
@@ -49,6 +50,7 @@ export interface BoardController {
     evalFile?: string;
     materialDifference?: boolean;
     updateMaterial?: any;
+    keyboardMove?: KeyboardMove;
     pvboxIni?: any;
     nnueIni?: any;
     chartFunctions?: any[];
@@ -195,6 +197,7 @@ class BoardSettings {
         this.settings['animation'] = new AnimationSettings(this);
         this.settings['confirmresign'] = new ConfirmResignSettings(this);
         this.settings['showDests'] = new ShowDestsSettings(this);
+        this.settings['keyboardMove'] = new KeyboardMoveSettings(this);
         this.settings['autoPromote'] = new AutoPromoteSettings(this);
         this.settings['autoClaimDraw'] = new AutoClaimDrawSettings(this);
         this.settings['confirmCorrMove'] = new ConfirmCorrMoveSettings(this);
@@ -413,6 +416,8 @@ class BoardSettings {
 
         settingsList.push(this.settings['showDests'].view());
 
+        settingsList.push(this.settings['keyboardMove'].view());
+
         if (variant.promotion.autoPromoteable) settingsList.push(this.settings['autoPromote'].view());
 
         settingsList.push(this.settings['autoClaimDraw'].view());
@@ -530,22 +535,23 @@ class BoardStyleSettings extends NumberSettings {
             );
         }
 
-        const boardCSS = BOARD_FAMILIES[this.boardFamily].boardCSS;
+        const { boardCSS, boardCSSLabels } = BOARD_FAMILIES[this.boardFamily];
         // An uploaded board replaces the family's first theme; other themes
         // keep their existing indices and remain available in the chooser.
         for (let i = this.variant.hasBoard ? 1 : 0; i < boardCSS.length; i++) {
+            const label = boardCSSLabels?.[boardCSS[i]];
             boards.push(
                 h('input#board' + i, {
                     on: { change: evt => (this.value = Number((evt.target as HTMLInputElement).value)) },
                     props: { type: 'radio', name: 'board', value: i },
-                    attrs: { checked: vboard === i, 'aria-label': boardCSS[i] },
+                    attrs: { checked: vboard === i, 'aria-label': label ? _(label) : boardCSS[i] },
                 }),
             );
             boards.push(
                 h(
                     'label.board.board' + i + '.' + this.boardFamily,
                     {
-                        attrs: { for: 'board' + i },
+                        attrs: { for: 'board' + i, ...(label ? { title: _(label) } : {}) },
                         style: { backgroundImage: `url('/static/images/board/${boardCSS[i]}')` },
                     },
                     '',
@@ -590,6 +596,7 @@ class PieceStyleSettings extends NumberSettings {
         const previewRole = this.variant?.pieceRow.white[0] ?? this.variant?.kingRoles[0] ?? 'k-piece';
         for (const { idx } of pieceCSS) {
             const css = selectedPieceCSS(this.pieceFamily, idx, this.variant);
+            const label = PIECE_FAMILIES[this.pieceFamily].pieceCSSLabels?.[css];
             const previewClass = css === 'letters' ? 'piece99' : css === 'invisible' ? 'piece98' : 'piece' + idx;
             const isCataloguedPreview = !!this.variant && isCataloguedPreviewStyle(this.pieceFamily, css);
             if (isCataloguedPreview) ensurePieceCSS(this.boardSettings.assetURL, this.pieceFamily, css);
@@ -597,14 +604,14 @@ class PieceStyleSettings extends NumberSettings {
                 h('input#piece' + idx, {
                     on: { change: e => (this.value = Number((e.target as HTMLInputElement).value)) },
                     props: { type: 'radio', name: 'piece', value: idx },
-                    attrs: { checked: checkedPiece === idx, 'aria-label': css },
+                    attrs: { checked: checkedPiece === idx, 'aria-label': label ? _(label) : css },
                 }),
             );
             pieces.push(
                 h(
                     'label.piece.' + previewClass + '.' + this.pieceFamily,
                     {
-                        attrs: { for: 'piece' + idx },
+                        attrs: { for: 'piece' + idx, ...(label ? { title: _(label) } : {}) },
                         class: isCataloguedPreview
                             ? {
                                   'catalogued-custom-preview': css.startsWith('custom'),
@@ -729,6 +736,24 @@ class ZoomSettings extends NumberSettings {
                 _('Zoom'),
             ),
         );
+    }
+}
+
+class KeyboardMoveSettings extends BooleanSettings {
+    readonly boardSettings: BoardSettings;
+
+    constructor(boardSettings: BoardSettings) {
+        super('keyboardMove', false);
+        this.boardSettings = boardSettings;
+    }
+
+    update(): void {
+        this.boardSettings.ctrl?.keyboardMove?.redraw();
+        this.boardSettings.ctrl2?.keyboardMove?.redraw();
+    }
+
+    view(): VNode {
+        return h('div', checkbox(this, 'keyboardMove', _('Input moves with the keyboard')));
     }
 }
 

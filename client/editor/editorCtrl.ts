@@ -4,6 +4,7 @@ import * as cg from 'chessgroundx/types';
 import * as util from 'chessgroundx/util';
 
 import { _ } from '@/i18n';
+import { colorName } from '@/variantColor';
 import { validFen, hasCastling, unpromotedRole, promotedRole } from '@/chess';
 import { diff, calculatePieceNumber } from '@/material';
 import { copyBoardToPNG } from '@/png';
@@ -100,8 +101,8 @@ export class EditorController extends ChessgroundController {
         //const dataIcon = VARIANTS[this.variant].icon(false);
         const dataIcon = 'icon-' + this.variant.name;
         const container = document.getElementById('editor-button-container') as HTMLElement;
-        const firstColor = _(this.variant.colors.first);
-        const secondColor = _(this.variant.colors.second);
+        const firstColor = colorName(this.variant.colors.first);
+        const secondColor = colorName(this.variant.colors.second);
         if (container !== null) {
             const buttons = [
                 h('div#turn-block', [

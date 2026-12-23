@@ -1,0 +1,20 @@
+summary: Accept an incoming bot challenge
+description: |
+  Accept an invitation addressed to this bot. Use the ID from the `challenge`
+  event and wait for `gameStart` on the account event stream.
+
+tags: [Bots]
+operationId: acceptBotChallenge
+security:
+  - BotToken: []
+
+parameters:
+  - $ref: "#/components/parameters/BotChallengeId"
+
+responses:
+  "200":
+    $ref: "#/components/responses/BotOK"
+  "403":
+    $ref: "#/components/responses/BotForbidden"
+  "404":
+    description: The challenge or resulting game was not found.

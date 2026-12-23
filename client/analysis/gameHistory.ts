@@ -4,6 +4,7 @@ import { read, writeBoard } from 'chessgroundx/fen';
 import { roleOf } from 'chessgroundx/util';
 
 import { getTurnColor, uci2cg } from '../chess';
+import { ChuShogiClientBoard } from '../chushogi';
 import type { MsgBoard, Step } from '../messages';
 
 // Finished-game positions are display data. Replay them with the browser's
@@ -14,7 +15,10 @@ export function materializeGameHistory(msg: MsgBoard, ffish: FairyStockfish, not
 
     const root = { ...msg.steps[0], move: undefined };
     const steps: Step[] = [root];
-    const board = new ffish.Board(history.variant, root.fen, history.chess960);
+    const board =
+        history.variant === 'chushogi'
+            ? new ChuShogiClientBoard(root.fen)
+            : new ffish.Board(history.variant, root.fen, history.chess960);
     const covered = history.jieqiCovered ? { ...history.jieqiCovered } : undefined;
     const captures: Array<string | null> = [];
     let fen = root.fen;
@@ -83,8 +87,9 @@ export function materializeGameHistory(msg: MsgBoard, ffish: FairyStockfish, not
                 let turnColor = getTurnColor(fen);
                 if (history.usi) turnColor = turnColor === 'white' ? 'black' : 'white';
                 const step: Step = { fen, move, san, sanSAN, turnColor, check: board.isCheck() };
-                const whiteClock = history.clocksWhite?.[Math.ceil(ply / 2)];
-                const blackClock = history.clocksBlack?.[Math.floor(ply / 2)];
+                const whiteFirst = root.turnColor === 'white' || history.variant !== 'chushogi';
+                const whiteClock = history.clocksWhite?.[whiteFirst ? Math.ceil(ply / 2) : Math.floor(ply / 2)];
+                const blackClock = history.clocksBlack?.[whiteFirst ? Math.floor(ply / 2) : Math.ceil(ply / 2)];
                 if (whiteClock !== undefined && blackClock !== undefined) step.clocks = [whiteClock, blackClock];
                 const analysis = history.analysis?.[ply];
                 if (analysis) step.analysis = analysis;

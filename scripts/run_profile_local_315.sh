@@ -38,27 +38,13 @@ if [[ -n "${PYCHESS_CP315_WHEELS:-}" ]]; then
   INSTALL_OPTIONS+=(--find-links "$PYCHESS_CP315_WHEELS")
 fi
 
-# Build from the GitHub v0.3.1 release's source archive. PyPI has neither a
-# compatible wheel nor a source distribution for this version. uv caches the
-# build; repeat runs normally reuse the installed package.
-if ! "$PYTHON" -c 'from importlib.metadata import version; from py4swiss.engines import DutchEngine; assert version("py4swiss") == "0.3.1"' >/dev/null 2>&1; then
-  if ! command -v g++ >/dev/null 2>&1; then
-    echo "Building py4swiss needs a C++ compiler (g++)." >&2
-    echo "On Ubuntu: sudo apt install build-essential" >&2
-    exit 1
-  fi
-fi
-
 # Resolve runtime requirements for this interpreter independently of uv.lock.
 # In particular, Pydantic and its exactly pinned core must resolve together to
-# releases with CPython 3.15 wheels. The override supplies py4swiss's source.
-# Require wheels for the engines and native dependencies with known 3.15 wheels;
-# source-only packages (including py4swiss) may still build normally.
+# releases with CPython 3.15 wheels.
 echo "Installing PyChess runtime dependencies for Python 3.15 (independent of uv.lock)..."
 uv pip install --python "$PYTHON" "${INSTALL_OPTIONS[@]}" \
   --requirement "$ROOT/pyproject.toml" \
-  --overrides "$ROOT/requirements/python315-overrides.in" \
-  --only-binary pyffish --only-binary pyffish-alice \
+  --only-binary py4swiss --only-binary pyffish --only-binary pyffish-alice \
   --only-binary pydantic-core --only-binary cffi \
   --only-binary numpy --only-binary markupsafe
 
@@ -70,7 +56,7 @@ import pydantic_core
 import pyffish
 import pyffish_alice
 
-assert version("py4swiss") == "0.3.1"
+print(f'py4swiss=={version("py4swiss")}')
 print(f'pydantic=={version("pydantic")}')
 print(f'pydantic-core=={version("pydantic-core")}')
 print(f'pyffish=={version("pyffish")}')

@@ -3,6 +3,8 @@ import * as cg from 'chessgroundx/types';
 import { uci2LastMove } from '../chess';
 import { Step } from '../messages';
 import { BugBoardName, PyChessModel } from '../types';
+import type { KeyboardMoveCommands } from '../accessibility/keyboardMoveCommands';
+import { TwoBoardKeyboardHelp } from '../keyboardHelp';
 import { Variant, VARIANTS } from '../variants';
 import { boardSettings } from '@/boardSettings';
 import { ChessgroundController } from '@/cgCtrl';
@@ -109,6 +111,7 @@ export abstract class TwoBoardController {
         this.base = Number(model['base']);
         this.inc = Number(model['inc']);
         this.status = Number(model['status']);
+        this.result = model['result'];
         this.settings = true;
         this.steps = [];
 
@@ -139,6 +142,22 @@ export abstract class TwoBoardController {
         return undefined;
     }
 
+    board(name: BugBoardName): GameControllerBughouse {
+        return name === 'a' ? this.boardA : this.boardB;
+    }
+
+    // One dialog for the page, whichever '?' opened it.
+    keyboardHelp = new TwoBoardKeyboardHelp(this, () => this.board(ownBoardName(this.seats)));
+
+    openKeyboardHelp() {
+        this.keyboardHelp.show();
+    }
+
+    // Typed commands for one board's move input; the round page offers some, analysis none.
+    boardKeyboardMoveCommands(_board: GameControllerBughouse): KeyboardMoveCommands {
+        return {};
+    }
+
     // The game status is the same on both boards, so only the viewer's own board reports it.
     protected updateBoardSummaryStatus(): void {
         if (this.gameId === '') return;
@@ -150,8 +169,7 @@ export abstract class TwoBoardController {
             teams[0].name(displayUsername),
             teams[1].name(displayUsername),
         );
-        const own = ownBoardName(this.seats) === 'a' ? this.boardA : this.boardB;
-        own.boardSummary.setStatus(text);
+        this.board(ownBoardName(this.seats)).boardSummary.setStatus(text);
     }
 
     protected stampStepPlys = (step: Step, idx: number): void => {
@@ -180,13 +198,15 @@ export abstract class TwoBoardController {
     };
 
     protected goPlyCore = (step: Step) => {
-        const board = step.boardName === 'a' ? this.boardA : this.boardB;
+        // The first step has no board name; treat it as board A's, so each board gets its own position.
+        const name = step.boardName || 'a';
+        const board = this.board(name);
 
-        const fen = step.boardName === 'a' ? step.fen : step.fenB;
-        const fenPartner = step.boardName === 'b' ? step.fen : step.fenB;
+        const fen = name === 'a' ? step.fen : step.fenB;
+        const fenPartner = name === 'b' ? step.fen : step.fenB;
 
-        const move = step.boardName === 'a' ? uci2LastMove(step.move) : uci2LastMove(step.moveB);
-        const movePartner = step.boardName === 'b' ? uci2LastMove(step.move) : uci2LastMove(step.moveB);
+        const move = name === 'a' ? uci2LastMove(step.move) : uci2LastMove(step.moveB);
+        const movePartner = name === 'b' ? uci2LastMove(step.move) : uci2LastMove(step.moveB);
 
         return { board, fen, fenPartner, move, movePartner };
     };
@@ -258,8 +278,9 @@ export function switchBoards(ctrl: TwoBoardController) {
     let bugboardPocket0 = document.getElementById('pocket10');
     let bugboardPocket1 = document.getElementById('pocket11');
 
-    swap(mainboardPocket0!, bugboardPocket0!);
-    swap(mainboardPocket1!, bugboardPocket1!);
+    // The wrappers, so each pocket's keyboard layer moves with it.
+    swap(mainboardPocket0!.parentElement!, bugboardPocket0!.parentElement!);
+    swap(mainboardPocket1!.parentElement!, bugboardPocket1!.parentElement!);
 
     redrawBoards(ctrl);
 }

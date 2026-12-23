@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import unittest
 
-from monitor.record import summarize_metrics, summary_deltas, validate_interval
+from monitor.record import _format_summary, summarize_metrics, summary_deltas, validate_interval
 
 
 class MonitorRecordTestCase(unittest.TestCase):
@@ -26,6 +26,10 @@ class MonitorRecordTestCase(unittest.TestCase):
             },
             "state": {
                 "users": 120,
+                "online_count": 51,
+                "last_broadcast_online_count": 52,
+                "games_in_play": 6,
+                "active_games_recount": 5,
                 "user_perf_entries": 245,
                 "user_puzzle_perf_entries": 18,
                 "games": 8,
@@ -71,6 +75,12 @@ class MonitorRecordTestCase(unittest.TestCase):
 
         summary = summarize_metrics(metrics)
 
+        line = _format_summary(1, summary)
+        self.assertIn("online_count=51", line)
+        self.assertIn("last_broadcast_online_count=52", line)
+        self.assertIn("games_in_play=6", line)
+        self.assertIn("active_games_recount=5", line)
+        self.assertNotIn("closed_websockets=", line)
         self.assertEqual(summary["rss_plus_swap_mib"], 499.75)
         self.assertEqual(summary["loop_lag_stalls_100ms"], 3)
         self.assertEqual(summary["loop_lag_max_ms"], 251.2)

@@ -63,6 +63,8 @@ export function renderEmbedPage(
     return [
         h('div.embed-app', [
             h(`selection#mainboard.${variant.boardFamily}.${variant.pieceFamily}.${variant.ui.boardMark}`, [
+                // The embed is a document of its own, with no other heading.
+                srHeading('h1', _('Board')),
                 h('div.cg-wrap.' + variant.board.cg, { hook: { insert: mountBoard } }),
             ]),
 
@@ -123,7 +125,7 @@ export function analysisUnderboard(
     };
 
     const tabs: VNode[] = [];
-    if (!isOngoingGame) {
+    if (!isOngoingGame && context.capabilities.evalCharts) {
         tabs.push(
             h(
                 'button.site-tab',
@@ -139,6 +141,8 @@ export function analysisUnderboard(
                 _('Computer analysis'),
             ),
         );
+    }
+    if (!isOngoingGame) {
         if (model.rated === '1') {
             tabs.push(
                 h(

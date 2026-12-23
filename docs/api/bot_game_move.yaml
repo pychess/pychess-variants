@@ -1,0 +1,27 @@
+summary: Submit a bot move
+description: |
+  Submit a legal coordinate move when it is the bot's turn. Use the variant's
+  move notation, such as `e2e4` in chess. URL-encode the move as a path segment.
+  Follow the game stream for the resulting position. An illegal move can end the game.
+
+tags: [Bots]
+operationId: submitBotMove
+security:
+  - BotToken: []
+
+parameters:
+  - $ref: "#/components/parameters/BotGameId"
+  - name: move
+    in: path
+    required: true
+    schema:
+      type: string
+    example: e2e4
+
+responses:
+  "200":
+    $ref: "#/components/responses/BotOK"
+  "403":
+    $ref: "#/components/responses/BotForbidden"
+  "404":
+    $ref: "#/components/responses/BotGameNotFound"

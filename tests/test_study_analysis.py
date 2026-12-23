@@ -97,6 +97,17 @@ class StudyServerAnalysisTestCase(unittest.IsolatedAsyncioTestCase):
                 username=username,
             )
 
+    async def test_request_rejects_variants_without_engine_support(self) -> None:
+        for variant in ("fogofwar", "jieqi", "chushogi"):
+            with self.subTest(variant=variant):
+                await self.db.study_chapter.update_one(
+                    {"_id": CHAPTER_ID}, {"$set": {"variant": variant}}
+                )
+                result = await self._request()
+                self.assertEqual(result.status, "variant_unavailable")
+        self.assertFalse(self.app_state.fishnet_works)
+        self.assertTrue(self.app_state.fishnet_queue.empty())
+
     async def test_request_requires_contributor_and_five_move_mainline(self) -> None:
         await self._add_line(["e2e4", "e7e5", "g1f3", "b8c6"])
 

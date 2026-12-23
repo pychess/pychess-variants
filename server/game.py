@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from time import monotonic
 from typing import TYPE_CHECKING, Literal, cast
 
+import chushogi
 from broadcast import round_broadcast
 from catalogued.repository import (
     increment_catalogued_variant_game_count,
@@ -86,6 +87,7 @@ if TYPE_CHECKING:
     from ws_types import SpectatorsMessage
 
 MAX_PLY = 600
+CHUSHOGI_MAX_PLY = 1000
 HISTORICAL_REPLAY_GRACE_PERIOD = timedelta(days=180)
 
 INVALID_PAWN_DROP_MATE = (
@@ -295,6 +297,7 @@ class Game:
         self.date: datetime = datetime.now(UTC)
         self.loaded_at: datetime | None = None
         self.analysis: list[AnalysisStep] | None = None
+        self._chu_san: tuple[list[str], list[str]] | None = None
 
         clocks_init = (base * 1000 * 60) + 0 if base > 0 else inc * 1000
         if initial_clocks is None:
@@ -1473,6 +1476,15 @@ class Game:
     def ply(self) -> int:
         return self.board.ply
 
+    @property
+    def end_reason(self) -> str | None:
+        if self.variant == "chushogi":
+            if self.status == VARIANTEND and (outcome := self.board.chushogi_outcome()) is not None:
+                return outcome.termination.name.lower()
+            if self.status == DRAW and self.board.ply >= CHUSHOGI_MAX_PLY:
+                return "move_limit"
+        return None
+
     def update_status(self, status: int | None = None, result: str | None = None) -> None:
         if self.status > STARTED:
             return
@@ -1564,7 +1576,12 @@ class Game:
                     self.status = DRAW
                     self.result = "1/2-1/2"
 
-        if self.board.ply > MAX_PLY:
+        move_limit_reached = (
+            self.status <= STARTED and self.board.ply >= CHUSHOGI_MAX_PLY
+            if self.variant == "chushogi"
+            else self.board.ply > MAX_PLY
+        )
+        if move_limit_reached:
             self.status = DRAW
             self.result = "1/2-1/2"
 
@@ -1602,7 +1619,20 @@ class Game:
     def pgn(self) -> str:
         move_stack = list(self.board.move_stack)
         mlist = move_stack
-        if not self.jieqi:
+        if self.variant == "chushogi":
+            if self._chu_san is None or self._chu_san[0] != move_stack:
+                steps = self.steps[1:]
+                if [step.get("move") for step in steps] == move_stack and all(
+                    step.get("san") is not None for step in steps
+                ):
+                    sans = [step.get("san") or "" for step in steps]
+                else:
+                    sans = get_san_moves(
+                        self.variant, self.board.initial_fen, move_stack, False, NOTATION_SAN
+                    )
+                self._chu_san = move_stack, sans
+            mlist = self._chu_san[1]
+        elif not self.jieqi:
             initial_fen = self.initial_fen if self.initial_fen else self.board.initial_fen
             # Keep legacy behavior first, then retry with modded castling semantics.
             san_variants = [self.variant]
@@ -1642,11 +1672,10 @@ class Game:
                     except Exception:
                         pass
 
-        moves = " ".join(
-            (
-                move if ind % 2 == 1 else "%s. %s" % (((ind + 1) // 2) + 1, move)
-                for ind, move in enumerate(mlist)
-            )
+        from game_analysis import numbered_game_moves
+
+        moves = numbered_game_moves(
+            mlist, self.board.initial_fen, self.variant, bool(self.chess960)
         )
         # Archived browser views no longer materialize steps. Stored analysis is
         # sufficient to retain annotations in the existing server PGN response.
@@ -1660,7 +1689,9 @@ class Game:
         ):
             from game_analysis import annotated_game_moves
 
-            moves = annotated_game_moves(mlist, self.board.initial_fen, analysis)
+            moves = annotated_game_moves(
+                mlist, self.board.initial_fen, analysis, self.variant, bool(self.chess960)
+            )
         no_setup = self.board.initial_fen == FairyBoard.start_fen("chess") and not self.chess960
         # Use lichess format for crazyhouse games to support easy import
         setup_fen = (
@@ -1692,6 +1723,9 @@ class Game:
 
     @property
     def uci_usi(self) -> str:
+        if self.variant == "chushogi":
+            moves = " ".join(chushogi.Move.parse(move).usi() for move in self.board.move_stack)
+            return f"position sfen {self.board.initial_sfen} moves {moves}"
         if self.variant[-5:] == "shogi":
             mirror = mirror9 if self.variant in ("shogi", "shoshogi") else mirror5
             return "position sfen %s moves %s" % (
@@ -2215,6 +2249,10 @@ class Game:
             "berserk": {"w": self.wberserk, "b": self.bberserk},
             "by": self.imported_by,
         }
+        if self.variant == "chushogi" and self.status <= STARTED:
+            response["legalMoves"] = list(self.legal_moves)
+        if (end_reason := self.end_reason) is not None:
+            response["endReason"] = end_reason
         if browser_replay:
             response["history"] = self.display_history()
         if (

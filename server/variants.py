@@ -20,6 +20,9 @@ HiddenInfoMode = Literal["none", "fog", "covered_pieces"]
 CATALOGUED_VARIANT_ICON = "☐"
 REVERSI_VARIANTS = frozenset({"flipello", "flipello10", "flipersi"})
 JANGGI_VARIANTS = frozenset({"janggi", "janggitraditional", "janggimodern", "janggicasual"})
+UNSUPPORTED_FSF_SEARCH_VARIANTS = frozenset(
+    {"fogofwar", "fogofwardouble", "laotzu", "jieqi", "chushogi"}
+)
 
 
 @dataclass
@@ -154,6 +157,7 @@ class ServerVariants(Enum):
     SITTUYIN = Variant("y", "sittuyin", _("Sittuyin"), ":")
     ASEAN = Variant("S", "asean", _("ASEAN"), "♻")
 
+    CHUSHOGI = Variant("🦁", "chushogi", _("Chu Shogi"), "🦁", byo=True, rating_enabled=False, legal_moves_need_history=True, move_encoding=encode_move_extended, move_decoding=decode_move_extended)  # fmt: skip
     SHOGI = Variant("g", "shogi", _("Shogi"), "K", byo=True)
     SHOSHOGI = Variant("?", "shoshogi", _("Sho Shogi"), "🍹", byo=True)
     MINISHOGI = Variant("a", "minishogi", _("Minishogi"), "6")
@@ -258,6 +262,7 @@ DEV_VARIANTS: tuple[ServerVariants, ...] = (
     ServerVariants.SUPPLY,
     ServerVariants.BORDERLANDS,
     ServerVariants.CWDA,
+    ServerVariants.CHUSHOGI,
 )
 
 # Remove DEV variants on prod site until they stabilize

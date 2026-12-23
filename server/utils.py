@@ -851,6 +851,14 @@ async def join_seek(
 async def new_game(
     app_state: PychessGlobalAppState, seek: Seek, game_id: str | None = None
 ) -> NewGameMessage | ErrorMessage:
+    if seek.variant == "chushogi" and any(
+        player is not None and player.bot and player.username != "Random-Mover"
+        for player in (seek.player1, seek.player2)
+    ):
+        return {
+            "type": "error",
+            "message": "Chu Shogi supports Random-Mover as its computer opponent.",
+        }
     fen_valid = True
     if seek.fen:
         fen_valid, sanitized_fen = sanitize_fen(seek.variant, seek.fen, seek.chess960)
@@ -1364,6 +1372,8 @@ async def play_move(
             "gameId": gameId,
             "pgn": game.pgn,
         }
+        if not invalid_move and "endReason" in board_response:
+            game_end_response["endReason"] = board_response["endReason"]
         # Invalid moves skip the normal board push path, so notify the mover
         # explicitly to avoid round clients waiting forever for terminal state.
         if invalid_move and not user.bot:
@@ -1502,18 +1512,15 @@ def pgn(doc):
                 log.error("%s %s %s movelist contains invalid move", doc["_id"], variant, doc["d"])
                 mlist = mlist[0]
 
-    moves = " ".join(
-        (
-            move if ind % 2 == 1 else "%s. %s" % (((ind + 1) // 2) + 1, move)
-            for ind, move in enumerate(mlist)
-        )
-    )
+    from game_analysis import numbered_game_moves
+
+    moves = numbered_game_moves(mlist, fen, variant, chess960)
     if not get_server_variant(variant, chess960).two_boards and any(
         row and row.get("advice") for row in doc.get("a", [])
     ):
         from game_analysis import annotated_game_moves
 
-        moves = annotated_game_moves(mlist, fen, doc["a"])
+        moves = annotated_game_moves(mlist, fen, doc["a"], variant, chess960)
     no_setup = fen == STANDARD_FEN and not chess960
     # Use lichess format for crazyhouse games to support easy import
     setup_fen = fen if variant != "crazyhouse" else fen.replace("[]", "")
@@ -1656,6 +1663,11 @@ def sanitize_fen(variant, initial_fen, chess960, base=False):
         sf_validate = validate_fen(initial_fen, variant, True)
     if sf_validate != FEN_OK and variant != "duck":
         return False, ""
+
+    if variant == "chushogi":
+        from fairy.fairy_board import normalized_fen
+
+        return True, normalized_fen(variant, initial_fen, chess960)
 
     if is_catalogued_variant(variant):
         # Community rules can allow no kings, different royal pieces, or pieces

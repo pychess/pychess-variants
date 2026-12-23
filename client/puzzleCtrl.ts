@@ -2,6 +2,7 @@ import { h, VNode } from 'snabbdom';
 import * as cg from 'chessgroundx/types';
 
 import { _ } from './i18n';
+import { colorName } from './variantColor';
 import { AnalysisController } from './analysis/analysisCtrl';
 import { PyChessModel } from './types';
 import { patch } from './document';
@@ -11,6 +12,8 @@ import { variants } from './variants';
 import { RatedSettings, AutoNextSettings } from './puzzleSettings';
 import { boardSettings } from './boardSettings';
 import { updatePoint } from './info';
+import { puzzleCommands } from './accessibility/keyboardMoveCommands';
+import { showPosition } from './accessibility/accessibility';
 
 export class PuzzleController extends AnalysisController {
     username: string;
@@ -321,6 +324,12 @@ export class PuzzleController extends AnalysisController {
         }
     }
 
+    // The status line is the puzzle's own feedback; gameId names the source game, whose result
+    // would otherwise overwrite it on every move.
+    updateBoardSummary(lastMove: string | undefined): void {
+        showPosition(this, lastMove);
+    }
+
     makeMove(move: string) {
         const san = this.ffishBoard.sanMove(move, this.notationAsObject);
         this.moves.push(move as UCIMove);
@@ -369,8 +378,8 @@ export class PuzzleController extends AnalysisController {
         const turnColor = this.fullfen.split(' ')[1];
         const pieceColor = turnColor == 'w' ? 'white' : 'black';
         const kingRole = this.variant.kingRoles[0];
-        const first = _(this.variant.colors.first);
-        const second = _(this.variant.colors.second);
+        const first = colorName(this.variant.colors.first);
+        const second = colorName(this.variant.colors.second);
         this.playerEl = patch(
             this.playerEl,
             h(`div.player.${this.variant.pieceFamily}`, [
@@ -407,7 +416,7 @@ export class PuzzleController extends AnalysisController {
                 ]),
             ]),
         );
-        this.boardSummary.setStatus(`${san}? ${_("That's not the move!")} ${_('Try something else.')}`);
+        this.boardSummary.setStatus(`${san}? ${_("That's not the move!")} ${_('Try something else.')}`, true);
         const feedbackEl = document.querySelector('.feedback') as HTMLInputElement;
         feedbackEl.classList.toggle('good', false);
         feedbackEl.classList.toggle('fail', true);
@@ -421,7 +430,7 @@ export class PuzzleController extends AnalysisController {
                 h('div.instruction', [h('strong', _('Best move!')), h('em', _('Keep going...'))]),
             ]),
         );
-        this.boardSummary.setStatus(`${_('Best move!')} ${_('Keep going...')}`);
+        this.boardSummary.setStatus(`${_('Best move!')} ${_('Keep going...')}`, true);
         const feedbackEl = document.querySelector('.feedback') as HTMLInputElement;
         feedbackEl.classList.toggle('fail', false);
         feedbackEl.classList.toggle('good', true);
@@ -521,6 +530,10 @@ export class PuzzleController extends AnalysisController {
             this.localAnalysis =
                 localStorage.localAnalysis === undefined ? false : localStorage.localAnalysis === 'true';
         }
+    }
+
+    keyboardMoveCommands() {
+        return puzzleCommands(this);
     }
 
     continueTraining(variant: string) {

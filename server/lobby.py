@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from aiohttp.web_ws import WebSocketResponse
 from seek import get_seeks
-from websocket_utils import ws_send_json_many
+from websocket_utils import ws_send_json, ws_send_json_many
 
 if TYPE_CHECKING:
     from pychess_global_app_state import PychessGlobalAppState
@@ -25,7 +25,10 @@ class Lobby:
         # rapid leave+join that triggers two calls but net count is the same).
         self._last_u_cnt: int = -1
 
-    # below methods maybe best in separate class eventually
+    @property
+    def last_broadcast_online_count(self) -> int:
+        return self._last_u_cnt
+
     async def lobby_broadcast(self, response: Mapping[str, object]) -> None:
         # log.debug("lobby_broadcast: %r to %r", response, self.lobbysockets)
         all_sockets: list[WebSocketResponse] = []
@@ -33,12 +36,21 @@ class Lobby:
             all_sockets.extend(tuple(ws_set))
         await ws_send_json_many(all_sockets, response)
 
-    async def lobby_broadcast_u_cnt(self) -> None:
+    def schedule_online_count(self) -> None:
+        # The departing client's request can be cancelled during fan-out to other tabs.
+        self.app_state.create_background_task(
+            self.lobby_broadcast_u_cnt(), name="lobby-online-count"
+        )
+
+    async def lobby_broadcast_u_cnt(self, joining: WebSocketResponse | None = None) -> None:
         cnt = self.app_state.online_count()
+        response: LobbyCountMessage = {"type": "u_cnt", "cnt": cnt}
         if cnt == self._last_u_cnt:
+            # A new tab still needs its initial value even when the total is unchanged.
+            if joining is not None:
+                await ws_send_json(joining, response)
             return
         self._last_u_cnt = cnt
-        response: LobbyCountMessage = {"type": "u_cnt", "cnt": cnt}
         await self.lobby_broadcast(response)
 
     async def lobby_broadcast_ap_cnt(self) -> None:

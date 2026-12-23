@@ -1,0 +1,36 @@
+summary: Inspect bot API tokens
+description: |
+  Check a comma-separated list of tokens. A valid bot token has
+  `bot:play` in the comma-separated `scopes` value. The response is keyed by
+  the supplied tokens, so keep it private. The `expires` field is a legacy
+  compatibility value.
+
+tags: [Bots]
+operationId: testBotTokens
+
+requestBody:
+  required: true
+  content:
+    text/plain:
+      schema:
+        type: string
+      example: YOUR_BOT_TOKEN
+
+responses:
+  "200":
+    description: Token metadata, or null for each invalid token.
+    content:
+      application/json:
+        schema:
+          type: object
+          additionalProperties:
+            type: object
+            nullable: true
+            properties:
+              scopes:
+                type: string
+                example: bot:play
+              userId:
+                type: string
+              expires:
+                type: integer

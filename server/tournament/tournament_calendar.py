@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import aiohttp_session
 from aiohttp import web
+from aiohttp_swagger3 import swagger_doc
 from const import CATEGORY_VARIANT_SETS
 from json_utils import json_response
 from preferences import effective_game_category
@@ -61,6 +62,7 @@ def event(data: ScheduledEntry, created_tournaments: dict[ScheduledEntry, str]) 
     return event_data
 
 
+@swagger_doc("docs/api/tournament_calendar.yaml")
 async def tournament_calendar(request: web.Request) -> web.Response:
     app_state = get_app_state(request.app)
 

@@ -217,11 +217,9 @@ such as Ruff and Playwright. Packages enabled only on other platforms or by extr
 
 ## Local development setup
 
-Follow [the local setup instructions](python315-development.md).
-The [local overrides](../requirements/python315-overrides.in) select pyffish 0.0.91
-and the py4swiss release archive. Once pyffish is published, the same override can
-resolve it from PyPI instead of a wheel directory. The unused minify-html dependency
-has been removed.
+Follow [the local setup instructions](python315-development.md). The current setup
+uses the `py4swiss` 0.4.0 and `pyffish` 0.0.91 wheels from PyPI. The unused
+`minify-html` dependency was removed.
 
 The separate local environment leaves `.python-version`, the Python requirement,
 Ruff/Pyrefly runtime targets, CI, Docker, and other production dependencies at their

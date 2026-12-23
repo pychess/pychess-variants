@@ -40,14 +40,10 @@
     --fs: var(--bug-stack-sq);
     font-size: var(--fs);
 }
-/* The wrapper is `display: inline` in extensions.css, and an inline box does two things
-   here: a width does not apply to it at all, and it generates a LINE BOX whose leading shows
-   as a band between a board and the pocket against it. The round page blockifies it in two
-   of its three modes for exactly this; stated once here for all three. Also more specific
-   than the rule above, which matches this element too — `.cg-wrap` carries `.pocket` as well
-   as the inner element does. */
-.analysis-app.bug .bug-own-stack .twoboards .cg-wrap.pocket,
-.analysis-app.bug .bug-partner-stack .twoboards .cg-wrap.pocket {
+/* The wrapper is a block the pocket's size, in every mode of both pages: inline (extensions.css)
+   it ignores a width and adds a gap. The page prefixes outrank the .pocket rules that match it too. */
+.analysis-app.bug .twoboards .cg-wrap.pocket,
+.round-app.bug .twoboards .cg-wrap.pocket {
     display: block;
     width: max-content;
 }
@@ -62,21 +58,6 @@
           --fs: var(--bug-seat-sq);
           font-size: var(--fs);
         }
-        /* Only the inner element carries the variant's real role count — chessgroundx
-           writes --pocketLength on it, and the .cg-wrap.pocket above would fall back to
-           the global default of 5 and mis-size any variant that differs.
-
-           `display: block` is load-bearing, not tidying. The wrap is an inline box by
-           default, which means two things: a sizing property does not apply to it at
-           all, so max-content was inert; and it generates a LINE BOX, whose leading
-           showed up as a gap between a board and its pocket. Measured while the strip
-           was rotated: inline gave a 48.67px wrapper and a 28px gap, block 20.67px
-           and 0. Kept now the strips are horizontal again — the wrapper should be the
-           pocket's size in either arrangement. */
-        .round-app.bug .twoboards .cg-wrap.pocket {
-          display: block;
-          width: max-content;
-        }
 }
 @media (aspect-ratio > 9/16) and (height < 600px) {
         .pocket-top .twoboards .pocket, .pocket-bot .twoboards .pocket {
@@ -90,12 +71,6 @@
           height: var(--bug-sq);
           --fs: calc(20px / var(--ranks));
           font-size: var(--fs);
-        }
-        /* Only the inner element carries the variant's real role count — chessgroundx
-           writes --pocketLength on it. The .cg-wrap.pocket above it would fall back to
-           the global default of 5, so it shrink-wraps instead of being sized. */
-        .round-app.bug .twoboards .cg-wrap.pocket {
-          width: max-content;
         }
 }
 @media (aspect-ratio > 9/16) and (height >= 600px) {

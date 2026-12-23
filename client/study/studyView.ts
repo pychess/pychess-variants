@@ -831,6 +831,7 @@ function initializeStudyModes(study: StudyPageModel): void {
 function effectiveStudySessionPolicy(study: StudyPageModel): StudySessionPolicy {
     return studySessionPolicy({
         mode: study.chapter.mode ?? 'normal',
+        variant: study.chapter.variant,
         canWrite: study.canWrite,
         computerAllowed: study.features?.computer ?? true,
         savedRecording: Boolean(study.write),
@@ -3146,6 +3147,7 @@ function runStudyGround(
 function studyEmbedPolicy(study: StudyPageModel): StudySessionPolicy {
     return studySessionPolicy({
         mode: study.chapter.mode ?? 'normal',
+        variant: study.chapter.variant,
         canWrite: false,
         computerAllowed: study.features?.computer ?? true,
         savedRecording: false,

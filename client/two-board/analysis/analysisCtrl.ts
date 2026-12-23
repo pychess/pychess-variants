@@ -1,3 +1,4 @@
+import * as Mousetrap from 'mousetrap';
 import { materializeTwoBoardHistory } from '../common/gameHistory';
 import * as cg from 'chessgroundx/types';
 
@@ -63,6 +64,9 @@ export default class AnalysisControllerBughouse extends TwoBoardController {
         movetimeChartView: MovetimeChartView,
     ) {
         super(el1, el1Pocket1, el1Pocket2, el2, el2Pocket1, el2Pocket2, model, movelistView, gameInfoView);
+        // Each board binds 'f' to flip itself and board B's binding wins; flip both, as the round does.
+        Mousetrap.bind('f', () => this.flipBoards());
+        Mousetrap.bind('?', () => this.keyboardHelp.toggle());
 
         // orient the boards as the viewer experienced the game: own/partner color at
         // the bottom for participants, white-A/black-B for spectators (the old default)
@@ -325,7 +329,7 @@ export default class AnalysisControllerBughouse extends TwoBoardController {
             if (!node) return;
 
             const step = node.step;
-            const activeBoard = step.boardName === 'b' ? this.boardB : this.boardA;
+            const activeBoard = this.board(step.boardName || 'a');
             const fenA = step.fen;
             const fenB = step.fenB ?? this.steps[0].fenB!;
             const moveA = uci2LastMove(step.move);

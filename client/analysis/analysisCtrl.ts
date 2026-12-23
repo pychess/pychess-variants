@@ -36,8 +36,8 @@ import { pvLine, pvLinePending } from '../common/engineView';
 import { createWebsocket } from '@/socket/webSocketUtils';
 import { setPocketRowCssVars } from '../pocketRow';
 import { updateCount, updatePoint } from '../info';
-import { fogFen, variantConfigIni } from '../variants';
-import { hideKeyboardHelp, isKeyboardHelpShortcut, showKeyboardHelp } from './keyboardHelp';
+import { fogFen, variantAllowsComputerAnalysis, variantConfigIni } from '../variants';
+import { AnalysisKeyboardHelp, type KeyboardHelp } from '../keyboardHelp';
 import { PvHoverPreview } from './pvHoverPreview';
 import { alertDialog } from '../alertDialog';
 import { confirmDialog } from '../confirmDialog';
@@ -144,9 +144,7 @@ export class AnalysisController extends GameController {
     readonly tree: AnalysisTreeController;
     readonly analysisContext: AnalysisContext;
     readonly analysisExtension?: AnalysisExtension;
-    keyboardHelpOpen: boolean;
-    private readonly onKeyboardHelpShortcutKeyDown: (event: KeyboardEvent) => void;
-    private readonly onKeyboardHelpKeyDown: (event: KeyboardEvent) => void;
+    keyboardHelp: KeyboardHelp = new AnalysisKeyboardHelp(this);
     private readonly pvHoverPreview: PvHoverPreview;
     private readonly browserSearch: BrowserSearchBackend;
     private searchBackend: AnalysisSearchBackend;
@@ -186,8 +184,7 @@ export class AnalysisController extends GameController {
             !model.study?.practice &&
             model.study?.chapter.mode !== 'practice' &&
             !this.variant.twoBoards &&
-            !this.variant.hiddenInfo &&
-            !['fogofwar', 'fogofwardouble', 'laotzu', 'jieqi'].includes(this.variant.name);
+            variantAllowsComputerAnalysis(this.variant.name);
         this.tree = new AnalysisTreeController(this);
         this.analysisExtension = extensionFactory?.(this);
         this.pvHoverPreview = new PvHoverPreview(this.variant);
@@ -198,7 +195,9 @@ export class AnalysisController extends GameController {
         this.puzzle = this.analysisContext.puzzle;
         this.isAnalysisBoard = this.analysisContext.analysisBoard;
         if (this.analysisContext.capabilities.resizableCharts) {
-            this.chartFunctions = [analysisChart, movetimeChart];
+            this.chartFunctions = variantAllowsComputerAnalysis(this.variant.name)
+                ? [analysisChart, movetimeChart]
+                : [movetimeChart];
         }
 
         const onOpen = () => {
@@ -210,7 +209,9 @@ export class AnalysisController extends GameController {
         };
 
         this.ongoing = this.analysisContext.ongoing;
-        this.showServerAnalysis = analysisSettings.settings['showServerAnalysis'].value as boolean;
+        this.showServerAnalysis =
+            variantAllowsComputerAnalysis(this.variant.name) &&
+            Boolean(analysisSettings.settings['showServerAnalysis'].value);
 
         // is local stockfish.wasm engine supported at all
         this.localEngine = false;
@@ -259,7 +260,6 @@ export class AnalysisController extends GameController {
         this.nnueOk = false;
         this.importedBy = '';
         this.lastBroadcastLocalAnalysisFen = undefined;
-        this.keyboardHelpOpen = false;
         this.browserSearch = new BrowserSearchBackend({
             postMessage: command => this.fsfPostMessage(command),
             capabilities: () => ({
@@ -307,39 +307,11 @@ export class AnalysisController extends GameController {
             this.externalRulesInvalid = true;
         }
         this.fsfInputQueue = [];
-        this.onKeyboardHelpShortcutKeyDown = (event: KeyboardEvent) => {
-            if (this.keyboardHelpOpen || !isKeyboardHelpShortcut(event)) return;
-
-            const target = event.target;
-            if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]'))
-                return;
-
-            event.preventDefault();
-            event.stopPropagation();
-            this.openKeyboardHelp();
-        };
-        this.onKeyboardHelpKeyDown = (event: KeyboardEvent) => {
-            if (!this.keyboardHelpOpen) return;
-
-            const isShortcutToggle = isKeyboardHelpShortcut(event);
-            if (event.key === 'Escape' || isShortcutToggle) {
-                event.preventDefault();
-                event.stopPropagation();
-                this.closeKeyboardHelp();
-                return;
-            }
-
-            if (event.key === 'Tab') return;
-
-            event.preventDefault();
-            event.stopPropagation();
-        };
 
         if (this.analysisContext.capabilities.localAnalysisAllowed) {
             window.addEventListener('storage', this.onAntiCheatStorage);
             this.refreshLocalAnalysisAvailabilityForAntiCheat();
         }
-        document.addEventListener('keydown', this.onKeyboardHelpShortcutKeyDown, true);
 
         const eraseOnMovablePieceClick = this.analysisContext.mode !== 'study';
         // Support released 10.7.5 and the upstream-compatible option during the upgrade.
@@ -406,11 +378,13 @@ export class AnalysisController extends GameController {
                 this.chessground.state.orientation,
             );
 
-            if (!this.puzzle) {
-                (document.querySelector('div.feedback') as HTMLElement).style.display = 'none';
-                const pgn = this.isAnalysisBoard ? this.getPgn() : this.pgn;
-                this.renderFENAndPGN(pgn);
-            }
+        }
+
+        if (!this.puzzle && !this.ongoing && !this.embed) {
+            const feedback = document.querySelector<HTMLElement>('div.feedback');
+            if (feedback) feedback.style.display = 'none';
+            const pgn = this.isAnalysisBoard ? this.getPgn() : this.pgn;
+            this.renderFENAndPGN(pgn);
         }
 
         if (this.variant.ui.materialPoint) {
@@ -521,8 +495,6 @@ export class AnalysisController extends GameController {
         this.restoreFsfPrompt();
         window.removeEventListener('storage', this.onAntiCheatStorage);
         window.removeEventListener('beforeunload', this.onEngineBoardUnload);
-        document.removeEventListener('keydown', this.onKeyboardHelpShortcutKeyDown, true);
-        document.removeEventListener('keydown', this.onKeyboardHelpKeyDown, true);
         this.fsfEngineBoard?.delete();
         this.fsfEngineBoard = undefined;
         this.pvHoverPreview.destroy();
@@ -531,26 +503,6 @@ export class AnalysisController extends GameController {
         super.destroy();
     }
 
-    helpDialog() {
-        if (this.keyboardHelpOpen) {
-            this.closeKeyboardHelp();
-        } else {
-            this.openKeyboardHelp();
-        }
-    }
-
-    openKeyboardHelp() {
-        this.keyboardHelpOpen = true;
-        document.addEventListener('keydown', this.onKeyboardHelpKeyDown, true);
-        showKeyboardHelp(this);
-    }
-
-    closeKeyboardHelp() {
-        if (!this.keyboardHelpOpen) return;
-        this.keyboardHelpOpen = false;
-        document.removeEventListener('keydown', this.onKeyboardHelpKeyDown, true);
-        hideKeyboardHelp();
-    }
 
     get analysisTree() {
         return this.tree.analysisTree;
@@ -772,6 +724,7 @@ export class AnalysisController extends GameController {
     }
 
     setServerAnalysisVisibility(visible: boolean): void {
+        if (!variantAllowsComputerAnalysis(this.variant.name)) return;
         this.showServerAnalysis = visible;
         updateMovelist(this, true, false);
         const chartEl = document.getElementById('chart-analysis');
@@ -1361,16 +1314,20 @@ export class AnalysisController extends GameController {
 
         this.result = msg.result;
         this.status = msg.status;
+        this.endReason = msg.endReason;
 
         if (msg.steps.length > 1) {
             this.steps = [];
+            const computerAnalysis = variantAllowsComputerAnalysis(this.variant.name);
             msg.steps.forEach(step => {
-                if (step.analysis !== undefined) {
+                if (computerAnalysis && step.analysis !== undefined) {
                     step.ceval = step.analysis;
                     const scoreStr = this.buildScoreStr(step.turnColor === 'white' ? 'w' : 'b', step.analysis);
                     step.scoreStr = scoreStr;
                 }
-                this.steps.push(step);
+                this.steps.push(
+                    computerAnalysis ? step : { ...step, analysis: undefined, ceval: undefined, scoreStr: undefined },
+                );
             });
             this.recordedMainlinePly = msg.steps.length - 1;
             this.initAnalysisTreeAtPly(Math.min(this.ply, this.steps.length - 1));
@@ -1469,7 +1426,7 @@ export class AnalysisController extends GameController {
     }
 
     onFSFline = (line: string) => {
-        if (this.destroyed) return;
+        if (this.destroyed || !variantAllowsComputerAnalysis(this.variant.name)) return;
         if (this.fsfDebug) console.debug('--->', line);
 
         if (this.analysisExtension?.onEngineLine?.(line)) return;
@@ -2230,7 +2187,7 @@ export class AnalysisController extends GameController {
     }
 
     refreshPgnView() {
-        if (!this.analysisContext.capabilities.engineTools) return;
+        if (!this.analysisContext.capabilities.positionMetadata || this.embed) return;
         const container = document.getElementById('pgntext');
         if (!container) return;
         this.vpgn = patch(this.vpgn ?? container, h('div#pgntext', this.getPgn()));
@@ -2432,7 +2389,7 @@ export class AnalysisController extends GameController {
     };
 
     private onMsgAnalysis = (msg: MsgAnalysis) => {
-        if (msg['ceval']['s'] === undefined) return;
+        if (!variantAllowsComputerAnalysis(this.variant.name) || msg['ceval']['s'] === undefined) return;
 
         const scoreStr = this.buildScoreStr(msg.color, msg.ceval);
         const displayEvaluation = this.shouldDisplayAnalysisEvaluation({
@@ -2474,6 +2431,7 @@ export class AnalysisController extends GameController {
 
     // User running a fishnet worker asked new server side analysis with chat message: !analysis
     private onMsgRequestAnalysis = () => {
+        if (!this.analysisContext.capabilities.serverAnalysisRequest) return;
         this.steps.forEach(step => {
             step.analysis = undefined;
             step.ceval = undefined;

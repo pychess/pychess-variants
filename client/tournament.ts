@@ -5,6 +5,7 @@ import { Api } from 'chessgroundx/api';
 
 import { JSONObject, PyChessModel } from './types';
 import { _ } from './i18n';
+import { colorName } from './variantColor';
 import { patch } from './document';
 import { ariaHiddenAttr } from './accessibility/aria';
 import { alertDialog } from './alertDialog';
@@ -340,11 +341,11 @@ export class TournamentController implements ChatController {
             h('tr', [h('th', _('Average rating')), h('td', Math.round(msg.sumRating / msg.nbPlayers))]),
             h('tr', [h('th', _('Games played')), h('td', msg.nbGames)]),
             h('tr', [
-                h('th', _('%1 wins', _(this.variant.colors.first))),
+                h('th', _('%1 wins', colorName(this.variant.colors.first))),
                 h('td', this.calcRate(msg.nbGames, msg.wWin)),
             ]),
             h('tr', [
-                h('th', _('%1 wins', _(this.variant.colors.second))),
+                h('th', _('%1 wins', colorName(this.variant.colors.second))),
                 h('td', this.calcRate(msg.nbGames, msg.bWin)),
             ]),
             h('tr', [h('th', _('Draws')), h('td', this.calcRate(msg.nbGames, msg.draw))]),
@@ -451,10 +452,9 @@ export class TournamentController implements ChatController {
                             return h('score.point.empty', '\u00a0');
                         }
                         let score = Array.isArray(s) ? s[0] : s;
-                        if (this.system > 0 && score !== '*' && score !== '-' && this.variant.name !== 'janggi')
-                            score = score / 2;
-                        const pointKlass = this.system > 0 ? '.point' : '';
                         const isNumericScore = typeof score === 'number';
+                        if (this.system > 0 && isNumericScore && this.variant.name !== 'janggi') score = score / 2;
+                        const pointKlass = this.system > 0 ? '.point' : '';
                         const resultKlass =
                             this.system > 0 && isNumericScore
                                 ? score >= 1

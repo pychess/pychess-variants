@@ -61,7 +61,6 @@ import logger
 from bug.utils_bug import handle_accept_seek_bughouse, handle_leave_seek_bughouse
 from catalogued.variants import can_create_catalogued_seek, catalogued_variant_games_are_persisted
 from lobby_spotlights import lobby_spotlights
-from pychess_global_app_state_utils import get_app_state
 from seek import (
     ACTIVE_DIRECT_CHALLENGE_STATUSES,
     ANON_RESTRICTED_SEEK_MESSAGE,
@@ -87,18 +86,14 @@ from utils import (
     remove_seek,
     send_bot_game_start_unless_streaming,
 )
-from variants import get_server_variant, is_catalogued_variant
+from variants import UNSUPPORTED_FSF_SEARCH_VARIANTS, get_server_variant, is_catalogued_variant
 from websocket_utils import get_user, process_ws, ws_send_json, ws_send_json_many
 from ws_structs import LOBBY_TYPED_DECODERS
 
 log = logging.getLogger(__name__)
 
-UNSUPPORTED_FSF_AI_VARIANTS = ("fogofwar", "fogofwardouble", "laotzu", "jieqi")
-# The BOT API streams the full position and move history and does not run
-# submitted moves through Game.legal_moves, so it cannot honour these
-# variants' visibility or drop rules. Keyed on the server name (variant +
-# "960") so a randomized form can be closed without touching the plain one.
-# Random-Mover plays them in-process and is unaffected.
+# The BOT API streams the full position and move history. Use server names
+# to block the randomized fog variants. Random-Mover plays in-process.
 UNSUPPORTED_BOT_API_VARIANTS = (
     "fogofwar960",
     "fogofwardouble",
@@ -175,18 +170,22 @@ async def direct_challenge_block_message(
 
 
 async def lobby_socket_handler(request: web.Request) -> web.StreamResponse:
-    app_state = get_app_state(request.app)
     session = await aiohttp_session.get_session(request)
     user = await get_user(session, request)
     logger.set_log_context("username", user.username)
     logger.set_log_context("gameId", "lobby")
 
     ws = await process_ws(
-        session, request, user, init_ws, process_message, typed_decoders=LOBBY_TYPED_DECODERS
+        session,
+        request,
+        user,
+        init_ws,
+        process_message,
+        typed_decoders=LOBBY_TYPED_DECODERS,
+        on_close=finally_logic,
     )
     if ws is None:
         return web.HTTPFound("/")
-    await finally_logic(app_state, ws, user)
     return ws
 
 
@@ -231,12 +230,10 @@ async def finally_logic(
             user.update_online()
             if len(user.lobby_sockets) == 0:
                 app_state.lobby.lobbysockets.pop(user.username, None)
+                if not user.online:
+                    app_state.lobby.schedule_online_count()
 
         await schedule_abandon_if_waiting_for_round_socket()
-
-        # not connected to lobby socket and not connected to game socket
-        if user.is_user_active_in_game() and len(user.lobby_sockets) == 0:
-            await app_state.lobby.lobby_broadcast_u_cnt()
 
         if (user.game_in_progress is not None) or len(user.lobby_sockets) == 0:
             user.update_auto_pairing(ready=False)
@@ -327,7 +324,7 @@ async def handle_create_ai_challenge(
     profileid = data["profileid"]
     engine = app_state.users[profileid]
     force_random_mover = (
-        variant in UNSUPPORTED_FSF_AI_VARIANTS
+        variant in UNSUPPORTED_FSF_SEARCH_VARIANTS
         or data["rm"]
         or (engine is None)
         or (not engine.online)
@@ -512,6 +509,10 @@ async def handle_create_bot_challenge(
     engine = await app_state.users.get(profileid)
 
     if (engine is None) or (not engine.online):
+        return
+
+    if data["variant"] == "chushogi" and engine.username != "Random-Mover":
+        await ws_send_json(ws, {"type": "error", "message": BOT_UNSUPPORTED_VARIANT_MESSAGE})
         return
 
     bot_variant = data["variant"] + ("960" if data["chess960"] else "")
@@ -736,15 +737,7 @@ async def send_lobby_user_connected(
     game_count_response: LobbyCountMessage = {"type": "g_cnt", "cnt": app_state.g_cnt[0]}
     await ws_send_json(ws, game_count_response)
 
-    # send user count
-    if user.is_user_active_in_game() == 0:
-        await app_state.lobby.lobby_broadcast_u_cnt()
-    else:
-        user_count_response: LobbyCountMessage = {
-            "type": "u_cnt",
-            "cnt": app_state.online_count(),
-        }  # todo: duplicated message definition also in lobby_broadcast_u_cnt
-        await ws_send_json(ws, user_count_response)
+    await app_state.lobby.lobby_broadcast_u_cnt(joining=ws)
 
     # send auto pairing count
     auto_pairing_count: LobbyCountMessage = {

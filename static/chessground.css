@@ -31,6 +31,22 @@
   --mini-board-width: 320px;
 }
 
+.cg-wrap.cg-chushogi {
+    padding-bottom: 100%;
+    --cg-board-files: 12;
+    --cg-board-ranks: 12;
+}
+
+.cg-wrap.cg-chushogi.mini {
+    --mini-board-width: 336px;
+}
+
+.cg-chushogi cg-board square,
+.cg-wrap.cg-chushogi piece {
+    width: calc(100% / 12);
+    height: calc(100% / 12);
+}
+
 /* 10x10 shogi */
 .cg-wrap.cg-shogi10x10 {
     padding-bottom: calc(1200 * 100% / 1100);

@@ -1,0 +1,39 @@
+summary: Stream bot account events
+description: |
+  Keep this stream open to receive incoming `challenge` and `gameStart`
+  events. Use `challenge.id` to accept or decline an invitation, and open a
+  game stream using `game.id` when you receive `gameStart`. `ping` events
+  are keepalives.
+
+tags: [Bots]
+operationId: streamBotEvents
+security:
+  - BotToken: []
+
+parameters:
+  - name: X-PyChess-Bot-Capabilities
+    in: header
+    required: true
+    description: |
+      A JSON object with `version: 1` and a `variants` array of supported variant
+      keys. Use `chess` or `standard` for standard chess. An optional `engine`
+      object can report its `name` and `author`. The header is limited to 6 KiB.
+    schema:
+      type: string
+    example: '{"version":1,"variants":["chess","xiangqi"]}'
+
+responses:
+  "200":
+    description: A stream of newline-delimited JSON events.
+    content:
+      application/x-ndjson:
+        schema:
+          type: string
+        example: |
+          {"type":"ping"}
+          {"type":"challenge","challenge":{"id":"abcd1234","challenger":{"name":"Alice","rating":1600,"title":""},"variant":{"key":"standard"},"rated":false,"timeControl":{"type":"clock","limit":180,"increment":2},"color":"random","finalColor":"white","speed":"blitz","perf":{"name":"chess"},"level":0,"chess960":false}}
+          {"type":"gameStart","game":{"id":"abcd1234","skill_level":"0","chess960":"False"}}
+  "400":
+    description: The capability header is missing, malformed, or lists no supported variants.
+  "403":
+    $ref: "#/components/responses/BotForbidden"

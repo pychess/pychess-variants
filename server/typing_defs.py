@@ -74,6 +74,7 @@ class UserDocument(TypedDict, total=False):
     cvf: list[str]
     oauth_id: str
     oauth_provider: str
+    oauthSubject: str
     security: dict[str, object]
 
 
@@ -270,11 +271,13 @@ class GameBoardResponse(TypedDict):
     variant: str
     status: int
     result: str
+    endReason: NotRequired[str]
     fen: str
     lastMove: str | None
     tp: str
     steps: list[GameStep]
     history: NotRequired[GameDisplayHistory]
+    legalMoves: NotRequired[list[str]]
     check: bool
     ply: int
     positionId: NotRequired[str]
@@ -287,7 +290,6 @@ class GameBoardResponse(TypedDict):
     ct: Crosstable | str
     berserk: dict[str, bool]
     by: str
-    legalMoves: NotRequired[list[str]]
     jieqiCaptures: NotRequired[list[str]]
     jieqiCaptureStack: NotRequired[list[str | None]]
     takeback: NotRequired[bool]
@@ -297,6 +299,7 @@ class GameEndResponse(TypedDict):
     type: Literal["gameEnd"]
     status: int
     result: str
+    endReason: NotRequired[str]
     gameId: str
     pgn: str
     ct: NotRequired[Crosstable | str]
@@ -660,6 +663,7 @@ class ViewContext(TypedDict, total=False):
     bot_supported_variants: str
     lichess_id: str
     lishogi_id: str
+    lixiangqi_id: str
     oauth_username_selection: Mapping[str, str | None] | None
     bot_tokens: list[Mapping[str, object]]
     bot_account_title: str

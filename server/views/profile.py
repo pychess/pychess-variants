@@ -209,6 +209,9 @@ async def profile(request: web.Request) -> ViewContext:
     context["lishogi_id"] = (
         profile_user.oauth_id if profile_user.oauth_provider == "lishogi" else ""
     )
+    context["lixiangqi_id"] = (
+        profile_user.oauth_id if profile_user.oauth_provider == "lixiangqi" else ""
+    )
     context["profile_teams"] = []
     context["profile_simul_count"] = 0
     context["profile_study_count"] = 0

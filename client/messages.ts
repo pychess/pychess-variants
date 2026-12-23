@@ -104,13 +104,13 @@ export interface MsgBoard {
     tp: string;
     uci_usi: string;
     result: string;
+    endReason?: string;
     steps: Step[];
     history?: GameDisplayHistory;
+    // Server-authoritative destinations for variants that need them.
+    legalMoves?: string[];
     twoBoardHistory?: TwoBoardDisplayHistory;
     berserk: { w: boolean; b: boolean };
-    // Server-authoritative move list, sent only to the player to move in
-    // variants whose legality the client cannot derive from the masked FEN.
-    legalMoves?: string[];
     jieqiCaptures?: string[];
     // Per-move captured fake identities for Jieqi; only populated for the viewer during play.
     jieqiCaptureStack?: Array<string | null>;
@@ -156,6 +156,7 @@ export interface MsgGameEnd {
     /*"type": "gameEnd"*/
     status: number;
     result: string;
+    endReason?: string;
     gameId: string;
     pgn: string;
     ct: CrossTable;

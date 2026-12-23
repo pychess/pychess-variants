@@ -1,0 +1,29 @@
+summary: Decline an incoming bot challenge
+description: Decline an invitation addressed to this bot.
+
+tags: [Bots]
+operationId: declineBotChallenge
+security:
+  - BotToken: []
+
+parameters:
+  - $ref: "#/components/parameters/BotChallengeId"
+
+requestBody:
+  content:
+    application/x-www-form-urlencoded:
+      schema:
+        type: object
+        properties:
+          reason:
+            type: string
+            description: Optional reason code or custom message shown to the challenger.
+            example: variant
+
+responses:
+  "200":
+    $ref: "#/components/responses/BotOK"
+  "403":
+    $ref: "#/components/responses/BotForbidden"
+  "404":
+    description: Challenge not found.

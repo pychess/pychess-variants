@@ -6,6 +6,7 @@ import type { TwoBoardController } from '../twoBoardCtrl';
 import { premove } from 'chessgroundx/premove';
 import { predrop } from 'chessgroundx/predrop';
 import { uci2LastMove } from '@/chess';
+import { showPosition } from '../../accessibility/accessibility';
 
 export class GameControllerBughouse extends GameController {
     /* Narrowed from the base's `BoardName`, which carries the single-board page's `''`. A
@@ -43,6 +44,15 @@ export class GameControllerBughouse extends GameController {
     doSendMove(move: string) {
         this.ply++;
         this.parent.sendMove(this, move);
+    }
+
+    // The page's dialog, the same as its own '?' opens.
+    override openKeyboardHelp(): void {
+        this.parent.openKeyboardHelp();
+    }
+
+    override keyboardMoveCommands() {
+        return this.parent.boardKeyboardMoveCommands(this);
     }
 
     override cancelPromotionInput(): void {
@@ -241,7 +251,7 @@ export class GameControllerBughouse extends GameController {
 
     // The game status belongs to both boards, so the parent reports it (on one board only).
     updateBoardSummary(lastMove: string | undefined): void {
-        this.boardSummary.setPosition(this.chessground.state.boardState, lastMove);
+        showPosition(this, lastMove);
     }
 
     renderState = () => {

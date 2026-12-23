@@ -12,6 +12,7 @@ import type { AnalysisTreeNode } from '../analysis/analysisTree';
 import { boardSettings } from '../boardSettings';
 import { uci2cg } from '../chess';
 import { _ } from '../i18n';
+import { colorName } from '../variantColor';
 import { setLinkifiedText } from '../richTextEnhance';
 import { StudyGamebookPlayController, type StudyGamebookPlayState } from './studyGamebookPlay';
 
@@ -345,7 +346,9 @@ export class StudyGamebookPlayback {
     }
 
     private turnColorLabel(): string {
-        return _(this.ctrl.turnColor === 'white' ? this.ctrl.variant.colors.first : this.ctrl.variant.colors.second);
+        return colorName(
+            this.ctrl.turnColor === 'white' ? this.ctrl.variant.colors.first : this.ctrl.variant.colors.second,
+        );
     }
 
     private feedback(state: StudyGamebookPlayState): HTMLElement {

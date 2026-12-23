@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterable, Iterator
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
+import chushogi
 from const import CATEGORIES
 from variants import JANGGI_VARIANTS, catalogued_variant_random_start, is_catalogued_variant
 
@@ -177,6 +178,14 @@ class FairyBoard:
             if initial_color is not None
             else _color_from_initial_fen(self.initial_fen, self.variant)
         )
+        self._chu: chushogi.Game | None = None
+        self._chu_moves: list[str] = []
+        self._chu_initial_fen = self.initial_fen
+        if self.variant == "chushogi":
+            self._chu = chushogi.Game(self.initial_fen)
+            self.initial_fen = self._chu.fen()
+            self._chu_initial_fen = self.initial_fen
+            self.nnue = False
         self.fen = self.initial_fen
         self.manual_count = count_started != 0
         self.count_started = count_started
@@ -200,6 +209,9 @@ class FairyBoard:
     @staticmethod
     def start_fen(variant: str | None, chess960=False, disabled_fen=""):
         normalized_variant, normalized_chess960 = _normalize_variant_and_chess960(variant, chess960)
+
+        if normalized_variant == "chushogi":
+            return chushogi.START_FEN
 
         if normalized_variant in ("checkshogi", "karouk"):
             # Their inherited FENs have an implicit one-check limit.
@@ -262,8 +274,26 @@ class FairyBoard:
         else:
             return -1
 
+    def _sync_chu(self) -> chushogi.Game:
+        game = self._chu
+        assert game is not None
+        if (
+            self._chu_initial_fen != self.initial_fen
+            or self.move_stack[: len(self._chu_moves)] != self._chu_moves
+        ):
+            game = chushogi.Game(self.initial_fen)
+            self._chu = game
+            self._chu_initial_fen = self.initial_fen
+            self._chu_moves = []
+        for move in self.move_stack[len(self._chu_moves) :]:
+            game.push(move)
+            self._chu_moves.append(move)
+        return game
+
     @property
     def initial_sfen(self):
+        if self._chu is not None:
+            return chushogi.Position.from_fen(self.initial_fen).sfen()
         return self.sf.get_fen(self.variant, self.initial_fen, [], False, True)
 
     def set_jieqi_initial_pieces(self, black_pieces, red_pieces):
@@ -274,6 +304,22 @@ class FairyBoard:
         self.jieqi_covered_pieces = dict(initial_mapping)
 
     def push(self, move, append=True, *, raise_on_error=True):
+        if self._chu is not None:
+            try:
+                parsed = chushogi.Move.parse(move)
+                if not append or parsed.uci() != move:
+                    raise ValueError(f"Expected a Chu Shogi move in Pychess coordinates: {move}")
+                game = self._sync_chu()
+                game.push(parsed)
+            except ValueError:
+                if raise_on_error:
+                    raise
+                return False
+            self.move_stack.append(move)
+            self._chu_moves.append(move)
+            self.ply += 1
+            self.fen, self.color = game.fen(), int(game.turn)
+            return True
         previous_fen = self.fen
         previous_color = self.color
         previous_ply = self.ply
@@ -325,6 +371,16 @@ class FairyBoard:
         return True
 
     def pop(self, remove=True):
+        if self._chu is not None:
+            if not remove:
+                raise ValueError("Chu Shogi takeback requires removing a move")
+            game = self._sync_chu()
+            game.pop()
+            self.move_stack.pop()
+            self._chu_moves.pop()
+            self.ply -= 1
+            self.fen, self.color = game.fen(), int(game.turn)
+            return
         if remove and not self.move_stack:
             raise IndexError("pop from empty list")
 
@@ -354,10 +410,16 @@ class FairyBoard:
         if jieqi_mapping is not None:
             self.jieqi_covered_pieces = jieqi_mapping
 
-    def get_san(self, move):
-        return self.sf.get_san(self.variant, self.fen, move, self.chess960, self.notation)
+    def get_san(self, move: str, notation: int | None = None) -> str:
+        if self._chu is not None:
+            return chushogi.san(self._sync_chu().position, chushogi.Move.parse(move))
+        if notation is None:
+            notation = self.notation
+        return self.sf.get_san(self.variant, self.fen, move, self.chess960, notation)
 
     def has_legal_move(self):
+        if self._chu is not None:
+            return bool(self.cached_legal_moves())
         if self.legal_moves_need_history:
             return (
                 len(
@@ -371,6 +433,8 @@ class FairyBoard:
             return bool(self.legal_moves())
 
     def legal_moves(self):
+        if self._chu is not None:
+            return [move.uci() for move in self._sync_chu().legal_moves()]
         # move legality can depend on history, e.g., passing and bikjang
         if self.legal_moves_need_history:
             return self.sf.legal_moves(
@@ -408,6 +472,8 @@ class FairyBoard:
         return cached[1]
 
     def legal_moves_no_history(self):
+        if self._chu is not None:
+            return [move.uci() for move in chushogi.Game(self.fen).legal_moves()]
         # move legality can depend on history, but for bughouse we can't recreate history so we need this version
         return self.sf.legal_moves(self.variant, self.fen, [], self.chess960)
 
@@ -421,12 +487,18 @@ class FairyBoard:
         return {move[2:4] for move in self.cached_legal_moves() if "@" not in move}
 
     def is_checked(self):
+        if self._chu is not None:
+            return self._sync_chu().is_check()
         return self.sf.gives_check(self.variant, self.fen, [], self.chess960)
 
     def insufficient_material(self):
+        if self._chu is not None:
+            return False, False  # The library adjudicates material endings in outcome().
         return self.sf.has_insufficient_material(self.variant, self.fen, [], self.chess960)
 
     def is_immediate_game_end(self):
+        if self._chu is not None:
+            return self._sync_chu().outcome() is not None, self.game_result()
         if self.movelist_supported:
             immediate_end, result = self.sf.is_immediate_game_end(
                 self.variant, self.initial_fen, self.move_stack, self.chess960
@@ -437,7 +509,12 @@ class FairyBoard:
             )
         return immediate_end, result
 
+    def chushogi_outcome(self) -> chushogi.Outcome | None:
+        return self._sync_chu().outcome() if self._chu is not None else None
+
     def is_optional_game_end(self):
+        if self._chu is not None:
+            return False, 0
         if self.movelist_supported:
             return self.sf.is_optional_game_end(
                 self.variant,
@@ -460,6 +537,12 @@ class FairyBoard:
         return optional_end and result == 0
 
     def game_result(self):
+        if self._chu is not None:
+            game = self._sync_chu()
+            outcome = game.outcome()
+            if outcome is None or outcome.winner is None:
+                return 0
+            return 32000 if outcome.winner == game.turn else -32000
         if self.movelist_supported:
             return self.sf.game_result(
                 self.variant, self.initial_fen, self.move_stack, self.chess960
@@ -468,12 +551,16 @@ class FairyBoard:
             return self.sf.game_result(self.variant, self.fen, [], self.chess960)
 
     def game_result_no_history(self):
+        if self._chu is not None:
+            return FairyBoard("chushogi", self.fen).game_result()
         return self.sf.game_result(self.variant, self.fen, [], self.chess960)
 
     def piece_to_partner(self, move):
         return self.sf.piece_to_partner(self.variant, self.fen, [move], self.chess960)
 
     def print_pos(self):
+        if self._chu is not None:
+            return str(self._sync_chu().position)
         print()
         uni_pieces = {
             "R": "♜",
@@ -823,16 +910,51 @@ def get_fog_fen(
     return fen
 
 
+@lru_cache(maxsize=256)
+def _chu_san_moves(fen: str, moves: tuple[str, ...]) -> tuple[str, ...]:
+    game = chushogi.Game(fen)
+    notation = []
+    for text in moves:
+        move = chushogi.Move.parse(text)
+        notation.append(chushogi.san(game.position, move))
+        game.push(move)
+    return tuple(notation)
+
+
 def get_san_moves(variant, fen, mlist, chess960, notation):
     normalized_variant, normalized_chess960 = _normalize_variant_and_chess960(variant, chess960)
+    if normalized_variant == "chushogi":
+        return list(_chu_san_moves(fen, tuple(mlist)))
     if normalized_variant == "alice":
         return sf_alice.get_san_moves(normalized_variant, fen, mlist, normalized_chess960, notation)
     else:
         return sf.get_san_moves(normalized_variant, fen, mlist, normalized_chess960, notation)
 
 
+def normalized_fen(variant, fen, chess960):
+    """Return the engine's own form of fen, or fen itself if the engine rejects it.
+
+    The engine fills in fields a FEN may leave out and puts variant extras, such as
+    the three-check counter, in its standard place, so the last field is always the
+    fullmove number.
+    """
+    normalized_variant, normalized_chess960 = _normalize_variant_and_chess960(variant, chess960)
+    if normalized_variant == "chushogi":
+        try:
+            return chushogi.Position.from_fen(fen or chushogi.START_FEN).fen()
+        except ValueError:
+            return fen
+    engine = sf_alice if normalized_variant == "alice" else sf
+    try:
+        return engine.get_fen(normalized_variant, fen, [], normalized_chess960)
+    except Exception:
+        return fen
+
+
 def validate_fen(fen, variant, chess960):
     normalized_variant, normalized_chess960 = _normalize_variant_and_chess960(variant, chess960)
+    if normalized_variant == "chushogi":
+        return FEN_OK if not chess960 and chushogi.validate_fen(fen) else 0
     if normalized_variant == "alice":
         return sf_alice.validate_fen(fen, normalized_variant, normalized_chess960)
     else:
