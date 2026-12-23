@@ -27,6 +27,7 @@ beforeEach(() => jest.clearAllMocks());
 function controller() {
     return Object.assign(Object.create(AnalysisController.prototype), {
         gameId: 'game1234',
+        variant: { name: 'chess' },
         analysisContext: { capabilities: { usesRoundSocket: true } },
         steps: [root],
         ply: 0,

@@ -2396,6 +2396,11 @@ export const noPuzzleVariants = [
 export const twoBoarsVariants = variants.filter(v => VARIANTS[v].twoBoards);
 export const unsupportedAiVariants = ['fogofwar', 'jieqi'];
 
+export function variantAllowsComputerAnalysis(name: string | undefined): boolean {
+    const variant = name === undefined ? undefined : VARIANTS[name];
+    return name !== 'chushogi' && !variant?.hiddenInfo && !variant?.replayOnly;
+}
+
 export const devVariants = ['borderlands', 'chushogi', 'cwda', 'makbug', 'supply'];
 export const CATALOGUED_VARIANT_ICON = '☐';
 

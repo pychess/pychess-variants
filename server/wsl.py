@@ -86,13 +86,12 @@ from utils import (
     remove_seek,
     send_bot_game_start_unless_streaming,
 )
-from variants import get_server_variant, is_catalogued_variant
+from variants import UNSUPPORTED_FSF_SEARCH_VARIANTS, get_server_variant, is_catalogued_variant
 from websocket_utils import get_user, process_ws, ws_send_json, ws_send_json_many
 from ws_structs import LOBBY_TYPED_DECODERS
 
 log = logging.getLogger(__name__)
 
-UNSUPPORTED_FSF_AI_VARIANTS = ("fogofwar", "jieqi", "chushogi")
 BOT_LOBBY_ACTION_MESSAGE = "BOT accounts cannot create or join lobby games."
 BOT_UNSUPPORTED_VARIANT_MESSAGE = "This BOT does not support the selected variant."
 CATALOGUED_CASUAL_ONLY_MESSAGE = (
@@ -316,7 +315,7 @@ async def handle_create_ai_challenge(
     profileid = data["profileid"]
     engine = app_state.users[profileid]
     force_random_mover = (
-        variant in UNSUPPORTED_FSF_AI_VARIANTS
+        variant in UNSUPPORTED_FSF_SEARCH_VARIANTS
         or data["rm"]
         or (engine is None)
         or (not engine.online)

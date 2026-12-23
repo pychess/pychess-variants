@@ -21,6 +21,7 @@ from catalogued.variants import catalogued_variant_allows_fishnet
 from const import ANALYSIS
 from fairy.fairy_board import FairyBoard
 from typing_defs import AnalysisStep, FishnetAnalysisItem, FishnetWork
+from variants import UNSUPPORTED_FSF_SEARCH_VARIANTS
 from websocket_utils import ws_send_json_many
 
 from study.annotations import StudyAnnotations, StudyComment
@@ -220,6 +221,9 @@ async def request_study_server_analysis(
     study, chapter = loaded
     if not can_write_study(study, username):
         return StudyAnalysisRequestResult("forbidden")
+
+    if chapter.variant in UNSUPPORTED_FSF_SEARCH_VARIANTS:
+        return StudyAnalysisRequestResult("variant_unavailable", chapter.server_eval)
 
     mainline = chapter.root.preferred_mainline()
     if len(mainline) < STUDY_ANALYSIS_MIN_MOVES:
