@@ -125,7 +125,7 @@ export function analysisUnderboard(
     };
 
     const tabs: VNode[] = [];
-    if (!isOngoingGame) {
+    if (!isOngoingGame && context.capabilities.evalCharts) {
         tabs.push(
             h(
                 'button.site-tab',
@@ -141,6 +141,8 @@ export function analysisUnderboard(
                 _('Computer analysis'),
             ),
         );
+    }
+    if (!isOngoingGame) {
         if (model.rated === '1') {
             tabs.push(
                 h(

@@ -535,22 +535,23 @@ class BoardStyleSettings extends NumberSettings {
             );
         }
 
-        const boardCSS = BOARD_FAMILIES[this.boardFamily].boardCSS;
+        const { boardCSS, boardCSSLabels } = BOARD_FAMILIES[this.boardFamily];
         // An uploaded board replaces the family's first theme; other themes
         // keep their existing indices and remain available in the chooser.
         for (let i = this.variant.hasBoard ? 1 : 0; i < boardCSS.length; i++) {
+            const label = boardCSSLabels?.[boardCSS[i]];
             boards.push(
                 h('input#board' + i, {
                     on: { change: evt => (this.value = Number((evt.target as HTMLInputElement).value)) },
                     props: { type: 'radio', name: 'board', value: i },
-                    attrs: { checked: vboard === i, 'aria-label': boardCSS[i] },
+                    attrs: { checked: vboard === i, 'aria-label': label ? _(label) : boardCSS[i] },
                 }),
             );
             boards.push(
                 h(
                     'label.board.board' + i + '.' + this.boardFamily,
                     {
-                        attrs: { for: 'board' + i },
+                        attrs: { for: 'board' + i, ...(label ? { title: _(label) } : {}) },
                         style: { backgroundImage: `url('/static/images/board/${boardCSS[i]}')` },
                     },
                     '',
@@ -595,6 +596,7 @@ class PieceStyleSettings extends NumberSettings {
         const previewRole = this.variant?.pieceRow.white[0] ?? this.variant?.kingRoles[0] ?? 'k-piece';
         for (const { idx } of pieceCSS) {
             const css = selectedPieceCSS(this.pieceFamily, idx, this.variant);
+            const label = PIECE_FAMILIES[this.pieceFamily].pieceCSSLabels?.[css];
             const previewClass = css === 'letters' ? 'piece99' : css === 'invisible' ? 'piece98' : 'piece' + idx;
             const isCataloguedPreview = !!this.variant && isCataloguedPreviewStyle(this.pieceFamily, css);
             if (isCataloguedPreview) ensurePieceCSS(this.boardSettings.assetURL, this.pieceFamily, css);
@@ -602,14 +604,14 @@ class PieceStyleSettings extends NumberSettings {
                 h('input#piece' + idx, {
                     on: { change: e => (this.value = Number((e.target as HTMLInputElement).value)) },
                     props: { type: 'radio', name: 'piece', value: idx },
-                    attrs: { checked: checkedPiece === idx, 'aria-label': css },
+                    attrs: { checked: checkedPiece === idx, 'aria-label': label ? _(label) : css },
                 }),
             );
             pieces.push(
                 h(
                     'label.piece.' + previewClass + '.' + this.pieceFamily,
                     {
-                        attrs: { for: 'piece' + idx },
+                        attrs: { for: 'piece' + idx, ...(label ? { title: _(label) } : {}) },
                         class: isCataloguedPreview
                             ? {
                                   'catalogued-custom-preview': css.startsWith('custom'),

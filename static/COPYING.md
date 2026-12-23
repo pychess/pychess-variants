@@ -28,6 +28,13 @@ static/images/pieces/ataxx/* | pychess-variants contributors | [AGPLv3+](https:/
 static/images/pieces/atopdown/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
 static/images/pieces/chak/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
 static/images/pieces/chennis/* | Couch Tomato | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
+static/images/pieces/chushogi/ryoko-1kanji/* | nexxogen and Lishogi contributors | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [Ryoko 1-Kanji for Chu Shogi](https://github.com/WandererXII/lishogi/tree/master/ui/%40build/pieces/assets/chushogi/ryoko_1kanji)
+static/images/pieces/chushogi/eigetsu-gyoryu/* | Eigetsu, Gyoryu, Olekaze, Portella, Couch Tomato | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt), Portella background [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) | [Eigetsu Gyoryu submission and credits](https://github.com/WandererXII/lishogi/issues/733)
+static/images/pieces/chushogi/czech/* | Eventlesstew | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) | [Chu Shogi Czech set](https://github.com/WandererXII/lishogi/issues/791), from the Lishogi repository
+static/images/pieces/chushogi/international*/* | [Couch Tomato](https://github.com/CouchTomato87/InternationalizedPieces) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | International and International (black and white) [from Lishogi](https://github.com/WandererXII/lishogi/tree/master/ui/%40build/pieces/assets/chushogi)
+static/images/pieces/chushogi/firi/* | [James Faure](https://github.com/jfaure/Firi-pieceset), based in part on Couch Tomato's International (black and white) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Firi's Chu Shogi artwork from Lishogi
+static/images/pieces/chushogi/alfaerie/* | David Howe, H. G. Muller, Greg Strong, and amdewitt | [Original artwork usage grant](https://www.chessvariants.com/graphics.dir/alfaerie/index.html), [Chu Shogi adaptation offered for reuse with credit](https://github.com/WandererXII/lishogi/issues/995) | Alfaerie's Chu Shogi artwork from Lishogi
+static/images/pieces/chushogi/greenwade/* | Bob Greenwade and amdewitt | Original artwork as for the Shogi Greenwade set, [Chu Shogi adaptation offered for reuse with credit](https://github.com/WandererXII/lishogi/issues/995) | Lishogi's Chu Shogi adaptation of [Bob Greenwade's SVG Library](https://www.chessvariants.com/graphics.dir/svg/Greenwade/index.html)
 static/images/pieces/disguised/* | danegraphics | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) | From lichess
 static/images/pieces/dubrovny/* | sadsnake1 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) | From lichess
 static/images/pieces/empire/* | Couch Tomato | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
@@ -73,7 +80,9 @@ static/sound/sfx/* | [Enigmahack](https://github.com/Enigmahack) | [AGPLv3+](htt
 static/sound/silent/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
 static/sound/standard/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
 static/images/board/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
+static/images/board/ChuShogi{Blue,Gray}.png | Lishogi contributors, pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) | Palettes from [Lishogi's board themes](https://github.com/WandererXII/lishogi/blob/master/ui/common/style/shogiground/_board-theme.scss)
 static/images/trophy/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
+static/images/ShogiGuide/ChuShogiReference.png | Couch Tomato | Used with permission | From the [Lishogi Chu Shogi guide](https://lishogi.org/variant/chushogi)
 static/images/\*Guide/* | pychess-variants contributors | [AGPLv3+](https://www.gnu.org/licenses/agpl-3.0.txt) |
 static/images/bughouse.jpg | [Alexandre Duret-Lutz](https://www.flickr.com/photos/gadl/91700546) | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
 static/images/greenchess-logo.png | Uray M. János | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.en) | From [Green Chess](https://greenchess.net/info.php?item=downloads)

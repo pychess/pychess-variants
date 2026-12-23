@@ -1,3 +1,4 @@
+import { CHUSHOGI_START } from './chushogi';
 import { h, InsertHook, VNode } from 'snabbdom';
 
 import * as cg from 'chessgroundx/types';
@@ -24,6 +25,7 @@ export interface BoardFamily {
     readonly dimensions: cg.BoardDimensions;
     readonly cg: string;
     readonly boardCSS: string[];
+    readonly boardCSSLabels?: Readonly<Record<string, string>>;
 }
 
 // Names keyed by piece letter ('r', '+p'); pieceName() translates them when shown,
@@ -32,6 +34,7 @@ export type PieceNameTable = Readonly<Record<string, string>>;
 
 export interface PieceFamily {
     readonly pieceCSS: string[];
+    readonly pieceCSSLabels?: Readonly<Record<string, string>>;
     // What its pieces are called, unless a variant names them otherwise
     readonly pieceNames?: PieceNameTable;
     // These styles draw at least one piece on ::before so its artwork can rotate
@@ -107,6 +110,18 @@ export const BOARD_FAMILIES: Record<string, BoardFamily> = {
             'sittuyinGrainBrown.svg',
             'sittuyinWood.png',
         ],
+    },
+    chushogi12x12: {
+        dimensions: { width: 12, height: 12 },
+        cg: 'cg-chushogi',
+        boardCSS: ['chushogi.svg', 'ChuShogiKaya.webp', 'ChuShogiOak.webp', 'ChuShogiBlue.png', 'ChuShogiGray.png'],
+        boardCSSLabels: {
+            'chushogi.svg': 'Classic',
+            'ChuShogiKaya.webp': 'Kaya wood',
+            'ChuShogiOak.webp': 'Oak',
+            'ChuShogiBlue.png': 'Blue',
+            'ChuShogiGray.png': 'Gray',
+        },
     },
     shogi10x10: {
         dimensions: { width: 10, height: 10 },
@@ -348,6 +363,30 @@ export const PIECE_FAMILIES: Record<string, PieceFamily> = {
         pieceCSS: ['sittuyins', 'sittuyinkagr', 'sittuyinkabr', 'sittuyinm', 'sittuyini', 'sittuyincb', 'disguised'],
     },
     asean: { pieceCSS: ['aseani', 'aseanm', 'aseanc', 'aseans', 'aseancb', 'disguised'], pieceNames: CHESS_NAMES },
+    chushogi: {
+        pieceCSS: [
+            'ryoko-1kanji',
+            'eigetsu-gyoryu',
+            'czech',
+            'international',
+            'international-bw',
+            'firi',
+            'alfaerie',
+            'greenwade',
+            'disguised',
+        ],
+        pieceCSSLabels: {
+            'ryoko-1kanji': 'Ryoko 1-Kanji',
+            'eigetsu-gyoryu': 'Eigetsu Gyoryu',
+            czech: 'Czech',
+            international: 'International',
+            'international-bw': 'International (black and white)',
+            firi: 'Firi',
+            alfaerie: 'Alfaerie',
+            greenwade: 'Greenwade',
+            disguised: 'Disguised',
+        },
+    },
     shogi: {
         pieceNames: SHOGI_NAMES,
         pieceCSS: [
@@ -1339,6 +1378,48 @@ export const VARIANTS: Record<string, Variant> = {
         ui: { counting: 'asean' },
     }),
 
+    chushogi: variant({
+        name: 'chushogi',
+        displayName: _('Chu Shogi'),
+        tooltip: _('12×12 Shogi with lions and two-step captures.'),
+        startFen: CHUSHOGI_START,
+        icon: '🦁',
+        boardFamily: 'chushogi12x12',
+        pieceFamily: 'chushogi',
+        notation: cg.Notation.SHOGI_ARBNUM,
+        colors: { first: 'Black', second: 'White' },
+        pieceRow: [
+            'k',
+            'g',
+            's',
+            'c',
+            'f',
+            'l',
+            'a',
+            'p',
+            'i',
+            't',
+            'e',
+            'o',
+            'x',
+            'n',
+            'q',
+            'm',
+            'v',
+            'r',
+            'b',
+            'h',
+            'd',
+        ],
+        promotion: {
+            type: 'shogi',
+            roles: ['g', 's', 'c', 'f', 'l', 'a', 'p', 'i', 't', 'e', 'o', 'x', 'm', 'v', 'r', 'b', 'h', 'd'],
+        },
+        rules: { defaultTimeControl: 'byoyomi' },
+        ui: { pieceSound: 'shogi' },
+        aiDisabled: true,
+        ratingEnabled: false,
+    }),
     shogi: variant({
         name: 'shogi',
         displayName: _('shogi'),
@@ -2295,6 +2376,7 @@ export const enabledVariants = variants.filter(v => !disabledVariants.includes(v
 
 // variants having 0 puzzle so far
 export const noPuzzleVariants = [
+    'chushogi',
     'placement',
     'shoshogi',
     'gorogoroplus',
@@ -2314,7 +2396,12 @@ export const noPuzzleVariants = [
 export const twoBoarsVariants = variants.filter(v => VARIANTS[v].twoBoards);
 export const unsupportedAiVariants = ['fogofwar', 'jieqi'];
 
-export const devVariants = ['borderlands', 'cwda', 'makbug', 'supply'];
+export function variantAllowsComputerAnalysis(name: string | undefined): boolean {
+    const variant = name === undefined ? undefined : VARIANTS[name];
+    return name !== 'chushogi' && !variant?.hiddenInfo && !variant?.replayOnly;
+}
+
+export const devVariants = ['borderlands', 'chushogi', 'cwda', 'makbug', 'supply'];
 export const CATALOGUED_VARIANT_ICON = '☐';
 
 export interface CataloguedVariantClientDocument {
@@ -3003,7 +3090,7 @@ function cataloguedCompatiblePieceSource(
 
     const clientVariantName = cataloguedClientVariantName(meta);
     return Object.values(VARIANTS)
-        .filter(variant => !cataloguedVariantNames.has(variant.name))
+        .filter(variant => variant.name !== 'chushogi' && !cataloguedVariantNames.has(variant.name))
         .map(variant => {
             const roles = variantPieceLetters(variant);
             return { variant, roles, identities: variantPieceIdentities(variant, roles) };
@@ -3238,7 +3325,7 @@ export function disabledVariantsForCreateMode(
     // bot/AI games, or hosting, where the generic single-board flow is used.
     if (createMode === 'playAI') return [...new Set([...twoBoarsVariants, ...unsupportedAiVariants])];
     if (createMode === 'playBOT') {
-        const disabled = new Set(twoBoarsVariants);
+        const disabled = new Set([...twoBoarsVariants, 'chushogi']);
         if (botSupportedVariants !== null) {
             Object.values(VARIANTS).forEach(variant => {
                 const supportsNormal = botSupportedVariants.has(variant.name);
@@ -3275,6 +3362,7 @@ export const variantGroups: { [key: string]: { variants: string[] } } = {
     shogi: {
         variants: [
             'shogi',
+            'chushogi',
             'shoshogi',
             'minishogi',
             'kyotoshogi',

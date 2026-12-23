@@ -146,7 +146,7 @@ def prepare_analysis_line(board: FairyBoard, pv: list[str]) -> list[AnalysisVari
         if move not in board.legal_moves():
             raise ValueError(f"Invalid Fishnet PV move: {move}")
         san = board.get_san(move)
-        san_san = board.sf.get_san(board.variant, board.fen, move, board.chess960, NOTATION_SAN)
+        san_san = board.get_san(move, NOTATION_SAN)
         board.push(move)
         prepared.append(
             {

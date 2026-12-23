@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">
+  <rect width="1200" height="1200" fill="#fdd775"/>
+  <path d="M1 1H1199V1199H1Z
+           M100 1V1199 M200 1V1199 M300 1V1199 M400 1V1199 M500 1V1199 M600 1V1199
+           M700 1V1199 M800 1V1199 M900 1V1199 M1000 1V1199 M1100 1V1199
+           M1 100H1199 M1 200H1199 M1 300H1199 M1 400H1199 M1 500H1199 M1 600H1199
+           M1 700H1199 M1 800H1199 M1 900H1199 M1 1000H1199 M1 1100H1199"
+        fill="none" stroke="#000" stroke-width="2.28"/>
+  <circle cx="400" cy="400" r="8.5"/>
+  <circle cx="800" cy="400" r="8.5"/>
+  <circle cx="400" cy="800" r="8.5"/>
+  <circle cx="800" cy="800" r="8.5"/>
+</svg>

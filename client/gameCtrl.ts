@@ -36,7 +36,7 @@ import { ChessgroundKeyboard } from './accessibility/chessgroundKeyboard';
 import { KeyboardMove } from './accessibility/keyboardMove';
 import type { KeyboardMoveCommands } from './accessibility/keyboardMoveCommands';
 import { placeAfter, showPosition } from './accessibility/accessibility';
-import { result } from './result';
+import { gameResultText } from './result';
 
 export abstract class GameController extends ChessgroundController implements ChatController {
     sock: WebsocketHeartbeatJs;
@@ -89,6 +89,7 @@ export abstract class GameController extends ChessgroundController implements Ch
     pgn: string;
     ply: number;
     result: string;
+    endReason?: string;
 
     // UI state
     vplayer0: VNode;
@@ -620,7 +621,7 @@ export abstract class GameController extends ChessgroundController implements Ch
 
     // A page without a game (a bare analysis board) has no status to report.
     updateBoardSummary(lastMove: string | undefined): void {
-        if (this.gameId) this.boardSummary.setStatus(result(this.variant, this.status, this.result));
+        if (this.gameId) this.boardSummary.setStatus(gameResultText(this));
         showPosition(this, lastMove);
     }
 

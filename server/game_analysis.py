@@ -80,6 +80,8 @@ def pgn_start_ply(initial_fen: str, variant: str = "chess", chess960: bool = Fal
     white_starts = len(parts) < 2 or parts[1] == "w"
     # The engine's form ends with the fullmove number, in Shogi-family FENs too.
     move_number = int(parts[-1]) if parts and parts[-1].isdigit() else 1
+    if variant == "chushogi":
+        return move_number - int((move_number % 2 == 1) == white_starts)
     return 2 * (max(1, move_number) - 1) + (0 if white_starts else 1)
 
 

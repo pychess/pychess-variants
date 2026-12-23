@@ -6,6 +6,7 @@ import type * as cg from 'chessgroundx/types';
 import { opposite } from 'chessgroundx/util';
 import type { FairyStockfish } from 'ffish-es6';
 
+import { ChuShogiClientBoard } from '../client/chushogi';
 import { GameController } from '../client/gameCtrl';
 import { GatingInput } from '../client/input/gating';
 import { PromotionInput } from '../client/input/promotion';
@@ -16,6 +17,9 @@ import { moveDests, promotedRole, UCIMove } from '../client/chess';
 import { premoveForVariant } from '../client/premove';
 import { variantsIni } from '../client/variantsIni';
 import { predrop } from 'chessgroundx/predrop';
+
+jest.unstable_mockModule('chessgroundx', () => ({ Chessground }));
+const { RoundController } = await import('../client/roundCtrl');
 
 let ffish: FairyStockfish;
 const controllers: GameController[] = [];
@@ -52,11 +56,12 @@ function controller(fen = promotionFen, variant = 'chess', engineVariant = varia
     const el = document.createElement('div');
     document.body.appendChild(el);
     const sent: { move: string; premove: boolean }[] = [];
-    const ctrl = Object.assign(Object.create(GameController.prototype), {
+    const chu = variant === 'chushogi';
+    const ctrl = Object.assign(Object.create(chu ? RoundController.prototype : GameController.prototype), {
         variant: VARIANTS[variant],
         engineVariant,
         ffish,
-        ffishBoard: new ffish.Board(engineVariant, fen),
+        ffishBoard: chu ? new ChuShogiClientBoard(fen) : new ffish.Board(engineVariant, fen),
         fullfen: fen,
         chess960: false,
         mycolor: color,
@@ -143,6 +148,30 @@ function choose(el: HTMLElement, role: cg.Role) {
 }
 
 describe('promotion premoves', () => {
+    test('chooses Chu Shogi pawn promotion before the opponent moves', async () => {
+        const { ctrl, el, sent } = controller('1r9k/12/12/12/P11/12/12/12/12/12/12/K11 b - 1', 'chushogi');
+        await queue(ctrl, 'a8', 'a9');
+        choose(el, 'pp-piece');
+        expect(sent).toEqual([]);
+        await reply(ctrl, 'b12b11');
+        expect(sent).toEqual([{ move: 'a8a9+', premove: true }]);
+    });
+
+    test('plays a queued Chu Shogi lion step as one complete move', async () => {
+        const { ctrl, sent } = controller('1r9k/12/12/12/12/3pp7/3N8/12/12/12/12/K11 b - 1', 'chushogi');
+        await queue(ctrl, 'd6', 'd7');
+        await reply(ctrl, 'b12b11');
+        expect(sent).toEqual([{ move: 'd6d7', premove: true }]);
+    });
+
+    test('cancels a Chu Shogi premove if the opponent takes the piece', async () => {
+        const { ctrl, sent } = controller('3r7k/12/12/12/12/3pp7/3N8/12/12/12/1R10/K11 b - 1', 'chushogi');
+        await queue(ctrl, 'd6', 'd7');
+        await reply(ctrl, 'd7d6');
+        expect(ctrl.premove).toBeUndefined();
+        expect(sent).toEqual([]);
+    });
+
     test('chooses the promoted form of a Kyoto shogi predrop before the opponent moves', async () => {
         const { ctrl, el, sent } = controller('4k/5/5/5/K4[P] b 0 1', 'kyotoshogi');
         ctrl.chessground.selectPocket({ role: 'p-piece', color: 'white' });

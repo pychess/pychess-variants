@@ -185,6 +185,30 @@ class StudyMutationServiceTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(invalid.reason, "invalid_node_id")
         self.assertEqual((await self._chapter()).revision, 1)
 
+    async def test_chu_shogi_moves_use_variant_notation_and_replay_study_history(self) -> None:
+        fen = "10k1/2r9/12/12/12/12/12/12/12/12/9R2/1K10 w - 1"
+        await self.db.study_chapter.update_one(
+            {"_id": CHAPTER_ID}, {"$set": {"variant": "chushogi", "initialFen": fen}}
+        )
+        path = ""
+        shuffle = ["j2j3", "c11c10", "j3j2", "c10c11"]
+        with patch(
+            "fairy.fairy_board.sf.get_san", side_effect=AssertionError("native SAN")
+        ) as native:
+            for revision, move in enumerate(shuffle * 3):
+                result = await self._add(move, revision, path)
+                self.assertEqual(result.status, "ok")
+                assert result.path is not None and result.node is not None
+                self.assertTrue(result.node.san)
+                self.assertEqual(result.node.san, result.node.san_san)
+                path = result.path
+
+            repeated = await self._add(shuffle[0], 12, path)
+
+        native.assert_not_called()
+        self.assertEqual(repeated.reason, "illegal_move")
+        self.assertEqual((await self._chapter()).revision, 12)
+
     async def test_add_rejects_untrusted_parent_fen_before_native_move_generation(self) -> None:
         added = await self._add("e2e4", 0)
         assert added.node is not None

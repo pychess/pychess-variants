@@ -1,0 +1,245 @@
+.chushogi piece {
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+}
+.chushogi piece.k-piece.white {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_TAMA.svg');
+}
+.chushogi div.orientation-black piece.k-piece.white, .chushogi.orientation-black piece.k-piece.white {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_TAMA.svg');
+}
+.chushogi piece.k-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_KING.svg');
+}
+.chushogi div.orientation-black piece.k-piece.black, .chushogi.orientation-black piece.k-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_KING.svg');
+}
+.chushogi piece.g-piece.white, .chushogi div.orientation-black piece.g-piece.black, .chushogi.orientation-black piece.g-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_GOLD.svg');
+}
+.chushogi div.orientation-black piece.g-piece.white, .chushogi.orientation-black piece.g-piece.white, .chushogi piece.g-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_GOLD.svg');
+}
+.chushogi piece.pg-piece.white, .chushogi div.orientation-black piece.pg-piece.black, .chushogi.orientation-black piece.pg-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_ROOKPROMOTED.svg');
+}
+.chushogi div.orientation-black piece.pg-piece.white, .chushogi.orientation-black piece.pg-piece.white, .chushogi piece.pg-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_ROOKPROMOTED.svg');
+}
+.chushogi piece.s-piece.white, .chushogi div.orientation-black piece.s-piece.black, .chushogi.orientation-black piece.s-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_SILVER.svg');
+}
+.chushogi div.orientation-black piece.s-piece.white, .chushogi.orientation-black piece.s-piece.white, .chushogi piece.s-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_SILVER.svg');
+}
+.chushogi piece.ps-piece.white, .chushogi div.orientation-black piece.ps-piece.black, .chushogi.orientation-black piece.ps-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_VERTICALMOVERPROMOTED.svg');
+}
+.chushogi div.orientation-black piece.ps-piece.white, .chushogi.orientation-black piece.ps-piece.white, .chushogi piece.ps-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_VERTICALMOVERPROMOTED.svg');
+}
+.chushogi piece.c-piece.white, .chushogi div.orientation-black piece.c-piece.black, .chushogi.orientation-black piece.c-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_COPPER.svg');
+}
+.chushogi div.orientation-black piece.c-piece.white, .chushogi.orientation-black piece.c-piece.white, .chushogi piece.c-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_COPPER.svg');
+}
+.chushogi piece.pc-piece.white, .chushogi div.orientation-black piece.pc-piece.black, .chushogi.orientation-black piece.pc-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_SIDEMOVERPROMOTED.svg');
+}
+.chushogi div.orientation-black piece.pc-piece.white, .chushogi.orientation-black piece.pc-piece.white, .chushogi piece.pc-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_SIDEMOVERPROMOTED.svg');
+}
+.chushogi piece.f-piece.white, .chushogi div.orientation-black piece.f-piece.black, .chushogi.orientation-black piece.f-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_LEOPARD.svg');
+}
+.chushogi div.orientation-black piece.f-piece.white, .chushogi.orientation-black piece.f-piece.white, .chushogi piece.f-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_LEOPARD.svg');
+}
+.chushogi piece.pf-piece.white, .chushogi div.orientation-black piece.pf-piece.black, .chushogi.orientation-black piece.pf-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_BISHOPPROMOTED.svg');
+}
+.chushogi div.orientation-black piece.pf-piece.white, .chushogi.orientation-black piece.pf-piece.white, .chushogi piece.pf-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_BISHOPPROMOTED.svg');
+}
+.chushogi piece.l-piece.white, .chushogi div.orientation-black piece.l-piece.black, .chushogi.orientation-black piece.l-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_LANCE.svg');
+}
+.chushogi div.orientation-black piece.l-piece.white, .chushogi.orientation-black piece.l-piece.white, .chushogi piece.l-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_LANCE.svg');
+}
+.chushogi piece.pl-piece.white, .chushogi div.orientation-black piece.pl-piece.black, .chushogi.orientation-black piece.pl-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_WHITEHORSE.svg');
+}
+.chushogi div.orientation-black piece.pl-piece.white, .chushogi.orientation-black piece.pl-piece.white, .chushogi piece.pl-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_WHITEHORSE.svg');
+}
+.chushogi piece.a-piece.white, .chushogi div.orientation-black piece.a-piece.black, .chushogi.orientation-black piece.a-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_CHARIOT.svg');
+}
+.chushogi div.orientation-black piece.a-piece.white, .chushogi.orientation-black piece.a-piece.white, .chushogi piece.a-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_CHARIOT.svg');
+}
+.chushogi piece.pa-piece.white, .chushogi div.orientation-black piece.pa-piece.black, .chushogi.orientation-black piece.pa-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_WHALE.svg');
+}
+.chushogi div.orientation-black piece.pa-piece.white, .chushogi.orientation-black piece.pa-piece.white, .chushogi piece.pa-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_WHALE.svg');
+}
+.chushogi piece.p-piece.white, .chushogi div.orientation-black piece.p-piece.black, .chushogi.orientation-black piece.p-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_PAWN.svg');
+}
+.chushogi div.orientation-black piece.p-piece.white, .chushogi.orientation-black piece.p-piece.white, .chushogi piece.p-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_PAWN.svg');
+}
+.chushogi piece.pp-piece.white, .chushogi div.orientation-black piece.pp-piece.black, .chushogi.orientation-black piece.pp-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_PROMOTEDPAWN.svg');
+}
+.chushogi div.orientation-black piece.pp-piece.white, .chushogi.orientation-black piece.pp-piece.white, .chushogi piece.pp-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_PROMOTEDPAWN.svg');
+}
+.chushogi piece.i-piece.white, .chushogi div.orientation-black piece.i-piece.black, .chushogi.orientation-black piece.i-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_GOBETWEEN.svg');
+}
+.chushogi div.orientation-black piece.i-piece.white, .chushogi.orientation-black piece.i-piece.white, .chushogi piece.i-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_GOBETWEEN.svg');
+}
+.chushogi piece.pi-piece.white, .chushogi div.orientation-black piece.pi-piece.black, .chushogi.orientation-black piece.pi-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_ELEPHANTPROMOTED.svg');
+}
+.chushogi div.orientation-black piece.pi-piece.white, .chushogi.orientation-black piece.pi-piece.white, .chushogi piece.pi-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_ELEPHANTPROMOTED.svg');
+}
+.chushogi piece.t-piece.white, .chushogi div.orientation-black piece.t-piece.black, .chushogi.orientation-black piece.t-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_TIGER.svg');
+}
+.chushogi div.orientation-black piece.t-piece.white, .chushogi.orientation-black piece.t-piece.white, .chushogi piece.t-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_TIGER.svg');
+}
+.chushogi piece.pt-piece.white, .chushogi div.orientation-black piece.pt-piece.black, .chushogi.orientation-black piece.pt-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_STAG.svg');
+}
+.chushogi div.orientation-black piece.pt-piece.white, .chushogi.orientation-black piece.pt-piece.white, .chushogi piece.pt-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_STAG.svg');
+}
+.chushogi piece.e-piece.white, .chushogi div.orientation-black piece.e-piece.black, .chushogi.orientation-black piece.e-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_ELEPHANT.svg');
+}
+.chushogi div.orientation-black piece.e-piece.white, .chushogi.orientation-black piece.e-piece.white, .chushogi piece.e-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_ELEPHANT.svg');
+}
+.chushogi piece.pe-piece.white, .chushogi div.orientation-black piece.pe-piece.black, .chushogi.orientation-black piece.pe-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_PRINCE.svg');
+}
+.chushogi div.orientation-black piece.pe-piece.white, .chushogi.orientation-black piece.pe-piece.white, .chushogi piece.pe-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_PRINCE.svg');
+}
+.chushogi piece.o-piece.white, .chushogi div.orientation-black piece.o-piece.black, .chushogi.orientation-black piece.o-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_KIRIN.svg');
+}
+.chushogi div.orientation-black piece.o-piece.white, .chushogi.orientation-black piece.o-piece.white, .chushogi piece.o-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_KIRIN.svg');
+}
+.chushogi piece.po-piece.white, .chushogi div.orientation-black piece.po-piece.black, .chushogi.orientation-black piece.po-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_LIONPROMOTED.svg');
+}
+.chushogi div.orientation-black piece.po-piece.white, .chushogi.orientation-black piece.po-piece.white, .chushogi piece.po-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_LIONPROMOTED.svg');
+}
+.chushogi piece.x-piece.white, .chushogi div.orientation-black piece.x-piece.black, .chushogi.orientation-black piece.x-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_PHOENIX.svg');
+}
+.chushogi div.orientation-black piece.x-piece.white, .chushogi.orientation-black piece.x-piece.white, .chushogi piece.x-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_PHOENIX.svg');
+}
+.chushogi piece.px-piece.white, .chushogi div.orientation-black piece.px-piece.black, .chushogi.orientation-black piece.px-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_QUEENPROMOTED.svg');
+}
+.chushogi div.orientation-black piece.px-piece.white, .chushogi.orientation-black piece.px-piece.white, .chushogi piece.px-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_QUEENPROMOTED.svg');
+}
+.chushogi piece.n-piece.white, .chushogi div.orientation-black piece.n-piece.black, .chushogi.orientation-black piece.n-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_LION.svg');
+}
+.chushogi div.orientation-black piece.n-piece.white, .chushogi.orientation-black piece.n-piece.white, .chushogi piece.n-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_LION.svg');
+}
+.chushogi piece.q-piece.white, .chushogi div.orientation-black piece.q-piece.black, .chushogi.orientation-black piece.q-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_QUEEN.svg');
+}
+.chushogi div.orientation-black piece.q-piece.white, .chushogi.orientation-black piece.q-piece.white, .chushogi piece.q-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_QUEEN.svg');
+}
+.chushogi piece.m-piece.white, .chushogi div.orientation-black piece.m-piece.black, .chushogi.orientation-black piece.m-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_SIDEMOVER.svg');
+}
+.chushogi div.orientation-black piece.m-piece.white, .chushogi.orientation-black piece.m-piece.white, .chushogi piece.m-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_SIDEMOVER.svg');
+}
+.chushogi piece.pm-piece.white, .chushogi div.orientation-black piece.pm-piece.black, .chushogi.orientation-black piece.pm-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_BOAR.svg');
+}
+.chushogi div.orientation-black piece.pm-piece.white, .chushogi.orientation-black piece.pm-piece.white, .chushogi piece.pm-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_BOAR.svg');
+}
+.chushogi piece.v-piece.white, .chushogi div.orientation-black piece.v-piece.black, .chushogi.orientation-black piece.v-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_VERTICALMOVER.svg');
+}
+.chushogi div.orientation-black piece.v-piece.white, .chushogi.orientation-black piece.v-piece.white, .chushogi piece.v-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_VERTICALMOVER.svg');
+}
+.chushogi piece.pv-piece.white, .chushogi div.orientation-black piece.pv-piece.black, .chushogi.orientation-black piece.pv-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_OX.svg');
+}
+.chushogi div.orientation-black piece.pv-piece.white, .chushogi.orientation-black piece.pv-piece.white, .chushogi piece.pv-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_OX.svg');
+}
+.chushogi piece.r-piece.white, .chushogi div.orientation-black piece.r-piece.black, .chushogi.orientation-black piece.r-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_ROOK.svg');
+}
+.chushogi div.orientation-black piece.r-piece.white, .chushogi.orientation-black piece.r-piece.white, .chushogi piece.r-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_ROOK.svg');
+}
+.chushogi piece.pr-piece.white, .chushogi div.orientation-black piece.pr-piece.black, .chushogi.orientation-black piece.pr-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_DRAGONPROMOTED.svg');
+}
+.chushogi div.orientation-black piece.pr-piece.white, .chushogi.orientation-black piece.pr-piece.white, .chushogi piece.pr-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_DRAGONPROMOTED.svg');
+}
+.chushogi piece.b-piece.white, .chushogi div.orientation-black piece.b-piece.black, .chushogi.orientation-black piece.b-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_BISHOP.svg');
+}
+.chushogi div.orientation-black piece.b-piece.white, .chushogi.orientation-black piece.b-piece.white, .chushogi piece.b-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_BISHOP.svg');
+}
+.chushogi piece.pb-piece.white, .chushogi div.orientation-black piece.pb-piece.black, .chushogi.orientation-black piece.pb-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_HORSEPROMOTED.svg');
+}
+.chushogi div.orientation-black piece.pb-piece.white, .chushogi.orientation-black piece.pb-piece.white, .chushogi piece.pb-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_HORSEPROMOTED.svg');
+}
+.chushogi piece.h-piece.white, .chushogi div.orientation-black piece.h-piece.black, .chushogi.orientation-black piece.h-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_HORSE.svg');
+}
+.chushogi div.orientation-black piece.h-piece.white, .chushogi.orientation-black piece.h-piece.white, .chushogi piece.h-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_HORSE.svg');
+}
+.chushogi piece.ph-piece.white, .chushogi div.orientation-black piece.ph-piece.black, .chushogi.orientation-black piece.ph-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_FALCON.svg');
+}
+.chushogi div.orientation-black piece.ph-piece.white, .chushogi.orientation-black piece.ph-piece.white, .chushogi piece.ph-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_FALCON.svg');
+}
+.chushogi piece.d-piece.white, .chushogi div.orientation-black piece.d-piece.black, .chushogi.orientation-black piece.d-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_DRAGON.svg');
+}
+.chushogi div.orientation-black piece.d-piece.white, .chushogi.orientation-black piece.d-piece.white, .chushogi piece.d-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_DRAGON.svg');
+}
+.chushogi piece.pd-piece.white, .chushogi div.orientation-black piece.pd-piece.black, .chushogi.orientation-black piece.pd-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/0_EAGLE.svg');
+}
+.chushogi div.orientation-black piece.pd-piece.white, .chushogi.orientation-black piece.pd-piece.white, .chushogi piece.pd-piece.black {
+    background-image: url('../../images/pieces/chushogi/ryoko-1kanji/1_EAGLE.svg');
+}

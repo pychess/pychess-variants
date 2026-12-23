@@ -2,10 +2,11 @@ import * as cg from 'chessgroundx/types';
 import { Chessground } from 'chessgroundx/chessground';
 import { Api } from 'chessgroundx/api';
 
-import { FairyStockfish, Board, Notation } from 'ffish-es6';
+import { FairyStockfish, Notation } from 'ffish-es6';
 
 import { boardSettings, BoardController } from '@/boardSettings';
 import { CGMove, uci2cg } from '@/chess';
+import { ChuShogiClientBoard, type ClientBoard } from '@/chushogi';
 import { BoardName, PyChessModel } from '@/types';
 import { fogFen, Variant, VARIANTS, moddedVariant } from '@/variants';
 import { clearPassMoveAnimation } from '@/passMove';
@@ -21,7 +22,7 @@ export abstract class ChessgroundController implements BoardController {
 
     chessground: Api;
     ffish: FairyStockfish;
-    ffishBoard: Board;
+    ffishBoard: ClientBoard;
     notationAsObject: Notation;
 
     readonly variant: Variant;
@@ -100,7 +101,10 @@ export abstract class ChessgroundController implements BoardController {
             parts[2],
             model.initialFen || this.fullfen,
         );
-        this.ffishBoard = new this.ffish.Board(this.engineVariant, this.fullfen, this.chess960);
+        this.ffishBoard =
+            this.variant.name === 'chushogi'
+                ? new ChuShogiClientBoard(this.fullfen)
+                : new this.ffish.Board(this.engineVariant, this.fullfen, this.chess960);
         window.addEventListener('beforeunload', this.onBoardUnload);
     }
 

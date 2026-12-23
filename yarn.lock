@@ -297,6 +297,11 @@
     "@babel/helper-string-parser" "^7.29.7"
     "@babel/helper-validator-identifier" "^7.29.7"
 
+"@badrap/result@^0.3.1":
+  version "0.3.1"
+  resolved "https://registry.yarnpkg.com/@badrap/result/-/result-0.3.1.tgz#19af522daeaa353746a7e6dfdba4fecf4b09f611"
+  integrity sha512-ECvpsyZYknoRD0peG1K+UkX5llld3TyK1Ot9Cq2epSoWK19nyzpGKVl98sadSmohu5wHNuiDl+Ex9SVdcIjiFg==
+
 "@bcoe/v8-coverage@^0.2.3":
   version "0.2.3"
   resolved "https://registry.yarnpkg.com/@bcoe/v8-coverage/-/v8-coverage-0.2.3.tgz#75a2e8b51cb758a7553d6804a5932d7aace75c39"
@@ -3412,6 +3417,13 @@ shebang-regex@^3.0.0:
   version "3.0.0"
   resolved "https://registry.yarnpkg.com/shebang-regex/-/shebang-regex-3.0.0.tgz#ae16f1644d873ecad843b0307b143362d4c42172"
   integrity sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==
+
+shogiops@0.22.0:
+  version "0.22.0"
+  resolved "https://registry.yarnpkg.com/shogiops/-/shogiops-0.22.0.tgz#5bbb2df7628fae1ddf8aee50ac1f4f53a9e87089"
+  integrity sha512-VLYypwKSMr1TPumbngZ/NTtpLbUJbx1RHtbMJK7MTvVjjoIkUzJFwBoIq93qQ+oq5mt6J8XwcEUaMf+NYCUyTQ==
+  dependencies:
+    "@badrap/result" "^0.3.1"
 
 signal-exit@^3.0.3:
   version "3.0.7"

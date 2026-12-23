@@ -43,6 +43,20 @@ function expectSavedPreferencesUntouched(
 }
 
 describe('Study effective session policy', () => {
+    test.each(['fogofwar', 'jieqi', 'chushogi'])('%s allows annotations and disables computer tools', variant => {
+        expect(policy('normal', { variant })).toMatchObject({
+            tools: {
+                fullTree: true,
+                annotations: true,
+                computerSearch: false,
+                computerOutput: false,
+                evaluationDisplay: false,
+                serverAnalysis: false,
+            },
+            practice: { available: false },
+        });
+    });
+
     test('normal analysis preserves writable REC/SYNC behavior and all analysis tools', () => {
         const result = policy('normal');
 

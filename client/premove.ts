@@ -2,6 +2,13 @@ import { createBetzaPremove, type BetzaPremove } from '@pychess/betza';
 import { premove } from 'chessgroundx/premove';
 import * as cg from 'chessgroundx/types';
 import * as util from 'chessgroundx/util';
+import { attacks } from 'shogiops/attacks';
+import { fullSquareSet } from 'shogiops/position/util';
+import { forsythToRole } from 'shogiops/sfen';
+import { SquareSet } from 'shogiops/square-set';
+import { makeSquareName, parseSquareName } from 'shogiops/util';
+import { cg2uci, uci2cg } from './chess';
+import { chuUciToUsi, chuUsiToUci } from './chushogi';
 import { variantsIni } from './variantsIni';
 
 interface PremoveMetadata {
@@ -193,7 +200,23 @@ function specialFallbackDestinations(
     return withSpecial.filter(destination => !withoutSpecial.has(destination));
 }
 
+const chuRole = forsythToRole('chushogi');
+const chuSquares = fullSquareSet('chushogi');
+
+const chushogiPremove: cg.Premove = ({ pieces }, key) => {
+    const piece = pieces.get(key);
+    const role = piece && chuRole(util.letterOf(piece.role));
+    const square = parseSquareName(chuUciToUsi(cg2uci(key)));
+    if (!piece || !role || square === undefined) return [];
+
+    const color = piece.color === 'white' ? 'sente' : 'gote';
+    // The opponent can remove a blocker. The live legal destinations decide whether the premove plays.
+    const destinations = attacks({ role, color }, square, SquareSet.empty()).intersect(chuSquares);
+    return Array.from(destinations, to => uci2cg(chuUsiToUci(makeSquareName(to))) as cg.Key);
+};
+
 export function premoveForVariant(variantName: string, chess960: boolean, dimensions: cg.BoardDimensions): cg.Premove {
+    if (variantName === 'chushogi') return chushogiPremove;
     const definition = cataloguedPremoveDefinitions.get(variantName) ?? sitePremoveDefinition(variantName);
     if (!definition) return premove(variantName, chess960, dimensions);
 

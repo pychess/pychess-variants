@@ -1,4 +1,5 @@
 import * as cg from 'chessgroundx/types';
+import { validChuFen } from './chushogi';
 import * as util from 'chessgroundx/util';
 import { read } from 'chessgroundx/fen';
 
@@ -44,7 +45,7 @@ export function hasCastling(variant: Variant, color: cg.Color): boolean {
 }
 
 export function uci2cg(move: string): string {
-    return move.replace(/10/g, ':');
+    return move.replace(/1[0-2]/g, rank => String.fromCharCode(48 + Number(rank)));
 }
 
 export function uci2LastMove(move: string | undefined): cg.Orig[] | undefined {
@@ -53,12 +54,12 @@ export function uci2LastMove(move: string | undefined): cg.Orig[] | undefined {
     if (moveStr.startsWith('+')) moveStr = moveStr.slice(1);
     const comma = moveStr.indexOf(',');
     const lastMove = [moveStr.slice(0, 2) as cg.Orig, moveStr.slice(2, 4) as cg.Key];
-    if (comma > -1) lastMove.push(moveStr.slice(-2) as cg.Key);
+    if (comma > -1 || /^(?:[a-l][1-9:;<]){3}$/.test(moveStr)) lastMove.push(moveStr.slice(-2) as cg.Key);
     return lastMove;
 }
 
 export function cg2uci(move: string): string {
-    return move.replace(/:/g, '10');
+    return move.replace(/[:;<]/g, rank => String(rank.charCodeAt(0) - 48));
 }
 
 // Get the latest move from FEN if ep square is given
@@ -82,6 +83,7 @@ export function lmBeforeEp(variant: Variant, fen: string): string {
 
 // TODO Will be deprecated after WASM Fairy integration
 export function validFen(variant: Variant, fen: string): boolean {
+    if (variant.name === 'chushogi') return validChuFen(fen);
     if (fen.length > MAX_CUSTOM_FEN_LENGTH) return false;
 
     const as = variant.alternateStart;

@@ -14,10 +14,11 @@ import { roundCommands } from './accessibility/keyboardMoveCommands';
 import { boardSettings } from './boardSettings';
 import { Clock } from './clock';
 import { materializeGameHistory } from './analysis/gameHistory';
+import { ChuShogiClientBoard } from './chushogi';
 import { sound } from './sound';
 import { redirectFirst } from './tournamentAlerts';
 import { fogFen } from './variants';
-import { WHITE, BLACK, uci2LastMove, getCounting, isHandicap } from './chess';
+import { WHITE, BLACK, uci2LastMove, uci2cg, getCounting, isHandicap } from './chess';
 import { crosstableView } from './crosstable';
 import { chatMessage, chatView } from './chat';
 import { createMovelistButtons, updateMovelist, updateResult, selectMove } from './movelist';
@@ -245,6 +246,7 @@ export class RoundController extends GameController {
                 events: { move: this.onMove() },
             });
         } else {
+            const onSelect = this.onSelect();
             this.chessground.set({
                 movable: {
                     free: false,
@@ -266,9 +268,24 @@ export class RoundController extends GameController {
                 events: {
                     move: this.onMove(),
                     dropNewPiece: this.onDrop(),
-                    select: this.onSelect(),
+                    select: key => {
+                        const step = this.chuFirstStep;
+                        if (step && key !== step.middle && !step.secondDests.includes(key)) {
+                            this.goPly(this.ply);
+                        } else onSelect(key);
+                    },
                 },
             });
+            if (this.variant.name === 'chushogi') {
+                // Handle a click on the lion before Chessground ends the drag at document level.
+                el.addEventListener('mouseup', e => {
+                    if (e.button === 0) this.onChuSecondStepRelease([e.clientX, e.clientY]);
+                });
+                el.addEventListener('touchend', e => {
+                    const touch = e.changedTouches[0];
+                    if (touch) this.onChuSecondStepRelease([touch.clientX, touch.clientY]);
+                });
+            }
         }
 
         if (this.hasPockets) {
@@ -841,7 +858,13 @@ export class RoundController extends GameController {
     private autoClaimDrawRequested = false;
 
     private maybeAutoClaimDraw = () => {
-        if (this.spectator || this.status >= 0 || !this.autoClaimDraw || !this.ffishBoard) {
+        if (
+            this.variant.name === 'chushogi' ||
+            this.spectator ||
+            this.status >= 0 ||
+            !this.autoClaimDraw ||
+            !this.ffishBoard
+        ) {
             this.autoClaimDrawRequested = false;
             return;
         }
@@ -1164,6 +1187,7 @@ export class RoundController extends GameController {
         if (msg.status >= 0) {
             this.status = msg.status;
             this.result = msg.result;
+            this.endReason = msg.endReason;
             this.promotion.dismiss();
             this.chessground.cancelPremove();
             this.syncCevalActiveRoundTracking();
@@ -1202,6 +1226,7 @@ export class RoundController extends GameController {
         this.clearPendingMoveCache();
         this.ongoingRoundGames?.onGameEnd();
         this.finishedGame = true;
+        if (this.chuFirstStep) this.goPly(this.ply);
         this.checkStatus(msg);
 
         if (this.variant.name !== 'jieqi') return;
@@ -1230,6 +1255,18 @@ export class RoundController extends GameController {
     onMsgBoard(msg: MsgBoard) {
         if (msg.gameId !== this.gameId) return;
         msg = materializeGameHistory(msg, this.ffish, this.notationAsObject);
+        if (this.ffishBoard instanceof ChuShogiClientBoard) {
+            msg = { ...msg, check: false };
+            if (this.chuFirstStep) {
+                this.chuFirstStep = undefined;
+                this.chessground.set({ fen: this.displayFen(msg.fen) });
+            }
+            this.ffishBoard.setServerMoves(msg.fen, msg.legalMoves ?? []);
+            if (msg.ply === this.ply && msg.status < 0 && !this.spectator) {
+                this.ffishBoard.setFen(msg.fen);
+                this.setDests();
+            }
+        }
         this.positionId = msg.positionId;
 
         // console.log("got board msg:", msg);
@@ -1525,7 +1562,57 @@ export class RoundController extends GameController {
         this.ongoingRoundGames?.onBoard(msg);
     }
 
+    private chuFirstStep?: { origin: cg.Key; middle: cg.Key; secondDests: cg.Key[]; finish?: cg.MoveMetadata };
+
+    private onChuSecondStepRelease(pos: cg.NumberPair) {
+        const step = this.chuFirstStep;
+        if (
+            step?.finish &&
+            this.chessground.state.draggable.current?.orig === step.middle &&
+            this.chessground.getKeyAtDomPos(pos) === step.middle
+        ) {
+            this.chuFirstStep = undefined;
+            this.chessground.cancelMove();
+            this.chessground.set({ movable: { dests: new Map() } });
+            this.sendMove(step.origin, step.middle, '', step.finish);
+        }
+    }
+
+    protected override onUserMove(orig: cg.Key, dest: cg.Key, meta: cg.MoveMetadata) {
+        if (!(this.ffishBoard instanceof ChuShogiClientBoard) || meta.premove) {
+            super.onUserMove(orig, dest, meta);
+            return;
+        }
+        const firstStep = this.chuFirstStep;
+        if (firstStep) {
+            this.chuFirstStep = undefined;
+            this.chessground.set({ movable: { dests: new Map() } });
+            this.sendMove(firstStep.origin, firstStep.middle, dest, meta);
+            return;
+        }
+
+        const prefix = orig + dest;
+        const legal = this.ffishBoard.legalMoves().split(' ').map(uci2cg);
+        const remaining = legal.filter(move => move.startsWith(prefix) && move.length === 6);
+        if (!remaining.length) {
+            super.onUserMove(orig, dest, meta);
+            return;
+        }
+
+        const canFinish = legal.includes(prefix);
+        const secondDests = remaining.map(move => move.slice(4) as cg.Key);
+        this.chuFirstStep = { origin: orig, middle: dest, secondDests, finish: canFinish ? meta : undefined };
+        this.chessground.set({
+            turnColor: this.mycolor,
+            movable: { color: this.mycolor, dests: new Map([[dest, secondDests]]) },
+        });
+        this.chessground.selectSquare(dest);
+    }
+
     goPly(ply: number, plyVari = 0) {
+        this.chuFirstStep = undefined;
+        if (this.ffishBoard instanceof ChuShogiClientBoard && this.steps[ply])
+            this.ffishBoard.setFen(this.steps[ply].fen);
         // console.log("roundCtrl.goPly()");
         super.goPly(ply, plyVari);
 

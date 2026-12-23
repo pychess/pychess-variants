@@ -2,7 +2,7 @@ import { h, VNode } from 'snabbdom';
 
 import { _ } from './i18n';
 import { GameController } from './gameCtrl';
-import { result } from './result';
+import { gameResultText } from './result';
 import { patch } from './document';
 import { AnalysisTreeNode } from './analysis/analysisTree';
 import type { AnalysisContext } from './analysis/analysisContext';
@@ -899,7 +899,7 @@ export function updateMovelist(ctrl: GameController, full = true, activate = tru
         const contextMenu = renderTreeContextMenu(treeCtrl);
         if (ctrl.status >= 0 && needResult && treeCtrl.analysisContext?.capabilities.gamePanels !== false) {
             moves.push(h('div.result', ctrl.result));
-            moves.push(h('div.status', result(ctrl.variant, ctrl.status, ctrl.result)));
+            moves.push(h('div.status', gameResultText(ctrl)));
         }
         const moveListEnd = treeCtrl.analysisExtension?.renderMoveListEnd?.() ?? [];
         moves.push(...moveListEnd);
@@ -987,7 +987,7 @@ export function updateMovelist(ctrl: GameController, full = true, activate = tru
 
     if (ctrl.status >= 0 && needResult) {
         moves.push(h('div.result', ctrl.result));
-        moves.push(h('div.status', result(ctrl.variant, ctrl.status, ctrl.result)));
+        moves.push(h('div.status', gameResultText(ctrl)));
     }
 
     const container = document.getElementById('movelist') as HTMLElement;
@@ -1016,7 +1016,7 @@ export function updateResult(ctrl: GameController) {
         container,
         h('div#movelist', [
             h('div.result', ctrl.result),
-            h('div.status', result(ctrl.variant, ctrl.status, ctrl.result)),
+            h('div.status', gameResultText(ctrl)),
         ]),
     );
     container.scrollTop = 99999;

@@ -12,6 +12,7 @@ from const import STARTED
 from fairy.fairy_board import sf
 from json_utils import json_dumps
 from variants import (
+    UNSUPPORTED_FSF_SEARCH_VARIANTS,
     CataloguedServerVariant,
     get_server_variant,
     is_catalogued_variant,
@@ -97,6 +98,8 @@ def is_public_catalogued_variant(app_state: Any, name: str) -> bool:
 def catalogued_variant_allows_fishnet(app_state: Any, name: str) -> bool:
     """Return whether Fairy-Stockfish/fishnet should currently handle this variant."""
 
+    if name in UNSUPPORTED_FSF_SEARCH_VARIANTS:
+        return False
     if is_catalogued_variant(name) and get_server_variant(name, False).replay_only:
         return False
     doc = getattr(app_state, "catalogued_variants", {}).get(name)

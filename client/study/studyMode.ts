@@ -1,4 +1,5 @@
 import type { StudyChapterMode } from '../types';
+import { variantAllowsComputerAnalysis } from '../variants';
 
 export type StudyLocalModeOverride = 'preview' | 'analysis' | null;
 
@@ -18,6 +19,7 @@ export type StudyPracticeUnavailableReason = 'computer-disabled' | 'active-game'
 
 export interface StudySessionPolicyInput {
     mode: StudyChapterMode;
+    variant?: string;
     canWrite: boolean;
     computerAllowed: boolean;
     savedRecording: boolean;
@@ -181,8 +183,9 @@ function normalizedSession(input: StudySessionPolicyInput): SessionShape {
 export function studySessionPolicy(input: StudySessionPolicyInput): StudySessionPolicy {
     const shape = normalizedSession(input);
     const canPersistEdits = shape.authoring && input.canWrite;
-    const evaluationAllowed = input.computerAllowed && !input.activeGame;
-    const practiceAvailable = input.computerAllowed && !input.activeGame;
+    const computerAnalysis = variantAllowsComputerAnalysis(input.variant) && !input.activeGame;
+    const evaluationAllowed = input.computerAllowed && computerAnalysis;
+    const practiceAvailable = evaluationAllowed;
     const computerSearch =
         input.mode === 'practice' && shape.training
             ? practiceAvailable
@@ -206,7 +209,7 @@ export function studySessionPolicy(input: StudySessionPolicyInput): StudySession
             computerSearch,
             computerOutput: ordinaryComputerOutput,
             evaluationDisplay: ordinaryComputerOutput,
-            serverAnalysis: canPersistEdits && !shape.training && !input.activeGame,
+            serverAnalysis: canPersistEdits && !shape.training && computerAnalysis,
         },
         practice: {
             available: practiceAvailable,

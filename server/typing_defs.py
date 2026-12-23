@@ -271,11 +271,13 @@ class GameBoardResponse(TypedDict):
     variant: str
     status: int
     result: str
+    endReason: NotRequired[str]
     fen: str
     lastMove: str | None
     tp: str
     steps: list[GameStep]
     history: NotRequired[GameDisplayHistory]
+    legalMoves: NotRequired[list[str]]
     check: bool
     ply: int
     positionId: NotRequired[str]
@@ -297,6 +299,7 @@ class GameEndResponse(TypedDict):
     type: Literal["gameEnd"]
     status: int
     result: str
+    endReason: NotRequired[str]
     gameId: str
     pgn: str
     ct: NotRequired[Crosstable | str]

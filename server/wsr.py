@@ -1504,6 +1504,8 @@ async def handle_roundchat(
 
     # Users running a fishnet worker can ask server side analysis with chat message: !analysis
     if data["message"] == "!analysis" and user.username in app_state.fishnet_versions:
+        if not catalogued_variant_allows_fishnet(app_state, game.variant):
+            return
         for step in game.steps:
             if "analysis" in step:
                 del step["analysis"]

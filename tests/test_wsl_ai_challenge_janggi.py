@@ -108,40 +108,44 @@ class CataloguedAiJoinSeekAccessTestCase(unittest.IsolatedAsyncioTestCase):
 
 class WslCreateAiChallengeJanggiTestCase(unittest.IsolatedAsyncioTestCase):
     async def test_unsupported_variant_forces_random_mover(self):
-        fairy_engine = SimpleNamespace(
-            online=True,
-            event_queue=SimpleNamespace(put=AsyncMock()),
-            game_queues={},
-            active_game_streams=set(),
-        )
-        random_mover = SimpleNamespace(
-            online=True,
-            event_queue=SimpleNamespace(put=AsyncMock()),
-            game_queues={},
-            active_game_streams=set(),
-        )
-        app_state = SimpleNamespace(
-            users={"Fairy-Stockfish": fairy_engine, "Random-Mover": random_mover},
-            games={"g1": SimpleNamespace(id="g1", variant="jieqi", game_start={"type": "gs"})},
-            db=None,
-        )
-        seek_ctor = Mock(return_value=object())
-        join_seek = AsyncMock(return_value={"type": "new_game", "gameId": "g1"})
+        for variant in ("jieqi", "chushogi"):
+            with self.subTest(variant=variant):
+                fairy_engine = SimpleNamespace(
+                    online=True,
+                    event_queue=SimpleNamespace(put=AsyncMock()),
+                    game_queues={},
+                    active_game_streams=set(),
+                )
+                random_mover = SimpleNamespace(
+                    online=True,
+                    event_queue=SimpleNamespace(put=AsyncMock()),
+                    game_queues={},
+                    active_game_streams=set(),
+                )
+                app_state = SimpleNamespace(
+                    users={"Fairy-Stockfish": fairy_engine, "Random-Mover": random_mover},
+                    games={
+                        "g1": SimpleNamespace(id="g1", variant=variant, game_start={"type": "gs"})
+                    },
+                    db=None,
+                )
+                seek_ctor = Mock(return_value=object())
+                join_seek = AsyncMock(return_value={"type": "new_game", "gameId": "g1"})
 
-        with (
-            patch("wsl.send_game_in_progress_if_any", new=AsyncMock(return_value=False)),
-            patch("wsl.new_id", new=AsyncMock(return_value="seek1")),
-            patch("wsl.ws_send_json", new=AsyncMock()),
-            patch("wsl.join_seek", new=join_seek),
-            patch("wsl.Seek", new=seek_ctor),
-        ):
-            await handle_create_ai_challenge(
-                app_state, object(), DummyUser("tester"), create_ai_payload("jieqi")
-            )
+                with (
+                    patch("wsl.send_game_in_progress_if_any", new=AsyncMock(return_value=False)),
+                    patch("wsl.new_id", new=AsyncMock(return_value="seek1")),
+                    patch("wsl.ws_send_json", new=AsyncMock()),
+                    patch("wsl.join_seek", new=join_seek),
+                    patch("wsl.Seek", new=seek_ctor),
+                ):
+                    await handle_create_ai_challenge(
+                        app_state, object(), DummyUser("tester"), create_ai_payload(variant)
+                    )
 
-        join_seek.assert_awaited_once()
-        self.assertIs(join_seek.await_args.args[1], random_mover)
-        self.assertEqual(seek_ctor.call_args.kwargs["level"], 0)
+                join_seek.assert_awaited_once()
+                self.assertIs(join_seek.await_args.args[1], random_mover)
+                self.assertEqual(seek_ctor.call_args.kwargs["level"], 0)
 
     async def test_alice_without_capable_fishnet_worker_forces_random_mover(self):
         fairy_engine = SimpleNamespace(

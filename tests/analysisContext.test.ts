@@ -15,6 +15,20 @@ function model(overrides: Partial<PyChessModel> = {}): PyChessModel {
 }
 
 describe('analysis context', () => {
+    test.each(['fogofwar', 'jieqi', 'chushogi'])('%s keeps game review available without engine analysis', variant => {
+        expect(analysisContext(model({ variant })).capabilities).toMatchObject({
+            localAnalysisAllowed: false,
+            engineTools: false,
+            evalCharts: false,
+            positionEvaluation: false,
+            serverAnalysisRequest: false,
+            analysisTabs: true,
+            positionMetadata: true,
+            usesRoundSocket: true,
+            moveTimeChart: true,
+        });
+    });
+
     test('replay-only variants retain navigation but disable editing and all engine capabilities', () => {
         VARIANTS.chain_replay_context = { ...VARIANTS.chess, replayOnly: true };
         try {
