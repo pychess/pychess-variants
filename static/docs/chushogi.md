@@ -1,4 +1,4 @@
-# Chushogi
+# ![](/static/icons/chushogi.svg) Chushogi
 
 ## The most popular historical variant of shogi played on a 12x12 board
 

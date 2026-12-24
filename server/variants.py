@@ -157,7 +157,7 @@ class ServerVariants(Enum):
     SITTUYIN = Variant("y", "sittuyin", _("Sittuyin"), ":")
     ASEAN = Variant("S", "asean", _("ASEAN"), "♻")
 
-    CHUSHOGI = Variant("🦁", "chushogi", _("Chu Shogi"), "🦁", byo=True, rating_enabled=False, legal_moves_need_history=True, move_encoding=encode_move_extended, move_decoding=decode_move_extended)  # fmt: skip
+    CHUSHOGI = Variant("🦁", "chushogi", _("Chu Shogi"), "\ue904", byo=True, rating_enabled=False, legal_moves_need_history=True, move_encoding=encode_move_extended, move_decoding=decode_move_extended)  # fmt: skip
     SHOGI = Variant("g", "shogi", _("Shogi"), "K", byo=True)
     SHOSHOGI = Variant("?", "shoshogi", _("Sho Shogi"), "🍹", byo=True)
     MINISHOGI = Variant("a", "minishogi", _("Minishogi"), "6")
@@ -206,7 +206,7 @@ class ServerVariants(Enum):
     CHENNIS = Variant("H", "chennis", _("Chennis"), "🎾", move_encoding=encode_move_flipping, move_decoding=decode_move_flipping)  # fmt: skip
     SPARTAN = Variant("N", "spartan", _("Spartan"), "⍺")
     XIANGFU = Variant('"', "xiangfu", _("Xiang Fu"), "👊")
-    CWDA = Variant("Æ", "cwda", _("CWDA"), "⚔", rating_enabled=False)
+    CWDA = Variant("Æ", "cwda", _("CWDA"), "\ue905", rating_enabled=False)
 
     BORDERLANDS = Variant("$", "borderlands", _("Borderlands"), " 🌄", grand=True)
     ATAXX = Variant("Z", "ataxx", _("Ataxx"), "☣")

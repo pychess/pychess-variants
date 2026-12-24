@@ -2,7 +2,7 @@
   "metadata": {
     "name": "pychess-variants",
     "lastOpened": 0,
-    "created": 1789035761457
+    "created": 1798134368033
   },
   "iconSets": [
     {
@@ -12727,12 +12727,28 @@
     {
       "selection": [
         {
+          "order": 672,
+          "id": 137,
+          "name": "chushogi",
+          "prevSize": 32,
+          "code": 59652,
+          "tempChar": ""
+        },
+        {
+          "order": 671,
+          "id": 136,
+          "name": "cwda-shield",
+          "prevSize": 32,
+          "code": 59653,
+          "tempChar": ""
+        },
+        {
           "order": 670,
           "id": 135,
           "name": "patron-wing",
           "prevSize": 32,
           "code": 59651,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 538,
@@ -12740,7 +12756,7 @@
           "name": "share",
           "prevSize": 32,
           "code": 59650,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 539,
@@ -12748,7 +12764,7 @@
           "name": "admin",
           "prevSize": 32,
           "code": 59648,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 540,
@@ -12756,7 +12772,7 @@
           "name": "developer",
           "prevSize": 32,
           "code": 59649,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 541,
@@ -12764,7 +12780,7 @@
           "name": "YokaiShogi",
           "prevSize": 32,
           "code": 128121,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 542,
@@ -12772,7 +12788,7 @@
           "name": "ShoShogi-icomoon-bw-piece",
           "prevSize": 32,
           "code": 127865,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 543,
@@ -12780,7 +12796,7 @@
           "name": "Xiangfu",
           "prevSize": 32,
           "code": 128074,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 544,
@@ -12788,7 +12804,7 @@
           "name": "Shatranj",
           "prevSize": 32,
           "code": 128024,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 545,
@@ -12796,7 +12812,7 @@
           "name": "Horde960",
           "prevSize": 32,
           "code": 128055,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 546,
@@ -12804,7 +12820,7 @@
           "name": "Antichess960",
           "prevSize": 32,
           "code": 128019,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 547,
@@ -12812,7 +12828,7 @@
           "name": "Racingkings960",
           "prevSize": 32,
           "code": 128665,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 548,
@@ -12820,7 +12836,7 @@
           "name": "horde",
           "prevSize": 32,
           "code": 128022,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 549,
@@ -12828,7 +12844,7 @@
           "name": "antichess",
           "prevSize": 32,
           "code": 128037,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 550,
@@ -12836,7 +12852,7 @@
           "name": "racingkings",
           "prevSize": 32,
           "code": 128663,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 551,
@@ -12844,7 +12860,7 @@
           "name": "FogOfWar",
           "prevSize": 32,
           "code": 127787,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 552,
@@ -12852,7 +12868,7 @@
           "name": "Alice",
           "prevSize": 32,
           "code": 128103,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 553,
@@ -12860,7 +12876,7 @@
           "name": "dragon",
           "prevSize": 32,
           "code": 128009,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 554,
@@ -12868,7 +12884,7 @@
           "name": "khans",
           "prevSize": 32,
           "code": 128014,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 555,
@@ -12876,7 +12892,7 @@
           "name": "CannonShogi",
           "prevSize": 32,
           "code": 128163,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 556,
@@ -12884,7 +12900,7 @@
           "name": "ataxx",
           "prevSize": 32,
           "code": 9763,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 557,
@@ -12892,7 +12908,7 @@
           "name": "mansindam",
           "prevSize": 32,
           "code": 9973,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 558,
@@ -12900,7 +12916,7 @@
           "name": "3check960",
           "prevSize": 32,
           "code": 9783,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 559,
@@ -12908,7 +12924,7 @@
           "name": "3check",
           "prevSize": 32,
           "code": 9776,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 560,
@@ -12916,7 +12932,7 @@
           "name": "koth960",
           "prevSize": 32,
           "code": 127937,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 561,
@@ -12924,7 +12940,7 @@
           "name": "koth",
           "prevSize": 32,
           "code": 127988,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 562,
@@ -12932,7 +12948,7 @@
           "name": "Bughouse960",
           "prevSize": 32,
           "code": 8960,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 563,
@@ -12940,7 +12956,7 @@
           "name": "Bughouse",
           "prevSize": 32,
           "code": 162,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 564,
@@ -12948,7 +12964,7 @@
           "name": "spartan",
           "prevSize": 32,
           "code": 9082,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 565,
@@ -12956,7 +12972,7 @@
           "name": "duck",
           "prevSize": 32,
           "code": 129414,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 566,
@@ -12964,7 +12980,7 @@
           "name": "Chennis",
           "prevSize": 32,
           "code": 127934,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 567,
@@ -12972,7 +12988,7 @@
           "name": "Chak",
           "prevSize": 32,
           "code": 128044,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 568,
@@ -12980,7 +12996,7 @@
           "name": "berserk",
           "prevSize": 32,
           "code": 10595,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 569,
@@ -12988,7 +13004,7 @@
           "name": "ASEAN",
           "prevSize": 32,
           "code": 9851,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 570,
@@ -12996,7 +13012,7 @@
           "name": "discord",
           "prevSize": 32,
           "code": 127918,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 571,
@@ -13004,7 +13020,7 @@
           "name": "ToriShogi",
           "prevSize": 32,
           "code": 128038,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 572,
@@ -13012,7 +13028,7 @@
           "name": "ordamirror",
           "prevSize": 32,
           "code": 9705,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 573,
@@ -13020,7 +13036,7 @@
           "name": "empire",
           "prevSize": 32,
           "code": 9818,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 574,
@@ -13028,7 +13044,7 @@
           "name": "shinobi",
           "prevSize": 32,
           "code": 128034,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 1,
@@ -13037,7 +13053,7 @@
           "prevSize": 32,
           "code": 97,
           "name": "adjust",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 2,
@@ -13045,7 +13061,7 @@
           "prevSize": 32,
           "code": 98,
           "name": "black",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 3,
@@ -13053,7 +13069,7 @@
           "prevSize": 32,
           "code": 99,
           "name": "white",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 4,
@@ -13062,7 +13078,7 @@
           "prevSize": 32,
           "code": 100,
           "name": "flag-o",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 5,
@@ -13071,7 +13087,7 @@
           "prevSize": 32,
           "code": 101,
           "name": "hand-paper-o",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 6,
@@ -13080,7 +13096,7 @@
           "prevSize": 32,
           "code": 102,
           "name": "music",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 7,
@@ -13089,7 +13105,7 @@
           "prevSize": 32,
           "code": 103,
           "name": "search",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 8,
@@ -13098,7 +13114,7 @@
           "prevSize": 32,
           "code": 104,
           "name": "sign-in",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 9,
@@ -13107,7 +13123,7 @@
           "prevSize": 32,
           "code": 105,
           "name": "sign-out",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 10,
@@ -13116,7 +13132,7 @@
           "prevSize": 32,
           "code": 106,
           "name": "abort",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 11,
@@ -13125,7 +13141,7 @@
           "prevSize": 32,
           "code": 107,
           "name": "volume-up",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 12,
@@ -13134,7 +13150,7 @@
           "prevSize": 32,
           "code": 108,
           "name": "fast-backward",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 13,
@@ -13143,7 +13159,7 @@
           "prevSize": 32,
           "code": 109,
           "name": "fast-forward",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 14,
@@ -13152,7 +13168,7 @@
           "prevSize": 32,
           "code": 110,
           "name": "step-backward",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 15,
@@ -13161,7 +13177,7 @@
           "prevSize": 32,
           "code": 111,
           "name": "step-forward",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 16,
@@ -13170,7 +13186,7 @@
           "prevSize": 32,
           "code": 112,
           "name": "refresh",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 17,
@@ -13179,7 +13195,7 @@
           "prevSize": 32,
           "code": 113,
           "name": "thumbs-o-up",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 18,
@@ -13188,7 +13204,7 @@
           "prevSize": 32,
           "code": 114,
           "name": "trash-o",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 19,
@@ -13197,7 +13213,7 @@
           "prevSize": 32,
           "code": 115,
           "name": "bars",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 20,
@@ -13206,7 +13222,7 @@
           "prevSize": 32,
           "code": 116,
           "name": "cog",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 21,
@@ -13215,7 +13231,7 @@
           "prevSize": 32,
           "code": 117,
           "name": "bolt",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 22,
@@ -13224,7 +13240,7 @@
           "prevSize": 32,
           "code": 118,
           "name": "comment-o",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 23,
@@ -13233,7 +13249,7 @@
           "prevSize": 32,
           "code": 119,
           "name": "bell-o",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 24,
@@ -13242,7 +13258,7 @@
           "prevSize": 32,
           "code": 120,
           "name": "trophy",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 25,
@@ -13251,7 +13267,7 @@
           "prevSize": 32,
           "code": 121,
           "name": "paper-plane",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 26,
@@ -13260,7 +13276,7 @@
           "prevSize": 32,
           "code": 122,
           "name": "list",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 27,
@@ -13269,7 +13285,7 @@
           "prevSize": 32,
           "code": 65,
           "name": "download",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 28,
@@ -13278,7 +13294,7 @@
           "prevSize": 32,
           "code": 66,
           "name": "ban",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 29,
@@ -13287,7 +13303,7 @@
           "prevSize": 32,
           "code": 67,
           "name": "volume-off",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 30,
@@ -13296,7 +13312,7 @@
           "prevSize": 32,
           "code": 68,
           "name": "droid",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 31,
@@ -13305,7 +13321,7 @@
           "prevSize": 32,
           "code": 69,
           "name": "bot",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 32,
@@ -13314,7 +13330,7 @@
           "prevSize": 32,
           "code": 70,
           "name": "dark",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 33,
@@ -13323,7 +13339,7 @@
           "prevSize": 32,
           "code": 71,
           "name": "light",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 34,
@@ -13332,7 +13348,7 @@
           "prevSize": 32,
           "code": 72,
           "name": "h-square",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 35,
@@ -13341,7 +13357,7 @@
           "prevSize": 32,
           "code": 73,
           "name": "online",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 36,
@@ -13350,7 +13366,7 @@
           "prevSize": 32,
           "code": 74,
           "name": "offline",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 37,
@@ -13359,7 +13375,7 @@
           "prevSize": 32,
           "code": 75,
           "name": "shogi",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 38,
@@ -13368,7 +13384,7 @@
           "prevSize": 32,
           "code": 76,
           "name": "seirawan",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 39,
@@ -13377,7 +13393,7 @@
           "prevSize": 32,
           "code": 77,
           "name": "chess",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 40,
@@ -13386,7 +13402,7 @@
           "prevSize": 32,
           "code": 78,
           "name": "crazyhouse",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 41,
@@ -13395,7 +13411,7 @@
           "prevSize": 32,
           "code": 80,
           "name": "capablanca",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 42,
@@ -13404,7 +13420,7 @@
           "prevSize": 32,
           "code": 83,
           "name": "placement",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 43,
@@ -13413,7 +13429,7 @@
           "prevSize": 32,
           "code": 84,
           "name": "tv",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 44,
@@ -13422,7 +13438,7 @@
           "prevSize": 32,
           "code": 85,
           "name": "retweet",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 45,
@@ -13431,7 +13447,7 @@
           "prevSize": 32,
           "code": 86,
           "name": "dice",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 46,
@@ -13440,7 +13456,7 @@
           "prevSize": 32,
           "code": 87,
           "name": "plus-square",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 47,
@@ -13449,7 +13465,7 @@
           "prevSize": 32,
           "code": 88,
           "name": "reply",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 48,
@@ -13458,7 +13474,7 @@
           "prevSize": 32,
           "code": 89,
           "name": "microscope",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 49,
@@ -13467,7 +13483,7 @@
           "prevSize": 32,
           "code": 90,
           "name": "clipboard",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 50,
@@ -13476,7 +13492,7 @@
           "prevSize": 32,
           "code": 48,
           "name": "cloud-upload",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 51,
@@ -13485,7 +13501,7 @@
           "prevSize": 32,
           "code": 49,
           "name": "pencil",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 52,
@@ -13494,7 +13510,7 @@
           "prevSize": 32,
           "code": 50,
           "name": "ink-pen",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 53,
@@ -13503,7 +13519,7 @@
           "prevSize": 32,
           "code": 51,
           "name": "bar-chart",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 54,
@@ -13512,7 +13528,7 @@
           "prevSize": 32,
           "code": 52,
           "name": "microphone",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 55,
@@ -13521,7 +13537,7 @@
           "prevSize": 32,
           "code": 53,
           "name": "crown",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 56,
@@ -13530,7 +13546,7 @@
           "prevSize": 32,
           "code": 55,
           "name": "minixiangqi",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 57,
@@ -13539,7 +13555,7 @@
           "prevSize": 32,
           "code": 57,
           "name": "shako",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 58,
@@ -13548,7 +13564,7 @@
           "prevSize": 32,
           "code": 33,
           "name": "cambodian",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 59,
@@ -13557,7 +13573,7 @@
           "prevSize": 32,
           "code": 34,
           "name": "crossedswords",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 60,
@@ -13566,7 +13582,7 @@
           "prevSize": 32,
           "code": 35,
           "name": "at",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 61,
@@ -13575,7 +13591,7 @@
           "prevSize": 32,
           "code": 36,
           "name": "shouse",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 62,
@@ -13584,7 +13600,7 @@
           "prevSize": 32,
           "code": 37,
           "name": "crazyhouse960",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 63,
@@ -13593,7 +13609,7 @@
           "prevSize": 32,
           "code": 38,
           "name": "capahouse",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 64,
@@ -13602,7 +13618,7 @@
           "prevSize": 32,
           "code": 39,
           "name": "capahouse960",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 65,
@@ -13611,7 +13627,7 @@
           "prevSize": 32,
           "code": 40,
           "name": "grand",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 66,
@@ -13620,7 +13636,7 @@
           "prevSize": 32,
           "code": 42,
           "name": "grandhouse",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 67,
@@ -13629,7 +13645,7 @@
           "prevSize": 32,
           "code": 43,
           "name": "zh",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 68,
@@ -13638,7 +13654,7 @@
           "prevSize": 32,
           "code": 44,
           "name": "caparandom",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 69,
@@ -13647,7 +13663,7 @@
           "prevSize": 32,
           "code": 45,
           "name": "shogun",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 70,
@@ -13656,7 +13672,7 @@
           "prevSize": 32,
           "code": 46,
           "name": "bullhorn",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 71,
@@ -13665,7 +13681,7 @@
           "prevSize": 32,
           "code": 47,
           "name": "phone",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 72,
@@ -13674,7 +13690,7 @@
           "prevSize": 32,
           "code": 59,
           "name": "unlock",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 73,
@@ -13683,7 +13699,7 @@
           "prevSize": 32,
           "code": 60,
           "name": "unlock-alt",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 74,
@@ -13692,7 +13708,7 @@
           "prevSize": 32,
           "code": 62,
           "name": "exchange",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 75,
@@ -13701,7 +13717,7 @@
           "prevSize": 32,
           "code": 63,
           "name": "check",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 76,
@@ -13710,7 +13726,7 @@
           "prevSize": 32,
           "code": 41,
           "name": "kyotoshogi",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 77,
@@ -13719,7 +13735,7 @@
           "prevSize": 32,
           "code": 61,
           "name": "janggi",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 78,
@@ -13728,7 +13744,7 @@
           "prevSize": 32,
           "code": 81,
           "name": "makruk",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 79,
@@ -13737,7 +13753,7 @@
           "prevSize": 32,
           "code": 54,
           "name": "minishogi",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 80,
@@ -13746,7 +13762,7 @@
           "prevSize": 32,
           "code": 58,
           "name": "sittuyin",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 81,
@@ -13755,7 +13771,7 @@
           "prevSize": 32,
           "code": 79,
           "name": "makpong",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 82,
@@ -13764,7 +13780,7 @@
           "prevSize": 32,
           "code": 82,
           "name": "orda",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 83,
@@ -13773,7 +13789,7 @@
           "prevSize": 32,
           "code": 64,
           "name": "globe",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 84,
@@ -13782,7 +13798,7 @@
           "prevSize": 32,
           "code": 91,
           "name": "left",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 85,
@@ -13791,7 +13807,7 @@
           "prevSize": 32,
           "code": 93,
           "name": "right",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 86,
@@ -13800,7 +13816,7 @@
           "prevSize": 32,
           "code": 94,
           "name": "heart",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 87,
@@ -13809,7 +13825,7 @@
           "prevSize": 32,
           "code": 95,
           "name": "synochess",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 88,
@@ -13818,7 +13834,7 @@
           "prevSize": 32,
           "code": 96,
           "name": "hoppelpoppel",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 89,
@@ -13827,7 +13843,7 @@
           "prevSize": 32,
           "code": 123,
           "name": "manchu",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 90,
@@ -13836,7 +13852,7 @@
           "prevSize": 32,
           "code": 124,
           "name": "xiangqi",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 91,
@@ -13845,7 +13861,7 @@
           "prevSize": 32,
           "code": 56,
           "name": "dobutsu",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 92,
@@ -13854,7 +13870,7 @@
           "prevSize": 32,
           "code": 125,
           "name": "seirawan960",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 93,
@@ -13863,7 +13879,7 @@
           "prevSize": 32,
           "code": 126,
           "name": "atomic",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "id": 94,
@@ -13872,7 +13888,7 @@
           "prevSize": 32,
           "code": 92,
           "name": "atomic960",
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "order": 669,
@@ -13880,7 +13896,7 @@
           "name": "Gorogoro",
           "prevSize": 32,
           "code": 128049,
-          "tempChar": ""
+          "tempChar": ""
         }
       ],
       "id": 2,
@@ -13894,6 +13910,51 @@
       "height": 1024,
       "prevSize": 32,
       "icons": [
+        {
+          "id": 136,
+          "paths": [
+            "M474.61 921.738c-47.119-47.379-64.064-80.827-67.676-133.663-4.002-59.256 6.497-91.223 50.16-152.090 38.568-53.746 45.325-67.52 50.679-103.1l3.509-23.702 25.496 22.455c14.736 12.969 31.837 35.476 40.595 53.486 13.488 27.809 15.23 36.957 15.23 88.078 0.13 49.874-1.559 60.113-12.735 81.477-7.225 13.462-20.947 32.071-30.927 41.427-31.083 29.446-40.258 49.692-40.284 88.988 0 19.466 2.339 43.246 4.99 52.966 3.249 10.967 3.249 17.725-0.078 17.725-2.755 0-20.48-15.23-38.984-34.046zM665.58 862.067c-36.697-46.339-43.48-67.624-48.964-153.467-6.965-107.726-20.947-149.647-63.7-190.97-13.722-13.229-16.477-20.454-18.219-49.042-2.079-31.551-1.559-33.266 7.979-28.121 5.718 2.989 28.848 22.949 51.615 44.442l41.375 38.958-24.196-34.852c-13.255-19.232-37.685-46.053-54.24-59.776-27.029-22.195-39.53-41.193-58.632-88.338-3.015-7.225 27.549-4.99 59.23 4.236 53.434 15.724 98.344 43.012 117.576 71.471 21.701 32.227 36.749 66.065 47.535 107.44 15.464 59.308 7.485 151.726-16.971 199.702-11.461 22.455-14.97 38.022-16.711 74.486-1.040 25.392 0.182 56.553 3.249 69.262 2.989 12.735 3.249 23.209 0.52 23.209-2.495 0-14.97-12.735-27.315-28.51zM356.28 826.747c-69.6-78.306-64.532-175.35 12.735-242.897 29.368-25.704 115.263-72.64 121.5-66.403 2.079 1.923-0.78 18.219-5.978 35.787-7.017 22.689-17.985 41.635-38.152 64.662-56.657 64.973-70.223 101.567-67.053 180.886 1.040 29.576 1.585 53.798 1.040 53.798s-11.435-11.721-23.91-25.807zM831.314 663.378c-54.448-35.19-73.134-63.128-86.467-129.375-10.474-52.031-38.074-112.612-64.662-142.058-17.465-19.206-60.503-44.78-100.891-59.698l-13.462-4.99 17.465-8.966c23.936-12.475 31.499-11.487 74.849 9.72 20.973 10.24 38.724 17.725 39.686 16.971 2.495-2.495-62.634-45.222-75.005-49.146-9.98-3.249-10.214-4.496-2.339-19.726 4.99-9.72 7.745-26.327 6.757-41.739-1.559-25.262-1.819-25.548-22.221-27.211-29.108-2.339-73.992 11.955-102.138 32.799-18.946 13.982-28.302 17.465-44.39 15.983-11.227-0.91-20.454-4.002-20.454-6.497 0-7.225 41.921-34.774 87.662-57.774 69.704-35.112 113.834-31.317 163.603 13.956 41.375 37.737 69.366 50.263 120.851 54.11l43.402 3.249-20.194 11.981c-16.971 9.98-55.955 24.95-84.933 32.409-4.73 1.195 3.742 13.722 22.715 34.306 45.767 49.432 63.31 105.751 63.518 203.835 0.104 51.511 9.486 97.408 24.43 120.331 5.016 7.485 8.005 14.736 6.757 15.983-1.299 1.196-16.711-7.251-34.488-18.452zM257.625 645.185c-19.466-11.253-39.010-40.024-33.448-48.964 1.559-2.339 14.216-4.496 28.147-4.496 13.956-0.052 36.125-4.99 49.172-10.967 12.995-5.978 24.69-10.734 25.807-10.734 1.040 0 2.079 7.225 2.079 15.724 0 9.98-6.991 23.936-18.972 38.542-10.474 12.475-18.972 24.95-18.972 27.679 0 7.979-12.215 5.458-33.708-7.017zM203.697 566.1c-8.067-10.016-15.153-21.38-20.787-33.553l-0.421-1.013c-4.236-9.98-12.475-22.221-18.219-27.107-10.474-8.473-9.98-9.486 15.724-36.905 18.807-19.45 38.47-37.672 59.093-54.778l1.202-0.969c31.005-25.158 33.396-28.614 28.121-40.232-8.239-17.959 2.989-42.259 35.683-77.033 14.71-15.724 28.484-28.562 30.512-28.562 2.079 0 2.729 7.251 1.299 15.983l-2.339 15.957 31.785-12.969c23.209-9.486 42.051-12.995 69.808-12.995 38.022 0.026 38.022 0.026 23.209 9.252-8.239 4.99-14.97 11.227-14.97 13.462 0 2.339 6.731 2.339 14.97 0.104 22.949-6.497 67.65-4.236 82.828 4.002 13.229 7.225 12.475 7.485-21.701 16.451-19.492 4.99-45.092 13.982-57.047 20.22-18.712 9.72-20.22 11.721-10.968 14.71 38.464 12.215 59.1 41.583 64.012 91.223l2.495 25.885-23.702-21.701c-28.614-26.379-35.242-27.991-17.465-4.262 20.454 27.367 21.701 34.878 7.225 51.563-11.695 13.722-16.451 14.97-52.499 15.698-35.761 0.624-40.647 2.027-50.913 14.97-13.722 17.231-23.442 17.725-52.499 3.015l-22.195-11.227 8.732 12.475c4.73 6.731 8.732 15.464 8.732 18.972 0 10.214-43.194 28.406-76.409 32.279-28.77 3.509-30.849 2.755-43.844-12.735zM330.733 394.102c19.96-0.416 24.196-2.989 37.555-22.195 8.239-11.981 15.204-23.468 15.204-25.807 0.26-7.225-43.532-4.236-60.269 4.496-9.226 4.73-19.96 16.711-24.196 26.977-10.474 24.95-9.98 33.007 0.78 23.936 4.73-3.976 18.452-7.225 30.927-7.485zM256.325 269.561c-9.46-12.475-13.722-24.976-13.722-40.128 0-19.96 3.249-24.95 34.774-54.5 22.455-20.947 43.974-35.657 60.711-41.349 35.657-12.215 44.962-11.227 27.471 2.339-22.195 17.465-16.971 21.961 11.487 9.226 19.466-8.732 39.010-11.955 78.488-12.995 62.816-1.845 81.555-8.706 118.694-43.402 27.081-25.366 27.549-25.548 23.936-9.746-13.462 56.163-32.955 77.89-97.434 108.194-30.667 14.476-56.787 31.187-70.119 45.040-11.721 12.215-27.601 23.442-35.294 24.95-7.745 1.559-18.219 4.47-23.468 6.497-14.97 5.718-11.955-11.487 6.991-39.14l16.477-24.196-14.97 8.732c-8.239 4.99-34.566 24.43-58.45 43.714-23.936 19.206-45.17 34.878-47.249 34.93-2.079 0.026-9.98-8.005-17.725-17.985zM519.52 274.785c-25.106-6.991-25.106-6.991-12.969-20.454 13.462-15.23 47.197-29.68 79.631-34.28l25.807-3.742v20.947c0 11.487-3.483 25.781-7.979 31.577-7.485 9.98-7.979 9.72-11.487-7.251-2.339-11.227-6.991-17.699-12.735-17.699-11.695 0-32.929 14.97-37.581 26.665-3.249 7.745-6.757 8.239-22.715 4.002z"
+          ],
+          "attrs": [
+            {
+              "fill": "rgb(141, 108, 70)",
+              "opacity": 0.984314
+            }
+          ],
+          "isMulticolor": false,
+          "isMulticolor2": false,
+          "grid": 0,
+          "tags": [
+            "chushogi"
+          ],
+          "colorPermutations": {
+            "1031081731111120125111212012511141372181136170011411087011441912131144192213114419321311521294511571031731157103174115810217412552552551551132001": [
+              {
+                "f": 2
+              }
+            ]
+          }
+        },
+        {
+          "id": 135,
+          "paths": [
+            "M128 96h768v416c0 224-160 352-384 448-224-96-384-224-384-448zM544 176v304h272v-304zM208 544c12 156 120 252 272 328v-328z"
+          ],
+          "attrs": [
+            {}
+          ],
+          "isMulticolor": false,
+          "isMulticolor2": false,
+          "grid": 0,
+          "tags": [
+            "cwda-shield"
+          ],
+          "colorPermutations": {
+            "1031081731111120125111212012511141372181136170011411087011441912131144192213114419321311521294511571031731157103174115810217412552552551551132001": [
+              {}
+            ]
+          }
+        },
         {
           "id": 134,
           "paths": [
@@ -16887,7 +16948,7 @@
           "id": 31,
           "prevSize": 32,
           "code": 59678,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "book, read",
@@ -16896,7 +16957,7 @@
           "id": 32,
           "prevSize": 32,
           "code": 59679,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "books, library",
@@ -17385,7 +17446,7 @@
           "id": 113,
           "prevSize": 32,
           "code": 59760,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "user, profile2",
@@ -17634,7 +17695,7 @@
           "id": 154,
           "prevSize": 32,
           "code": 128030,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "pie-chart, stats",
@@ -17733,7 +17794,7 @@
           "id": 170,
           "prevSize": 32,
           "code": 59817,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "lab, beta",
@@ -17796,7 +17857,7 @@
           "id": 180,
           "prevSize": 32,
           "code": 59827,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "shield, security",
@@ -18303,7 +18364,7 @@
           "id": 264,
           "prevSize": 32,
           "code": 59911,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "notification, warning2",
@@ -18336,7 +18397,7 @@
           "id": 269,
           "prevSize": 32,
           "code": 59916,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "cancel-circle, close",
@@ -18435,7 +18496,7 @@
           "id": 285,
           "prevSize": 32,
           "code": 59932,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "pause2, player9",
@@ -18444,7 +18505,7 @@
           "id": 286,
           "prevSize": 32,
           "code": 59933,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "stop2, player10",
@@ -18579,7 +18640,7 @@
           "id": 308,
           "prevSize": 32,
           "code": 11016,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "arrow-right, right3",
@@ -18594,7 +18655,7 @@
           "id": 310,
           "prevSize": 32,
           "code": 11018,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "arrow-down, down",
@@ -18777,7 +18838,7 @@
           "id": 340,
           "prevSize": 32,
           "code": 9744,
-          "tempChar": ""
+          "tempChar": ""
         },
         {
           "ligatures": "radio-checked, radio-button",
@@ -27224,7 +27285,7 @@
     "showCodes": true,
     "gridSize": 16,
     "quickUsageToken": {
-      "pychess-variants": "NzNjNTUzODg1YiMxNzg5MDM2MzAxI2l6S3lNY01hMHExYUdUbkxUVVpZMFY0dzJwWndhL3ExWmJJVzJEY2tmYjc2"
+      "pychess-variants": "Zjc4MDc0OGUyOCMxNzk4MTM0ODYyIzV5REtrSzdpOGVOWjFsM3docDQ4ZEUzMnhDT0czQTRSSmJiL3FlZEJIaGdB"
     },
     "showLiga": false
   },

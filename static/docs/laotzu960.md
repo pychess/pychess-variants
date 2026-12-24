@@ -1,4 +1,4 @@
-# Lao Tzu
+# ☯ Lao Tzu
 
 Lao Tzu Chess is a dark chess variant invented by John Kipling Lewis in 2005. It combines Fog of War, Crazyhouse-style drops and a double Fischer random starting position.
 
