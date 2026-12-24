@@ -56,6 +56,7 @@ export function layer2shogi(lobbyCtrl: LobbyController, containerId: string, sho
                                   h('div.icon', { attrs: { 'data-icon': VARIANTS.chushogi.icon() } }),
                                   h('h3', VARIANTS.chushogi.displayName()),
                               ]),
+                              h('p.variant-extra-info', _('12×12 Shogi with lions')),
                           ],
                       ),
                   ]

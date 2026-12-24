@@ -1314,8 +1314,7 @@ export const VARIANTS: Record<string, Variant> = {
         name: 'laotzu',
         displayName: 'lao tzu',
         displayName960: 'lao tzu',
-        tooltip:
-            'Fog of War with crazyhouse drops and a double Fischer random start. Captured pieces return to your hand, but may only be dropped on squares you can already see.',
+        tooltip: _('Fog of War with Crazyhouse drops and a double Fischer random start.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w KQkq - 0 1',
         chess960: true,
         randomStart: true,

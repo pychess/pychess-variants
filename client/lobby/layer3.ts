@@ -164,7 +164,7 @@ function proTip(variant: string, chess960: boolean) {
         case 'fogofwar':
             return _('Castling is essential.');
         case 'laotzu':
-            return _('Drops are only allowed on squares you can already see.');
+            return _('You can only drop pieces on visible squares.');
         case 'fogofwardouble':
             return _('Each side gets its own random back rank, so you start out blind to the opponent’s setup.');
         // fairy
@@ -218,6 +218,10 @@ function proTip(variant: string, chess960: boolean) {
         case 'asean':
             return _('The ability to promote to rook makes for a dynamic endgame.');
         // shogi
+        case 'chushogi':
+            return _(
+                'Protect your lion, drunken elephant, and pieces with strong promotions. Watch for the enemy lion’s double step.',
+            );
         case 'mansindam':
         case 'shogi':
         case 'shoshogi':
