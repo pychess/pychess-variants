@@ -112,9 +112,8 @@ From the repository root, use the Python 3.15 setup launcher. It creates a separ
 `.venv-py315` environment without changing `.venv` or `uv.lock`. It installs
 runtime requirements from `pyproject.toml`, resolving dependencies for Python 3.15
 independently of `uv.lock`. It installs CPython 3.15 wheels for `py4swiss`, the
-engines, and other supported native dependencies
-(including `pydantic-core`), and then starts the profiler. Transitive versions
-may differ from the production lockfile:
+engines, and other supported native dependencies, and then starts the profiler.
+Transitive versions may differ from the production lockfile:
 
 **Terminal A** — start (or find) the local server, enable loop-lag monitoring if
 started here, automatically discover its PID, and capture a 120-second Tachyon

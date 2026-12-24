@@ -21,7 +21,7 @@ dependencies = [
     "jinja2==3.1.6",
     "pyffish==0.0.91",
     "pyffish-alice==0.0.5",
-    "py4swiss==0.4.0",
+    "py4swiss==0.5.0",
     "pymongo==4.20.3",
     "pywebpush==2.5.0",
     "rapidfuzz==4.0.1",
@@ -30,6 +30,7 @@ dependencies = [
     "rustworkx==0.18.1",
     "sortedcollections==2.1.0",
     "tenacity==9.2.1",
+    "trfparse==0.3.0",
     "tzdata==2026.6",
     "msgspec==0.23.0",
 ]

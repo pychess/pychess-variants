@@ -1,26 +1,15 @@
 from __future__ import annotations
 
 import logging
-import tempfile
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 from const import SWISS, T_CREATED, T_STARTED
 from notify import notify_by_username
-from py4swiss.engines import DutchEngine
-from py4swiss.engines.common import PairingError
-from py4swiss.trf import ParsedTrf
-from py4swiss.trf.codes import PlayerCode
-from py4swiss.trf.results import (
-    ColorToken,
-    ResultToken,
-    RoundResult,
-    ScoringPointSystem,
-    ScoringPointSystemCode,
-)
-from py4swiss.trf.sections import PlayerSection, XSection
-from py4swiss.trf.sections.x_section import XSectionConfiguration
+from py4swiss.common import PairingError
+from py4swiss.common.tournament import has_required_values
+from py4swiss.dutch import Engine as DutchEngine
+from trfparse import Format, dumps
 from typing_defs import NotificationContent
 
 from tournament.tournament import SWISS_MAX_PLAYERS, PairingUnavailable, Tournament
@@ -120,15 +109,7 @@ def build_trf_export_text(tournament: Tournament, waiting_players: list[User] | 
         completed_rounds=completed_rounds,
     )
 
-    # py4swiss currently exposes TRF serialization through file output.
-    with tempfile.NamedTemporaryFile(suffix=".trf", delete=False) as temp_file:
-        temp_path = Path(temp_file.name)
-
-    try:
-        state.trf.write_to_file(temp_path)
-        return temp_path.read_text(encoding="utf-8")
-    finally:
-        temp_path.unlink(missing_ok=True)
+    return dumps(state.trf, Format.TRFX)
 
 
 class SwissTournament(Tournament):
@@ -346,6 +327,13 @@ class SwissTournament(Tournament):
         completed_rounds: int,
     ) -> list[tuple[User, User]]:
         state = _build_dutch_pairing_state(self, waiting_players, completed_rounds)
+        if not has_required_values(state.trf):
+            raise PairingUnavailable("Dutch pairing requires the round count and initial color")
+        # The Dutch engine uses unaccelerated totals for board order. Include
+        # the current Janggi adjustment there as well as in the pairing scores.
+        for adjustment in state.trf.accelerations:
+            if adjustment.round_number == completed_rounds + 1:
+                state.trf.players[adjustment.number - 1].points += adjustment.points
         try:
             dutch_pairings = DutchEngine.generate_pairings(state.trf)
         except PairingError as exc:
@@ -387,19 +375,9 @@ class SwissTournament(Tournament):
 
 __all__ = [
     "SWISS_MAX_PLAYERS",
-    "ColorToken",
     "DutchEngine",
     "PairingError",
-    "ParsedTrf",
-    "PlayerCode",
-    "PlayerSection",
-    "ResultToken",
-    "RoundResult",
-    "ScoringPointSystem",
-    "ScoringPointSystemCode",
     "SwissTournament",
-    "XSection",
-    "XSectionConfiguration",
     "_DutchPairingState",
     "_build_dutch_pairing_state",
     "_build_player_results",

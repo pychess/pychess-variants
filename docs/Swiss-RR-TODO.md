@@ -62,7 +62,10 @@ the asynchronous arrangement model.
 ## Already in good shape — Swiss
 
 - `SwissTournament` uses `py4swiss`'s Dutch engine and reconstructs the complete TRF state
-  from durable tournament/player/pairing history before each round.
+  from durable tournament/player/pairing history before each round. Janggi TRF(x) files
+  use tenths of a tournament point. The XXA records adjust regular 7/0 results to 4/2
+  for games decided by the variant-end rule. Add the pairing round’s adjustment to
+  the player’s base score before multiplying by ten to recover the pairing score.
 - Lichess-like late join is supported through half of the configured rounds. Missed rounds
   receive durable synthetic `H`/`Z` history so pairing and standings survive restart.
 - Pairing-allocated byes, manual full byes, absent rounds, and late-entry half-points are

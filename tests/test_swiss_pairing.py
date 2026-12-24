@@ -7,6 +7,7 @@ from unittest.mock import patch
 from const import FLAG, T_FINISHED, TEST_PREFIX
 from glicko2.glicko2 import new_default_perf, new_default_perf_map
 from newid import id8
+from py4swiss.common.player import iter_player_points
 from pychess_global_app_state_utils import get_app_state
 from tournament import swiss as swiss_mod
 from tournament import tournaments as tournaments_mod
@@ -23,6 +24,8 @@ from tournament.tournament import (
     upsert_tournament_to_db,
 )
 from tournament_test_base import TournamentTestCase
+from trfparse import Color, loads, validate
+from trfparse import Tournament as TrfTournament
 from user import User
 from variants import VARIANTS
 
@@ -95,7 +98,7 @@ class SwissPairingTestCase(TournamentTestCase):
         waiting = list(self.tournament.waiting_players())
         users_by_id = {index: user for index, user in enumerate(waiting, start=1)}
         fake_state = SimpleNamespace(
-            trf=object(),
+            trf=TrfTournament(rounds=3, initial_color=Color.WHITE),
             waiting_ids=set(users_by_id),
             users_by_id=users_by_id,
         )
@@ -117,6 +120,44 @@ class SwissPairingTestCase(TournamentTestCase):
         self.assertEqual(pairing, [(waiting[0], waiting[1]), (waiting[2], waiting[3])])
         self.assertEqual(self.tournament.bye_players, [])
 
+    async def test_janggi_variant_end_pairing_scores_and_trf_export(self):
+        app_state = get_app_state(self.app)
+        tid = id8()
+        self.tournament = SwissTestTournament(
+            app_state, tid, variant="janggi", before_start=1, rounds=3, with_clock=False
+        )
+        app_state.tournaments[tid] = self.tournament
+        await self.tournament.join_players(4)
+        waiting = list(self.tournament.waiting_players())
+        white, black = waiting[:2]
+        game = GameData(
+            "g1",
+            white.username,
+            "1500",
+            black.username,
+            "1500",
+            "1-0",
+            datetime.now(UTC),
+            False,
+            False,
+            round_no=1,
+        )
+        for user, points in ((white, 4), (black, 2)):
+            data = self.tournament.players[user]
+            data.games.append(game)
+            data.points.append((points, 1))
+        self.tournament.current_round = 2
+
+        trf = loads(swiss_mod.build_trf_export_text(self.tournament, waiting))
+        validate(trf)
+        scores = {player.name: list(iter_player_points(trf, player))[-1] for player in trf.players}
+        self.assertEqual(scores[white.username], 4)
+        self.assertEqual(scores[black.username], 2)
+        pairs = self.tournament.create_pairing(waiting)
+        self.assertEqual(len(pairs), 2)
+        self.assertNotIn((white, black), pairs)
+        self.assertNotIn((black, white), pairs)
+
     async def test_create_pairing_records_engine_allocated_bye(self):
         app_state = get_app_state(self.app)
         tid = id8()
@@ -129,7 +170,7 @@ class SwissPairingTestCase(TournamentTestCase):
         waiting = list(self.tournament.waiting_players())
         users_by_id = {index: user for index, user in enumerate(waiting, start=1)}
         fake_state = SimpleNamespace(
-            trf=object(),
+            trf=TrfTournament(rounds=3, initial_color=Color.WHITE),
             waiting_ids=set(users_by_id),
             users_by_id=users_by_id,
         )
@@ -243,7 +284,7 @@ class SwissPairingTestCase(TournamentTestCase):
         waiting = list(self.tournament.waiting_players())
         users_by_id = {index: user for index, user in enumerate(waiting, start=1)}
         fake_state = SimpleNamespace(
-            trf=object(),
+            trf=TrfTournament(rounds=3, initial_color=Color.WHITE),
             waiting_ids=set(users_by_id),
             users_by_id=users_by_id,
         )
@@ -755,44 +796,12 @@ class SwissScoringRulesTestCase(unittest.TestCase):
 
     def test_chess_pairing_allocated_bye_is_full_point(self):
         scoring = swiss_mod._build_scoring_system("chess")
-        self.assertEqual(
-            scoring.score_dict[
-                (
-                    swiss_mod.ResultToken.PAIRING_ALLOCATED_BYE,
-                    swiss_mod.ColorToken.BYE_OR_NOT_PAIRED,
-                )
-            ],
-            20,
-        )
+        self.assertEqual(scoring["PAB"], 2)
 
-    def test_janggi_scores_use_base_ratios_and_variant_end_mapping(self):
+    def test_janggi_bye_scores_in_trf_units(self):
         scoring = swiss_mod._build_scoring_system("janggi")
-        self.assertEqual(
-            scoring.score_dict[
-                (
-                    swiss_mod.ResultToken.PAIRING_ALLOCATED_BYE,
-                    swiss_mod.ColorToken.BYE_OR_NOT_PAIRED,
-                )
-            ],
-            70,
-        )
-        self.assertEqual(
-            scoring.score_dict[
-                (
-                    swiss_mod.ResultToken.HALF_POINT_BYE,
-                    swiss_mod.ColorToken.BYE_OR_NOT_PAIRED,
-                )
-            ],
-            20,
-        )
-        self.assertEqual(
-            scoring.score_dict[(swiss_mod.ResultToken.WIN_NOT_RATED, swiss_mod.ColorToken.WHITE)],
-            40,
-        )
-        self.assertEqual(
-            scoring.score_dict[(swiss_mod.ResultToken.LOSS_NOT_RATED, swiss_mod.ColorToken.BLACK)],
-            20,
-        )
+        self.assertEqual(scoring["PAB"], 0.7)
+        self.assertEqual(scoring["HPB"], 0.2)
 
     def test_build_player_results_uses_round_metadata_for_gapped_history(self):
         tournament = SimpleNamespace(variant="chess", id="t")

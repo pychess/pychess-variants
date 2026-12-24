@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from py4swiss.trf import ParsedTrf
-from py4swiss.trf.codes import PlayerCode
-from py4swiss.trf.sections import PlayerSection, XSection
-from py4swiss.trf.sections.x_section import XSectionConfiguration
+from trfparse import (
+    Acceleration,
+    Color,
+    ForbiddenGroup,
+    Player,
+    Result,
+    RoundResult,
+    validate,
+)
+from trfparse import Tournament as TrfTournament
 
 from tournament.tournament import Tournament
 
@@ -17,6 +23,7 @@ from .history import (
     _forbidden_pair_ids,
     _score_points_times_ten,
     _seed_rating,
+    _trf_point_scale,
 )
 
 if TYPE_CHECKING:
@@ -29,7 +36,7 @@ if TYPE_CHECKING:
 class _DutchPairingState:
     """TRF state plus waiting-player lookup used by the py4swiss backend."""
 
-    trf: Any
+    trf: TrfTournament
     waiting_ids: set[int]
     users_by_id: dict[int, User]
 
@@ -81,6 +88,20 @@ def _materialize_pairings(
     return pairing
 
 
+def _apply_janggi_scoring(trf: TrfTournament, player: Player) -> None:
+    # TRF scores unrated and regular games alike. Carry the difference between
+    # a variant-end result (4/2) and a regular result (7/0) into each later pairing.
+    adjustment = 0
+    for round_no, game in enumerate(player.rounds, start=1):
+        if game.result == Result.UNRATED_WIN:
+            adjustment -= 3
+        elif game.result == Result.UNRATED_LOSS:
+            adjustment += 2
+        if adjustment:
+            trf.accelerations.append(Acceleration(player.number, round_no + 1, adjustment / 10))
+    player.points = round(player.points - adjustment / 10, 1)
+
+
 def _build_dutch_pairing_state(
     tournament: Tournament,
     waiting_players: list[User],
@@ -91,7 +112,6 @@ def _build_dutch_pairing_state(
     all_names = sorted(
         {player.username for player in tournament.players}.union(tournament.players_by_name)
     )
-    waiting_names = {user.username for user in waiting_players}
 
     seed_entries: list[tuple[int, str, PlayerData]] = []
     for username in all_names:
@@ -113,42 +133,37 @@ def _build_dutch_pairing_state(
             users_by_id[player_id] = player
 
     rank_by_name = _build_rank_map(tournament, [username for _, username, _ in seed_entries])
-    scoring = _build_scoring_system(tournament.variant)
-
-    player_sections: list[Any] = []
-    for _, username, player_data in seed_entries:
-        player_sections.append(
-            PlayerSection(
-                code=PlayerCode.PLAYER,
-                starting_number=ids_by_name[username],
-                name=username,
-                fide_rating=player_data.rating,
-                points_times_ten=_score_points_times_ten(
-                    tournament,
-                    username,
-                    player_data,
-                    completed_rounds,
-                ),
-                rank=rank_by_name[username],
-                results=_build_player_results(
-                    tournament,
-                    username,
-                    player_data,
-                    ids_by_name,
-                    completed_rounds,
-                ),
-            )
-        )
-
-    x_section = XSection(
-        number_of_rounds=max(tournament.rounds, completed_rounds + 1),
-        zeroed_ids={ids_by_name[name] for name in ids_by_name if name not in waiting_names},
-        scoring_point_system=scoring,
-        configuration=XSectionConfiguration(first_round_color=True, by_rank=False),
-        forbidden_pairs=_forbidden_pair_ids(tournament.forbidden_pairings, ids_by_name),
+    trf = TrfTournament(
+        rounds=max(tournament.rounds, completed_rounds + 1),
+        initial_color=Color.WHITE,
+        scoring=_build_scoring_system(tournament.variant),
+        forbidden_groups=[
+            ForbiddenGroup(pair)
+            for pair in sorted(_forbidden_pair_ids(tournament.forbidden_pairings, ids_by_name))
+        ],
     )
-    trf = ParsedTrf(player_sections=player_sections, x_section=x_section)
-    trf.validate_contents()
+    point_scale = _trf_point_scale(tournament.variant)
+    for _, username, player_data in seed_entries:
+        number = ids_by_name[username]
+        points = _score_points_times_ten(tournament, username, player_data, completed_rounds)
+        player = Player(
+            number=number,
+            name=username,
+            rating=player_data.rating,
+            points=points / point_scale,
+            rank=rank_by_name[username],
+            rounds=_build_player_results(
+                tournament, username, player_data, ids_by_name, completed_rounds
+            ),
+        )
+        if tournament.variant == "janggi":
+            _apply_janggi_scoring(trf, player)
+        if number not in waiting_ids:
+            # py4swiss 0.5.0 pairs players with the shortest result history.
+            player.rounds.append(RoundResult(result=Result.ZERO_POINT_BYE))
+        trf.players.append(player)
+
+    validate(trf)
     return _DutchPairingState(trf=trf, waiting_ids=waiting_ids, users_by_id=users_by_id)
 
 

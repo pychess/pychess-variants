@@ -2,13 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from py4swiss.trf.results import (
-    ColorToken,
-    ResultToken,
-    RoundResult,
-    ScoringPointSystem,
-    ScoringPointSystemCode,
-)
+from trfparse import Color, Result, RoundResult
 
 from tournament.tournament import SCORE_SHIFT, ByeGame, Tournament
 
@@ -140,43 +134,42 @@ def _as_finished_result_token(
     # Janggi variant-end scoring is 4/2 (winner/loser) in Swiss, unlike normal 7/0.
     if variant == "janggi" and game_result in ("1-0", "0-1"):
         if round_point == 4:
-            return ResultToken.WIN_NOT_RATED
+            return Result.UNRATED_WIN
         if round_point == 2:
-            return ResultToken.LOSS_NOT_RATED
+            return Result.UNRATED_LOSS
 
     if game_result == "1-0":
-        return ResultToken.WIN if is_white else ResultToken.LOSS
+        return Result.WIN if is_white else Result.LOSS
     if game_result == "0-1":
-        return ResultToken.LOSS if is_white else ResultToken.WIN
+        return Result.LOSS if is_white else Result.WIN
     if game_result == "1/2-1/2":
-        return ResultToken.DRAW
+        return Result.DRAW
     return None
 
 
-def _build_scoring_system(variant: str):
-    """Build the py4swiss scoring configuration for the given Swiss variant."""
+def _trf_point_scale(variant: str) -> int:
+    # Convert internal points x10 to TRF points. Janggi uses tenths of a point
+    # so even cumulative score adjustments fit the four-column TRF(x) field.
+    return 100 if variant == "janggi" else 10
+
+
+def _build_scoring_system(variant: str) -> dict[str, float]:
+    """TRF(x) uses separate scoring codes for each color and bye type."""
 
     win, draw, loss = _score_values_for_variant(variant)
-    scoring = ScoringPointSystem()
-    scoring.apply_code(ScoringPointSystemCode.WIN, win)
-    scoring.apply_code(ScoringPointSystemCode.DRAW, draw)
-    scoring.apply_code(ScoringPointSystemCode.LOSS, loss)
-
-    # Swiss bye scoring (not RR): pairing-allocated/full-point bye == full win points.
-    half_bye = _half_bye_points_times_ten(variant)
-    scoring.apply_code(ScoringPointSystemCode.ZERO_POINT_BYE, 0)
-    scoring.apply_code(ScoringPointSystemCode.HALF_POINT_BYE, half_bye)
-    scoring.apply_code(ScoringPointSystemCode.FULL_POINT_BYE, win)
-    scoring.apply_code(ScoringPointSystemCode.PAIRING_ALLOCATED_BYE, win)
-
-    if variant == "janggi":
-        # Preserve Janggi Swiss base ratios from points_perfs_janggi(): variant-end win/loss = 4/2.
-        scoring.score_dict[(ResultToken.WIN_NOT_RATED, ColorToken.WHITE)] = 40
-        scoring.score_dict[(ResultToken.WIN_NOT_RATED, ColorToken.BLACK)] = 40
-        scoring.score_dict[(ResultToken.LOSS_NOT_RATED, ColorToken.WHITE)] = 20
-        scoring.score_dict[(ResultToken.LOSS_NOT_RATED, ColorToken.BLACK)] = 20
-
-    return scoring
+    scale = _trf_point_scale(variant)
+    return {
+        "WW": win / scale,
+        "BW": win / scale,
+        "FW": win / scale,
+        "WD": draw / scale,
+        "BD": draw / scale,
+        "WL": loss / scale,
+        "BL": loss / scale,
+        "HPB": _half_bye_points_times_ten(variant) / scale,
+        "FPB": win / scale,
+        "PAB": win / scale,
+    }
 
 
 def _normalized_pairing_lines(raw: str) -> list[tuple[str, str]]:
@@ -339,16 +332,12 @@ def _round_result_for_unplayed_token(token: str):
     """Map an unplayed-round token to the corresponding py4swiss round result."""
 
     mapping = {
-        "U": ResultToken.PAIRING_ALLOCATED_BYE,
-        "H": ResultToken.HALF_POINT_BYE,
-        "F": ResultToken.FULL_POINT_BYE,
-        "Z": ResultToken.ZERO_POINT_BYE,
+        "U": Result.PAIRING_ALLOCATED_BYE,
+        "H": Result.HALF_POINT_BYE,
+        "F": Result.FULL_POINT_BYE,
+        "Z": Result.ZERO_POINT_BYE,
     }
-    return RoundResult(
-        id=0,
-        color=ColorToken.BYE_OR_NOT_PAIRED,
-        result=mapping.get(token, ResultToken.ZERO_POINT_BYE),
-    )
+    return RoundResult(result=mapping.get(token, Result.ZERO_POINT_BYE))
 
 
 def _round_result_for_game(
@@ -365,7 +354,7 @@ def _round_result_for_game(
 
     if username == white_name:
         opponent_name = black_name
-        color = ColorToken.WHITE
+        color = Color.WHITE
         token = _as_finished_result_token(
             game.result,
             is_white=True,
@@ -374,7 +363,7 @@ def _round_result_for_game(
         )
     elif username == black_name:
         opponent_name = white_name
-        color = ColorToken.BLACK
+        color = Color.BLACK
         token = _as_finished_result_token(
             game.result,
             is_white=False,
@@ -391,7 +380,7 @@ def _round_result_for_game(
     if opponent_id is None:
         return None
 
-    return RoundResult(id=opponent_id, color=color, result=token)
+    return RoundResult(opponent=opponent_id, color=color, result=token)
 
 
 def _build_player_results(
@@ -400,10 +389,10 @@ def _build_player_results(
     player_data: PlayerData,
     ids_by_name: dict[str, int],
     completed_rounds: int,
-) -> list[Any]:
+) -> list[RoundResult]:
     """Build the player's TRF round results, filling missing rounds with Z entries."""
 
-    results: list[Any] = []
+    results: list[RoundResult] = []
     points = player_data.points
     games = player_data.games
 

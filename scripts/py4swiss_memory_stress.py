@@ -23,21 +23,11 @@ import os
 import statistics
 import sys
 from dataclasses import dataclass, field
-from typing import Any
 
-from py4swiss.engines import DutchEngine
-from py4swiss.engines.common import PairingError
-from py4swiss.trf import ParsedTrf
-from py4swiss.trf.codes import PlayerCode
-from py4swiss.trf.results import (
-    ColorToken,
-    ResultToken,
-    RoundResult,
-    ScoringPointSystem,
-    ScoringPointSystemCode,
-)
-from py4swiss.trf.sections import PlayerSection, XSection
-from py4swiss.trf.sections.x_section import XSectionConfiguration
+from py4swiss.common import Pairing, PairingError
+from py4swiss.common.tournament import has_required_values
+from py4swiss.dutch import Engine as DutchEngine
+from trfparse import Color, Player, Result, RoundResult, Tournament, validate
 
 try:
     from tqdm import tqdm
@@ -48,8 +38,8 @@ except Exception:  # pragma: no cover - optional dependency
 @dataclass(slots=True)
 class PlayerState:
     rating: int
-    points_times_ten: int = 0
-    results: list[Any] = field(default_factory=list)
+    points: int = 0
+    results: list[RoundResult] = field(default_factory=list)
 
 
 def rss_bytes() -> int:
@@ -67,18 +57,6 @@ def mib(value_bytes: float) -> float:
     return float(value_bytes) / (1024 * 1024)
 
 
-def build_scoring_system() -> Any:
-    scoring = ScoringPointSystem()
-    scoring.apply_code(ScoringPointSystemCode.WIN, 20)
-    scoring.apply_code(ScoringPointSystemCode.DRAW, 10)
-    scoring.apply_code(ScoringPointSystemCode.LOSS, 0)
-    scoring.apply_code(ScoringPointSystemCode.ZERO_POINT_BYE, 0)
-    scoring.apply_code(ScoringPointSystemCode.HALF_POINT_BYE, 10)
-    scoring.apply_code(ScoringPointSystemCode.FULL_POINT_BYE, 20)
-    scoring.apply_code(ScoringPointSystemCode.PAIRING_ALLOCATED_BYE, 20)
-    return scoring
-
-
 def initialize_players(player_count: int, tournament_index: int) -> dict[int, PlayerState]:
     # Stable deterministic spread to avoid pathological ties every round.
     rating_offset = tournament_index % 75
@@ -88,33 +66,30 @@ def initialize_players(player_count: int, tournament_index: int) -> dict[int, Pl
     }
 
 
-def build_trf(players: dict[int, PlayerState], rounds_per_tournament: int) -> Any:
-    player_sections = [
-        PlayerSection(
-            code=PlayerCode.PLAYER,
-            starting_number=pid,
-            name=f"P{pid}",
-            fide_rating=state.rating,
-            points_times_ten=state.points_times_ten,
-            rank=pid,
-            results=list(state.results),
-        )
-        for pid, state in players.items()
-    ]
-    x_section = XSection(
-        number_of_rounds=rounds_per_tournament,
-        zeroed_ids=set(),
-        scoring_point_system=build_scoring_system(),
-        configuration=XSectionConfiguration(first_round_color=True, by_rank=False),
+def build_trf(players: dict[int, PlayerState], rounds_per_tournament: int) -> Tournament:
+    trf = Tournament(
+        rounds=rounds_per_tournament,
+        initial_color=Color.WHITE,
+        scoring={"WW": 2, "BW": 2, "WD": 1, "BD": 1, "PAB": 2},
+        players=[
+            Player(
+                number=pid,
+                name=f"P{pid}",
+                rating=state.rating,
+                points=state.points,
+                rank=pid,
+                rounds=list(state.results),
+            )
+            for pid, state in players.items()
+        ],
     )
-    trf = ParsedTrf(player_sections=player_sections, x_section=x_section)
-    trf.validate_contents()
+    validate(trf)
     return trf
 
 
 def apply_round_results(
     players: dict[int, PlayerState],
-    pairings: list[Any],
+    pairings: list[Pairing],
     tournament_index: int,
     round_index: int,
 ) -> None:
@@ -123,41 +98,35 @@ def apply_round_results(
         black_id = pairing.black
 
         if black_id == 0:
-            players[white_id].results.append(
-                RoundResult(
-                    id=0,
-                    color=ColorToken.BYE_OR_NOT_PAIRED,
-                    result=ResultToken.PAIRING_ALLOCATED_BYE,
-                )
-            )
-            players[white_id].points_times_ten += 20
+            players[white_id].results.append(RoundResult(result=Result.PAIRING_ALLOCATED_BYE))
+            players[white_id].points += 2
             continue
 
         selector = (tournament_index + round_index + white_id * 3 + black_id * 5) % 6
         if selector in (0, 1):
-            white_result = ResultToken.DRAW
-            black_result = ResultToken.DRAW
-            white_points = 10
-            black_points = 10
+            white_result = Result.DRAW
+            black_result = Result.DRAW
+            white_points = 1
+            black_points = 1
         elif selector in (2, 3):
-            white_result = ResultToken.WIN
-            black_result = ResultToken.LOSS
-            white_points = 20
+            white_result = Result.WIN
+            black_result = Result.LOSS
+            white_points = 2
             black_points = 0
         else:
-            white_result = ResultToken.LOSS
-            black_result = ResultToken.WIN
+            white_result = Result.LOSS
+            black_result = Result.WIN
             white_points = 0
-            black_points = 20
+            black_points = 2
 
         players[white_id].results.append(
-            RoundResult(id=black_id, color=ColorToken.WHITE, result=white_result)
+            RoundResult(opponent=black_id, color=Color.WHITE, result=white_result)
         )
         players[black_id].results.append(
-            RoundResult(id=white_id, color=ColorToken.BLACK, result=black_result)
+            RoundResult(opponent=white_id, color=Color.BLACK, result=black_result)
         )
-        players[white_id].points_times_ten += white_points
-        players[black_id].points_times_ten += black_points
+        players[white_id].points += white_points
+        players[black_id].points += black_points
 
 
 def run_tournament(player_count: int, rounds_per_tournament: int, tournament_index: int) -> None:
@@ -165,6 +134,8 @@ def run_tournament(player_count: int, rounds_per_tournament: int, tournament_ind
 
     for round_index in range(rounds_per_tournament):
         trf = build_trf(players, rounds_per_tournament)
+        if not has_required_values(trf):
+            raise ValueError("Missing round count or initial color")
         try:
             pairings = DutchEngine.generate_pairings(trf)
         except PairingError as exc:

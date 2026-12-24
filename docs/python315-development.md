@@ -18,7 +18,7 @@ python server/server.py
 python -m profiling.sampling run server/server.py
 ```
 
-The Python 3.15 setup resolves dependencies from PyPI, including the py4swiss 0.4.0 wheel.
+The Python 3.15 setup resolves dependencies from PyPI, including the py4swiss 0.5.0 wheel.
 After activation, use plain `python`, `pytest`, `ruff`, and `pyrefly`, or
 `uv run --active --no-sync --python 3.15` to preserve the local dependency selection.
 The default `.python-version` stays at 3.14 for Heroku; this setup does not sync or

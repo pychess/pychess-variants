@@ -39,26 +39,22 @@ if [[ -n "${PYCHESS_CP315_WHEELS:-}" ]]; then
 fi
 
 # Resolve runtime requirements for this interpreter independently of uv.lock.
-# In particular, Pydantic and its exactly pinned core must resolve together to
-# releases with CPython 3.15 wheels.
 echo "Installing PyChess runtime dependencies for Python 3.15 (independent of uv.lock)..."
 uv pip install --python "$PYTHON" "${INSTALL_OPTIONS[@]}" \
   --requirement "$ROOT/pyproject.toml" \
   --only-binary py4swiss --only-binary pyffish --only-binary pyffish-alice \
-  --only-binary pydantic-core --only-binary cffi \
+  --only-binary cffi \
   --only-binary numpy --only-binary markupsafe
 
 # Verify the binary modules used by the server before launching the profiler.
 "$PYTHON" - <<'PY'
 from importlib.metadata import version
-from py4swiss.engines import DutchEngine
-import pydantic_core
+from py4swiss.dutch import Engine as DutchEngine
 import pyffish
 import pyffish_alice
 
 print(f'py4swiss=={version("py4swiss")}')
-print(f'pydantic=={version("pydantic")}')
-print(f'pydantic-core=={version("pydantic-core")}')
+print(f'trfparse=={version("trfparse")}')
 print(f'pyffish=={version("pyffish")}')
 print(f'pyffish-alice=={version("pyffish-alice")}')
 print("Python 3.15 native packages imported successfully.")

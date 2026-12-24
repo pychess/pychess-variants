@@ -218,7 +218,7 @@ such as Ruff and Playwright. Packages enabled only on other platforms or by extr
 ## Local development setup
 
 Follow [the local setup instructions](python315-development.md). The current setup
-uses the `py4swiss` 0.4.0 and `pyffish` 0.0.91 wheels from PyPI. The unused
+uses the `py4swiss` 0.5.0 and `pyffish` 0.0.91 wheels from PyPI. The unused
 `minify-html` dependency was removed.
 
 The separate local environment leaves `.python-version`, the Python requirement,
