@@ -1,3 +1,6 @@
+import { Notation } from 'chessgroundx/types';
+
+import { squareName } from '../client/accessibility/boardSummary';
 import { ChuShogiClientBoard, chuFenToSfen, chuUciToUsi, chuUsiToUci, validChuFen } from '../client/chushogi';
 import { uci2cg, cg2uci, uci2LastMove } from '../client/chess';
 import { disabledVariantsForCreateMode, VARIANTS } from '../client/variants';
@@ -8,6 +11,14 @@ test('Chu Shogi appears in Play with AI with Fairy-Stockfish disabled', () => {
     expect(disabledVariantsForCreateMode('playAI', 'Fairy-Stockfish', false)).not.toContain('chushogi');
     expect(VARIANTS.chushogi.aiDisabled).toBe(true);
     expect(disabledVariantsForCreateMode('playBOT', 'other-bot', false)).toContain('chushogi');
+});
+
+test('Chu Shogi board labels match the numeric files and letter ranks in moves', () => {
+    expect(VARIANTS.chushogi.notation).toBe(Notation.SHOGI_ENGLET);
+    const board = new ChuShogiClientBoard(VARIANTS.chushogi.startFen);
+    expect(board.sanMove('c1b2')).toBe(`C-${squareName(VARIANTS.chushogi, 'b2')}`);
+    expect(squareName(VARIANTS.chushogi, 'l<')).toBe('1a');
+    expect(squareName(VARIANTS.chushogi, 'a1')).toBe('12l');
 });
 
 test('Chu Shogi preserves both lion legs and ranks 10 through 12', () => {

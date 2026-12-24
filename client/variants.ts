@@ -1440,7 +1440,7 @@ export const VARIANTS: Record<string, Variant> = {
         icon: '\ue904',
         boardFamily: 'chushogi12x12',
         pieceFamily: 'chushogi',
-        notation: cg.Notation.SHOGI_ARBNUM,
+        notation: cg.Notation.SHOGI_ENGLET,
         colors: { first: 'Black', second: 'White' },
         pieceRow: [
             'k',

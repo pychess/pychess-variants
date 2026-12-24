@@ -52,6 +52,8 @@ export function squareName(variant: Variant, key: cg.Key): string {
     const [file, rank] = util.key2pos(key);
     const bd = variant.board.dimensions;
     switch (variant.notation) {
+        case cg.Notation.SHOGI_ENGLET:
+            return `${bd.width - file}${cg.letters[bd.height - rank - 1]}`;
         case cg.Notation.SHOGI_ARBNUM: // files from the right, ranks from the top: "76"
             return `${bd.width - file}${bd.height - rank}`;
         case cg.Notation.JANGGI: // rank from the top (10th is 0), then file: "83"
