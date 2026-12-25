@@ -54,6 +54,7 @@ export function roundView(model: PyChessModel): VNode[] {
                               }),
                           ],
                       ),
+                variant.name === 'cwda' ? h('div#army-setup') : '',
                 h('div#janggi-setup-buttons'),
                 h('div.material.material-top.' + variant.pieceFamily + '.disabled'),
                 h('div.pocket-top', [

@@ -300,6 +300,9 @@ rating {
   margin: 0.6em 0 0.6em;
 }
 
+.modal-content input#fen[hidden] {
+    display: none;
+}
 .modal-content input#fen {
     width: 80%;
 }

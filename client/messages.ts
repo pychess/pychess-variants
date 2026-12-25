@@ -90,6 +90,7 @@ export interface GameDisplayHistory {
 }
 
 export interface MsgBoard {
+    armySetup?: string;
     gameId: string;
     fen: string;
     ply: number;

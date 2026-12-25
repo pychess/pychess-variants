@@ -926,7 +926,7 @@ interface VariantConfig {
 
 const CWDA_DEFAULT_FEN = 'dwackawd/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-const CWDA_ARMY_BY_BACK_RANK = new Map<string, string>([
+export const CWDA_ARMY_BY_BACK_RANK = new Map<string, string>([
     ['rnbqkbnr', 'fide'],
     ['dwackawd', 'clobberers'],
     ['gihokhig', 'knights'],
@@ -934,6 +934,7 @@ const CWDA_ARMY_BY_BACK_RANK = new Map<string, string>([
 ]);
 
 const CWDA_PROFILE_BY_ARMIES = new Map<string, string>([
+    ['rnbqkbnr', 'chess'],
     ['dwackawd|rnbqkbnr', 'cwda-fide-clobberers'],
     ['gihokhig|rnbqkbnr', 'cwda-fide-knights'],
     ['rnbqkbnr|smfekfms', 'cwda-fide-rookies'],
@@ -2074,7 +2075,7 @@ export const VARIANTS: Record<string, Variant> = {
     cwda: variant({
         name: 'cwda',
         displayName: _('cwda'),
-        tooltip: _('Choose one of four armies for each player.'),
+        tooltip: _('Each player chooses one of four armies.'),
         startFen: CWDA_DEFAULT_FEN,
         ratingEnabled: false,
         icon: '\ue905',
@@ -2097,6 +2098,11 @@ export const VARIANTS: Record<string, Variant> = {
                 fen: 'smfekfms/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
                 canRated: true,
                 label: _('FIDE — Rookies'),
+            },
+            'FIDE — FIDE': {
+                fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+                canRated: true,
+                label: _('FIDE — FIDE'),
             },
             'Clobberers — FIDE': {
                 fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/DWACKAWD w KQkq - 0 1',

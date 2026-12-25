@@ -574,7 +574,7 @@ async def get_user_games(request: web.Request) -> web.StreamResponse:
 
             doc["initialFen"] = doc.get("if", "")
 
-            _redact_live_fog_doc(doc, variant)
+            _redact_private_game_data(doc, variant)
 
             if uci_moves:
                 game_doc_list.append(
@@ -766,6 +766,12 @@ def _is_live_fog_game(doc: GameDoc, variant: str) -> bool:
     except KeyError:
         return False
     return server_variant.hidden_info_mode == "fog"
+
+
+def _redact_private_game_data(doc: GameDoc, variant: str) -> None:
+    # Game listings serialize the stored document, including pending setup fields.
+    doc.pop("armies", None)
+    _redact_live_fog_doc(doc, variant)
 
 
 def _redact_live_fog_doc(doc: GameDoc, variant: str) -> GameDoc:
@@ -1026,7 +1032,7 @@ async def _game_doc_for_list(request: web.Request, doc: GameDoc) -> GameDoc | No
     if tournament_id is not None:
         doc["tn"] = await get_tournament_name(request, tournament_id)
     doc["initialFen"] = doc.get("if", "")
-    _redact_live_fog_doc(doc, variant)
+    _redact_private_game_data(doc, variant)
     return doc
 
 

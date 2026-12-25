@@ -206,6 +206,7 @@ GameDocument = TypedDict(
         "byoo": NotRequired[bool],
         "byoc": NotRequired[int],
         "if": NotRequired[str],
+        "armies": NotRequired[list[str]],
         "uci": NotRequired[int],
         "c": NotRequired[bool],
         "x": NotRequired[int],
@@ -266,6 +267,7 @@ class GameDisplayHistory(TypedDict):
 
 
 class GameBoardResponse(TypedDict):
+    armySetup: NotRequired[str]
     type: Literal["board"]
     gameId: str
     variant: str

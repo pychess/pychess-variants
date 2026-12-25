@@ -77,15 +77,13 @@ def cwda_start_fen(white: Army, black: Army) -> str:
     return f"{black.back_rank}/pppppppp/8/8/8/8/PPPPPPPP/{white.back_rank.upper()} w KQkq - 0 1"
 
 
-# FIDE vs. FIDE is ordinary Chess, so it is intentionally not offered here.
+CWDA_BY_RANK = {army.back_rank: army for army in CWDA_ARMIES}
 CWDA_START_FENS = tuple(
-    cwda_start_fen(white, black)
-    for white in CWDA_ARMIES
-    for black in CWDA_ARMIES
-    if white is not FIDE or black is not FIDE
+    cwda_start_fen(white, black) for white in CWDA_ARMIES for black in CWDA_ARMIES
 )
 
 _PROFILE_BY_ARMIES = {
+    frozenset((FIDE.back_rank,)): "chess",
     frozenset((FIDE.back_rank, COLORBOUND_CLOBBERERS.back_rank)): "cwda-fide-clobberers",
     frozenset((FIDE.back_rank, NUTTY_KNIGHTS.back_rank)): "cwda-fide-knights",
     frozenset((FIDE.back_rank, REMARKABLE_ROOKIES.back_rank)): "cwda-fide-rookies",

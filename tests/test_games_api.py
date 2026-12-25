@@ -318,6 +318,26 @@ class GamesApiCategoryFilterTestCase(AioHTTPTestCase):
         await app_state.db.game.insert_one(doc)
         return app_state
 
+    async def test_pending_armies_are_private_in_profile_and_search_results(self):
+        self.set_session_user(self.user.username)
+        state = get_app_state(self.app)
+        self.user.game_category = "all"
+        await state.db.game.update_one(
+            {"_id": "profiledb1"},
+            {"$set": {"v": get_server_variant("cwda", False).code, "armies": ["rnbqkbnr", ""]}},
+        )
+        for url in (
+            f"/api/games/user/{self.profile_probe}",
+            f"/api/games/search?player1={self.profile_probe}",
+        ):
+            with self.subTest(url=url):
+                response = await self.client.get(url)
+                self.assertEqual(response.status, 200)
+                payload = await response.json()
+                games = payload if isinstance(payload, list) else payload["games"]
+                game = next(item for item in games if item["_id"] == "profiledb1")
+                self.assertNotIn("armies", game)
+
     async def test_user_games_restores_archived_variant_from_saved_rules(self):
         name = "api_archived_inline"
         app_state = await self.insert_archived_variant_game(name)

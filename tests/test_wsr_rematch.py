@@ -67,8 +67,8 @@ customPiece1 = p:mKmDmA
         )
         self.addCleanup(unregister_catalogued_server_variant, "rematch_way")
 
-    async def finished_game(self, variant, opponent):
-        current = Game(self.state, id8(), variant, "", self.player, opponent)
+    async def finished_game(self, variant, opponent, fen=""):
+        current = Game(self.state, id8(), variant, fen, self.player, opponent)
         self.state.games[current.id] = current
         await current.game_ended(self.player, "resign")
         if not opponent.bot:
@@ -102,6 +102,27 @@ customPiece1 = p:mKmDmA
                     self.assertIs(rematch.bplayer, self.player)
                     await rematch.game_ended(self.player, "resign")
         self.assertEqual(self.bot_start.await_count, 2)
+
+    async def test_cwda_rematch_reopens_private_selection_for_humans_only(self):
+        from fairy.cwda import CWDA_ARMIES, cwda_start_fen
+
+        fen = cwda_start_fen(CWDA_ARMIES[2], CWDA_ARMIES[3])
+        for opponent in (self.opponent, self.bot):
+            with self.subTest(bot=opponent.bot):
+                current = await self.finished_game("cwda", opponent, fen)
+                response = await self.rematch(current, AsyncMock())
+                assert response is not None
+                self.assertEqual(response["type"], "new_game")
+                game_id = response["gameId"]
+                assert isinstance(game_id, str)
+                rematch = self.state.games[game_id]
+                assert isinstance(rematch, Game)
+                if opponent.bot:
+                    self.assertIsNone(rematch.armies)
+                    self.assertEqual(rematch.initial_fen, fen)
+                else:
+                    self.assertEqual(rematch.armies, ["", ""])
+                await rematch.game_ended(self.player, "resign")
 
     async def test_failed_rematches_clean_up_and_can_be_retried(self):
         for opponent in (self.bot, self.opponent):

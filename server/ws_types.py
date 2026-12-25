@@ -222,6 +222,12 @@ class BoardMessage(TypedDict):
     gameId: str
 
 
+class ArmyMessage(TypedDict):
+    type: Literal["chooseArmy"]
+    gameId: str
+    army: str
+
+
 class SetupMessage(TypedDict):
     type: Literal["setup"]
     gameId: str
@@ -388,6 +394,7 @@ RoundInboundMessage: TypeAlias = (
     | AnalysisMoveMessage
     | ReadyMessage
     | BoardMessage
+    | ArmyMessage
     | SetupMessage
     | AnalysisMessage
     | RematchMessage

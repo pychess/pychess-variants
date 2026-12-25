@@ -52,6 +52,7 @@ from fairy import (
     get_san_moves,
     modded_variant,
 )
+from fairy.cwda import CWDA_BY_RANK, cwda_start_fen
 from glicko2.glicko2 import Rating, gl2
 from lobby_panels_cache import refresh_lobby_leaderboard_cache
 from rated_start import can_rate_start, can_rate_variant
@@ -420,6 +421,11 @@ class Game:
             legal_moves_need_history=self.server_variant.legal_moves_need_history,
         )
 
+        # Only new human games without an assigned start need private army choices.
+        self.armies: list[str] | None = None
+        if create and self.variant == "cwda" and not self.bot_game and not self.initial_fen:
+            self.armies = ["", ""]
+
         # Janggi setup needed when player is not BOT
         if self.variant in JANGGI_VARIANTS:
             # Janggi custom start position -> no setup phase
@@ -614,7 +620,7 @@ class Game:
     async def play_move(
         self, move: str, clocks: ClockValues | None = None, ply: int | None = None
     ) -> None:
-        if self.server_variant.replay_only:
+        if self.server_variant.replay_only or self.armies is not None:
             return
         self.stopwatch.stop()
 
@@ -944,6 +950,49 @@ class Game:
         if self.byoyomi:
             state.update(self.byoyomi_state_document())
         await self.app_state.db.game.update_one({"_id": self.id}, {"$set": state})
+
+    async def choose_army(self, color: int, rank: str) -> None:
+        """Commit a private choice under move_lock. Only reveal the completed pair."""
+        if (
+            self.armies is None
+            or self.status != CREATED
+            or self.armies[color]
+            or rank not in CWDA_BY_RANK
+        ):
+            return
+
+        choices = self.armies.copy()
+        choices[color] = rank
+        if not all(choices):
+            if self.persist_to_db and self.app_state.db is not None:
+                await self.app_state.db.game.update_one(
+                    {"_id": self.id}, {"$set": {"armies": choices}}
+                )
+            self.armies = choices
+            return
+
+        fen = cwda_start_fen(CWDA_BY_RANK[choices[WHITE]], CWDA_BY_RANK[choices[BLACK]])
+        board = FairyBoard(self.variant, fen)
+        started_at = datetime.now(UTC)
+        if self.persist_to_db and self.app_state.db is not None:
+            await self.app_state.db.game.update_one(
+                {"_id": self.id},
+                {
+                    "$set": {"f": fen, "if": fen, "s": STARTED, "l": started_at},
+                    "$unset": {"armies": ""},
+                },
+            )
+        self.armies = None
+        self.board = board
+        self.initial_fen = fen
+        self.steps[0]["fen"] = fen
+        self.status = STARTED
+        self.last_move_time = started_at
+        self.last_server_clock = monotonic()
+        self.restart_elapsed_ms = 0
+        if isinstance(self.stopwatch, Clock):
+            self.stopwatch.board = board
+        self.stopwatch.restart()
 
     async def save_setup(self) -> None:
         """Used by Janggi prelude phase"""
@@ -2249,6 +2298,9 @@ class Game:
             "berserk": {"w": self.wberserk, "b": self.bberserk},
             "by": self.imported_by,
         }
+        if self.armies is not None and self.status == CREATED:
+            # Never include the opponent's choice in a board or spectator message.
+            response["armySetup"] = self.armies[persp_color] if persp_color is not None else ""
         if self.variant == "chushogi" and self.status <= STARTED:
             response["legalMoves"] = list(self.legal_moves)
         if (end_reason := self.end_reason) is not None:

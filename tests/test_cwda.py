@@ -2,19 +2,32 @@ from __future__ import annotations
 
 import unittest
 from types import SimpleNamespace
+from typing import cast
 
 import fishnet
 import pyffish as sf
+from aiohttp.test_utils import AioHTTPTestCase
+from const import CREATED, STARTED
 from fairy.cwda import (
+    CWDA_ARMIES,
     CWDA_DEFAULT_FEN,
     CWDA_START_FENS,
     cwda_betza_diagram_groups,
     cwda_engine_variant,
+    cwda_start_fen,
 )
-from fairy.fairy_board import FairyBoard, modded_variant
+from fairy.fairy_board import BLACK, WHITE, FairyBoard, modded_variant
+from game import Game
+from mongomock_motor import AsyncMongoMockClient
+from pychess_global_app_state_utils import get_app_state
+from pymongo.asynchronous.mongo_client import AsyncMongoClient
 from rated_start import can_rate_custom_start
-from utils import sanitize_fen
+from user import User
+from utils import insert_game_to_db, load_game, sanitize_fen
 from variants import DEV_VARIANTS, RATED_VARIANTS, ServerVariants
+from wsr import handle_army
+
+from server import make_app
 
 
 class ChessWithDifferentArmiesTestCase(unittest.TestCase):
@@ -47,21 +60,22 @@ class ChessWithDifferentArmiesTestCase(unittest.TestCase):
             all("<svg" in diagram["svg"] for group in groups for diagram in group["diagrams"])
         )
 
-    def test_all_ordered_non_fide_matchups_are_available(self) -> None:
+    def test_all_ordered_matchups_are_available(self) -> None:
         self.assertEqual(ServerVariants.CWDA.translated_name, "CWDA")
-        self.assertEqual(len(CWDA_START_FENS), 15)
-        self.assertEqual(len(set(CWDA_START_FENS)), 15)
+        self.assertEqual(len(CWDA_START_FENS), 16)
+        self.assertEqual(len(set(CWDA_START_FENS)), 16)
 
     def test_variant_remains_dev_only_until_approved(self) -> None:
         self.assertIn(ServerVariants.CWDA, DEV_VARIANTS)
         self.assertNotIn("cwda", RATED_VARIANTS)
 
-    def test_public_variant_routes_to_nine_matchup_profiles(self) -> None:
+    def test_public_variant_routes_to_ten_matchup_profiles(self) -> None:
         profiles = {cwda_engine_variant(fen) for fen in CWDA_START_FENS}
 
         self.assertEqual(
             profiles,
             {
+                "chess",
                 "cwda-fide-clobberers",
                 "cwda-fide-knights",
                 "cwda-fide-rookies",
@@ -104,20 +118,20 @@ class ChessWithDifferentArmiesTestCase(unittest.TestCase):
         self.assertNotIn("cwda", RATED_VARIANTS)
 
     def test_promotion_targets_are_limited_to_the_armies_in_the_game(self) -> None:
-        fen = "k7/7P/8/8/8/8/8/K7 w - - 0 1"
-
-        def targets(profile: str) -> set[str]:
-            return {
-                move[-1]
-                for move in sf.legal_moves(profile, fen, [], False)
-                if move.startswith("h7h8")
-            }
-
-        self.assertEqual(targets("cwda-clobberers"), set("dwac"))
-        self.assertEqual(targets("cwda-knights"), set("giho"))
-        self.assertEqual(targets("cwda-rookies"), set("smfe"))
-        self.assertEqual(targets("cwda-fide-clobberers"), set("rnbqdwac"))
-        self.assertEqual(targets("cwda-clobberers-knights"), set("dwacgiho"))
+        for white in CWDA_ARMIES:
+            for black in CWDA_ARMIES:
+                profile = cwda_engine_variant(cwda_start_fen(white, black))
+                for fen, move in (
+                    ("k7/7P/8/8/8/8/8/K7 w - - 0 1", "h7h8"),
+                    ("k7/8/8/8/8/8/7p/K7 b - - 0 1", "h2h1"),
+                ):
+                    with self.subTest(white=white.name, black=black.name, move=move):
+                        targets = {
+                            m[-1]
+                            for m in sf.legal_moves(profile, fen, [], False)
+                            if m.startswith(move)
+                        }
+                        self.assertEqual(targets, set(white.pieces + black.pieces))
 
     def test_colorbound_queenside_castling_uses_the_b_file(self) -> None:
         fen = "4k3/8/8/8/8/8/8/D3K2D w KQ - 0 1"
@@ -142,6 +156,68 @@ class ChessWithDifferentArmiesTestCase(unittest.TestCase):
             ini.index("[cwda-clobberers-knights:cwda]"),
         )
         self.assertNotIn("[cwda-fide-rookies:cwda]", ini)
+
+
+class ArmySelectionTestCase(AioHTTPTestCase):
+    async def get_application(self):
+        return make_app(db_client=cast(AsyncMongoClient, AsyncMongoMockClient(tz_aware=True)))
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.state = get_app_state(self.app)
+        self.white = User(self.state, username="WhiteArmy")
+        self.black = User(self.state, username="BlackArmy")
+        for player in (self.white, self.black):
+            self.state.users[player.username] = player
+
+    async def test_private_choices_survive_reload_and_lock_until_reveal(self):
+        game = Game(self.state, "ArmyTest", "cwda", "", self.white, self.black)
+        await insert_game_to_db(game, self.state)
+        fide, other = CWDA_ARMIES[:2]
+        await game.play_move("e2e4")
+        self.assertEqual(game.ply, 0)
+        self.assertEqual(game.status, CREATED)
+        await game.choose_army(WHITE, "invalid")
+        await handle_army(
+            User(self.state, username="Viewer"),
+            {"type": "chooseArmy", "gameId": game.id, "army": other.back_rank},
+            game,
+        )
+        self.assertEqual(game.armies, ["", ""])
+        await game.choose_army(WHITE, fide.back_rank)
+        await game.choose_army(WHITE, other.back_rank)
+        self.assertEqual(
+            game.get_board(full=True, persp_color=WHITE).get("armySetup"), fide.back_rank
+        )
+        self.assertEqual(game.get_board(full=True, persp_color=BLACK).get("armySetup"), "")
+        self.assertEqual(game.get_board(full=True).get("armySetup"), "")
+        await game.stopwatch.cancel()
+        restored = await load_game(self.state, game.id)
+        assert isinstance(restored, Game)
+        self.assertIsNot(restored, game)
+        self.addAsyncCleanup(restored.stopwatch.cancel)
+        self.assertEqual(restored.armies, [fide.back_rank, ""])
+        await restored.choose_army(BLACK, fide.back_rank)
+        self.assertEqual(restored.status, STARTED)
+        self.assertEqual(restored.board.variant, "chess")
+        self.assertEqual(restored.initial_fen, cwda_start_fen(fide, fide))
+        self.assertNotIn("armySetup", restored.get_board(full=True))
+        doc = await self.state.db.game.find_one({"_id": game.id})
+        self.assertNotIn("armies", doc)
+        self.assertEqual(doc["if"], restored.initial_fen)
+        await restored.choose_army(BLACK, other.back_rank)
+        await restored.play_move("e2e4")
+        self.assertEqual(restored.board.move_stack, ["e2e4"])
+
+    async def test_bot_game_skips_setup_and_uses_selected_pair(self):
+        bot = User(self.state, username="ArmyBot", bot=True)
+        fen = cwda_start_fen(CWDA_ARMIES[2], CWDA_ARMIES[3])
+        game = Game(self.state, "ArmyBots", "cwda", fen, self.white, bot)
+        self.addAsyncCleanup(game.stopwatch.cancel)
+        self.assertIsNone(game.armies)
+        self.assertNotIn("armySetup", game.get_board(full=True))
+        self.assertEqual(game.initial_fen, fen)
+        self.assertEqual(game.board.variant, cwda_engine_variant(fen))
 
 
 if __name__ == "__main__":

@@ -17,7 +17,8 @@ import { materializeGameHistory } from './analysis/gameHistory';
 import { ChuShogiClientBoard } from './chushogi';
 import { sound } from './sound';
 import { redirectFirst } from './tournamentAlerts';
-import { fogFen } from './variants';
+import { cwdaEngineVariant, fogFen } from './variants';
+import { armySetupView } from './armySetup';
 import { WHITE, BLACK, uci2LastMove, uci2cg, getCounting, isHandicap } from './chess';
 import { crosstableView } from './crosstable';
 import { chatMessage, chatView } from './chat';
@@ -125,6 +126,7 @@ export class RoundController extends GameController {
     // - server also validates ply and ignores duplicates/stale moves
     lastMaybeSentMsgMove: MsgMove | undefined;
     ongoingRoundGames?: OngoingRoundGamesController;
+    private armySetup?: VNode;
 
     constructor(el: HTMLElement, model: PyChessModel, aliceBoardEl?: HTMLElement) {
         super(
@@ -1221,6 +1223,7 @@ export class RoundController extends GameController {
     };
 
     private onMsgGameEnd = (msg: MsgGameEnd) => {
+        if (this.armySetup) this.clearArmySetup();
         // Terminal state: any resend intent is invalid after game end.
         // Clear eagerly to avoid carrying stale move cache into post-game reload/reconnect.
         this.clearPendingMoveCache();
@@ -1252,8 +1255,36 @@ export class RoundController extends GameController {
         }
     };
 
+    private clearArmySetup() {
+        document.getElementById('army-setup')?.remove();
+        this.armySetup = undefined;
+    }
+
+    private finishArmySetup(msg: MsgBoard) {
+        this.clearArmySetup();
+        const initialFen = msg.steps[0].fen;
+        boardSettings.updateScopedPieceStyle(this.variant, document.getElementById('mainboard')!, initialFen);
+        this.ffishBoard.delete();
+        this.engineVariant = cwdaEngineVariant(initialFen);
+        this.ffishBoard = new this.ffish.Board(this.engineVariant, initialFen, false);
+        this.chessground.set({ movable: { color: this.spectator ? undefined : this.mycolor } });
+        this.steps = [];
+        this.ply = -1;
+    }
+
     onMsgBoard(msg: MsgBoard) {
         if (msg.gameId !== this.gameId) return;
+        if (msg.armySetup !== undefined) {
+            this.chessground.set({ movable: { color: undefined } });
+            this.armySetup = patch(
+                this.armySetup ?? document.getElementById('army-setup')!,
+                armySetupView(this.spectator, this.mycolor, msg.armySetup, army =>
+                    this.doSend({ type: 'chooseArmy', gameId: this.gameId, army }),
+                ),
+            );
+            return;
+        }
+        if (this.armySetup) this.finishArmySetup(msg);
         msg = materializeGameHistory(msg, this.ffish, this.notationAsObject);
         if (this.ffishBoard instanceof ChuShogiClientBoard) {
             msg = { ...msg, check: false };

@@ -26,7 +26,7 @@ export abstract class ChessgroundController implements BoardController {
     notationAsObject: Notation;
 
     readonly variant: Variant;
-    readonly engineVariant: string;
+    engineVariant: string;
     readonly chess960: boolean;
     readonly hasPockets: boolean;
     readonly anon: boolean;

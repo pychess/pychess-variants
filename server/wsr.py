@@ -29,7 +29,7 @@ from cheat_report import (
     ceval_auto_lose_enabled,
     valid_overlay_svg,
 )
-from const import ANALYSIS, ANON_PREFIX, CASUAL, IMPORTED, STARTED
+from const import ANALYSIS, ANON_PREFIX, CASUAL, CREATED, IMPORTED, STARTED
 from draw import draw, reject_draw
 from fairy import BLACK, WHITE, FairyBoard
 from fishnet import (
@@ -54,6 +54,7 @@ if TYPE_CHECKING:
         AbortResignMessage,
         AnalysisMessage,
         AnalysisMoveMessage,
+        ArmyMessage,
         BerserkMessage,
         BugRoundChatMessage,
         ByoyomiMessage,
@@ -271,6 +272,9 @@ async def process_message(
         await handle_ready(ws, app_state.users, user, data, game)
     elif data["type"] == "board":
         await handle_board(ws, user, game)
+    elif data["type"] == "chooseArmy":
+        if game.variant == "cwda":
+            await handle_army(user, data, game)
     elif data["type"] == "setup":
         await handle_setup(ws, app_state.users, user, data, game)
     elif data["type"] == "analysis":
@@ -582,6 +586,18 @@ async def handle_board(ws: WebSocketResponse, user: User, game: game.Game) -> No
                 "message": "Takeback offer sent",
             },
         )
+
+
+async def handle_army(user: User, data: ArmyMessage, game: game.Game) -> None:
+    async with game.move_lock:
+        if game.armies is None or game.status != CREATED or not game.is_player(user):
+            return
+        color = WHITE if user.username == game.wplayer.username else BLACK
+        await game.choose_army(color, data["army"])
+        if game.armies is None:
+            await round_broadcast(game, game.get_board(full=True), full=True)
+        else:
+            await user.send_game_message(game.id, game.get_board(full=True, persp_color=color))
 
 
 async def handle_setup(

@@ -489,7 +489,7 @@ export class LobbyController {
         else seekColor = color;
 
         e = document.getElementById('fen') as HTMLInputElement;
-        let fen = e.value;
+        let fen = e.hidden ? '' : e.value;
         // Prevent to create 'custom' games with standard startFen
         if (!['ataxx', 'paradigm'].includes(variant.name) && fen.trim() === variant.startFen) fen = '';
 
@@ -1235,7 +1235,11 @@ export class LobbyController {
         );
         e = document.getElementById('alternate-start-block') as HTMLElement;
         e.innerHTML = '';
-        if (variant.alternateStart) {
+        const chooseArmy = variant.name === 'cwda' && this.createMode !== 'playAI' && this.createMode !== 'playBOT';
+        (document.getElementById('fen') as HTMLInputElement).hidden = chooseArmy;
+        if (chooseArmy) {
+            e.textContent = _('Each player chooses an army before the first move.');
+        } else if (variant.alternateStart) {
             patch(
                 e,
                 h('div#alternate-start-block', [

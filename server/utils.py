@@ -14,6 +14,7 @@ from clock import Clock, CorrClock, first_move_timeout_reason
 from compress import C2R, R2C
 from const import (
     CASUAL,
+    CREATED,
     DARK_FEN,
     IMPORTED,
     INVALIDMOVE,
@@ -430,6 +431,8 @@ async def _load_game_from_doc(
     elif variant in GRANDS:
         mlist = [*map(zero2grand, mlist)]
 
+    if variant == "cwda" and doc["s"] == CREATED:
+        game.armies = doc.get("armies")
     if variant in JANGGI_VARIANTS:
         game.wsetup = doc.get("ws", False)
         game.bsetup = doc.get("bs", False)
@@ -924,7 +927,7 @@ async def new_game(
             app_state,
             game_id,
             seek.variant,
-            sanitized_fen,
+            "" if seek.variant == "cwda" and not any_bot_player else sanitized_fen,
             wplayer,
             bplayer,
             base=seek.base if seek.day == 0 else seek.day,
@@ -1032,6 +1035,8 @@ async def insert_game_to_db(game, app_state: PychessGlobalAppState):
     ):
         document["uci"] = 1
 
+    if game.variant == "cwda" and game.armies is not None:
+        document["armies"] = game.armies
     if game.variant in JANGGI_VARIANTS:
         document["ws"] = game.wsetup
         document["bs"] = game.bsetup
@@ -1150,6 +1155,8 @@ async def play_move(
     ply: int | None = None,
     position_id: str | None = None,
 ) -> None:
+    if game.variant == "cwda" and game.armies is not None:
+        return
     gameId = game.id
     users = app_state.users
     invalid_move = False

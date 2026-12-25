@@ -4,6 +4,7 @@ import re
 import shutil
 import time
 from datetime import UTC, datetime, timedelta
+from typing import cast
 from unittest.mock import patch
 
 import pytest
@@ -15,6 +16,7 @@ from mongomock_motor import AsyncMongoMockClient
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import async_playwright, expect
 from pychess_global_app_state_utils import get_app_state
+from pymongo.asynchronous.mongo_client import AsyncMongoClient
 from tournament.tournament import SCORE_SHIFT
 from user import User
 from utils import insert_game_to_db
@@ -26,6 +28,99 @@ test_logger.init_test_logger()
 
 @pytest.mark.asyncio
 class TestGUI:
+    async def test_cwda_private_army_selection(self, aiohttp_server):
+        from fairy.cwda import CWDA_ARMIES, cwda_start_fen
+
+        app = make_app(
+            db_client=cast(AsyncMongoClient, AsyncMongoMockClient(tz_aware=True)),
+            simple_cookie_storage=True,
+        )
+        server = await aiohttp_server(app, host="127.0.0.1")
+        state = get_app_state(app)
+        base_url = f"http://{server.host}:{server.port}"
+        get_env(app).globals["home"] = base_url
+        players = []
+        for side, theme in (("white", "light"), ("black", "dark")):
+            username = "army-" + side
+            await state.db.user.insert_one(
+                {"_id": username, "enabled": True, "ct": "all", "theme": theme}
+            )
+            user = User(state, username=username, theme=theme)
+            user.game_category_set = True
+            state.users[username] = user
+            players.append(user)
+        game = Game(state, "ArmyTest", "cwda", "", *players, base=5)
+        state.games[game.id] = game
+        await insert_game_to_db(game, state)
+
+        async with async_playwright() as playwright:
+            browser = await self._launch_browser(playwright)
+            try:
+                pages, errors = [], []
+                for player, width in zip(players, (1280, 390), strict=True):
+                    _, page = await self._playwright_page_for_user(
+                        browser, base_url, player.username
+                    )
+                    page.on("pageerror", lambda error: errors.append(str(error)))
+                    await page.set_viewport_size({"width": width, "height": 850})
+                    await page.goto(f"{base_url}/{game.id}")
+                    await expect(page.locator("#army-setup input")).to_have_count(4)
+                    await expect(page.locator("#army-setup piece")).to_have_count(32)
+                    await page.wait_for_function(
+                        "() => getComputedStyle(document.querySelector('#army-setup piece')).backgroundImage !== 'none'",
+                        timeout=3000,
+                    )
+                    assert await page.locator("#army-setup piece").evaluate_all(
+                        "els => els.every(el => getComputedStyle(el).backgroundImage !== 'none' && el.offsetWidth > 0)"
+                    )
+                    await expect(page.locator("#army-setup button")).to_be_in_viewport()
+                    await expect(page.locator("#army-setup label span")).to_have_text(
+                        ["FIDE", "Colorbound Clobberers", "Nutty Knights", "Remarkable Rookies"]
+                    )
+                    await page.locator("#army-setup input").first.focus()
+                    await expect(page.locator("#army-setup label").first).not_to_have_css(
+                        "border-color", "rgba(0, 0, 0, 0)"
+                    )
+                    assert await page.locator("#army-setup").evaluate(
+                        "el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight"
+                    )
+                    pages.append(page)
+
+                white, black = pages
+                await black.locator("#army-setup input").nth(2).check()
+                await black.locator("#army-setup button").click()
+                await expect(black.locator("#army-setup input")).to_have_count(0)
+                await black.reload()
+                await expect(black.locator("#army-setup piece")).to_have_count(8)
+                await expect(white.locator("#army-setup input")).to_have_count(4)
+                await expect(white.locator("#army-setup input:checked")).to_have_count(0)
+                await white.locator("#army-setup input").nth(3).check()
+                await white.locator("#army-setup button").click()
+                for page in pages:
+                    await expect(page.locator("#army-setup")).to_have_count(0)
+                    await expect(
+                        page.locator("#mainboard.cwda-white-rookies.cwda-black-knights")
+                    ).to_be_visible()
+                assert game.initial_fen == cwda_start_fen(CWDA_ARMIES[3], CWDA_ARMIES[2])
+                for ply, (page, move) in enumerate(((white, "b1b3"), (black, "b8c6")), 1):
+                    await page.wait_for_function(
+                        "() => window.cg?.state.movable.dests?.size > 0", timeout=4000
+                    )
+                    await page.evaluate(
+                        "move => {window.cg.selectSquare(move.slice(0,2));window.cg.selectSquare(move.slice(2,4));}",
+                        move,
+                    )
+                    await self._eventually(lambda expected=ply: game.board.ply == expected)
+                assert game.board.move_stack == ["b1b3", "b8c6"]
+                await white.reload()
+                await expect(white.locator("#army-setup form")).to_have_count(0)
+                await expect(
+                    white.locator("#mainboard.cwda-white-rookies.cwda-black-knights")
+                ).to_be_visible()
+                assert not errors, errors
+            finally:
+                await browser.close()
+
     @pytest.mark.parametrize(
         "name", ["janggi", "janggitraditional", "janggimodern", "janggicasual"]
     )
@@ -2585,8 +2680,20 @@ class TestGUI:
                     await page.goto(base_url)
                     await page.get_by_role("button", name="Create a game").click()
                     await page.select_option("#variant", "cwda")
+                    await expect(page.locator("#alternate-start")).to_have_count(0)
+                    await expect(page.locator("#fen")).to_be_hidden()
                     await expect(page.locator("#rated")).to_be_disabled()
                     await expect(page.locator("#casual")).to_be_checked()
+                    await page.keyboard.press("Escape")
+                    await page.get_by_role("button", name="Play with AI").click()
+                    await page.select_option("#variant", "cwda")
+                    await expect(page.locator("#alternate-start option")).to_have_count(16)
+                    await expect(page.locator("#fen")).to_be_visible()
+                    await page.select_option("#alternate-start", "FIDE — FIDE")
+                    assert (
+                        await page.locator("#fen").input_value()
+                        == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+                    )
 
                     await page.goto(f"{base_url}/tournaments/new")
                     await page.select_option("#form3-variant", "cwda")

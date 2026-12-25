@@ -59,6 +59,12 @@ class RoundBoardIn(WsInboundStruct):
     gameId: str
 
 
+class RoundArmyIn(WsInboundStruct):
+    type: Literal["chooseArmy"]
+    gameId: str
+    army: str
+
+
 class RoundSetupIn(WsInboundStruct):
     type: Literal["setup"]
     gameId: str
@@ -89,6 +95,7 @@ ROUND_TYPED_DECODERS: dict[str, msgspec.json.Decoder] = {
     "move": msgspec.json.Decoder(type=RoundMoveIn),
     "ready": msgspec.json.Decoder(type=RoundReadyIn),
     "board": msgspec.json.Decoder(type=RoundBoardIn),
+    "chooseArmy": msgspec.json.Decoder(type=RoundArmyIn),
     "setup": msgspec.json.Decoder(type=RoundSetupIn),
     "roundchat": msgspec.json.Decoder(type=RoundChatIn),
     "bugroundchat": msgspec.json.Decoder(type=BugRoundChatIn),

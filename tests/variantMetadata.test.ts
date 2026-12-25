@@ -37,14 +37,15 @@ test('custom start rating check normalizes whitespace', () => {
     expect(canRateCustomStart(VARIANTS.chess, `  ${noCastle.replaceAll(' ', '   ')}  `)).toBe(true);
 });
 
-test('Chess with Different Armies exposes every ordered non-FIDE matchup', () => {
+test('Chess with Different Armies exposes all 16 ordered matchups', () => {
     const starts = Object.values(VARIANTS.cwda.alternateStart!);
 
     expect(VARIANTS.cwda._displayName).toBe('cwda');
     expect(Object.keys(VARIANTS.cwda.alternateStart!)[0]).toBe('FIDE — Clobberers');
-    expect(starts).toHaveLength(15);
-    expect(new Set(starts.map(start => start.fen)).size).toBe(15);
+    expect(starts).toHaveLength(16);
+    expect(new Set(starts.map(start => start.fen)).size).toBe(16);
     expect(starts.every(start => start.canRated)).toBe(true);
+    expect(cwdaEngineVariant(VARIANTS.cwda.alternateStart!['FIDE — FIDE'].fen)).toBe('chess');
     expect(VARIANTS.cwda.ratingEnabled).toBe(false);
     expect(canRateStart(VARIANTS.cwda, '')).toBe(false);
     expect(canRateStart(VARIANTS.cwda, starts[0].fen)).toBe(false);

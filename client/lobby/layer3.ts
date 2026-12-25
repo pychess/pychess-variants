@@ -190,7 +190,7 @@ function proTip(variant: string, chess960: boolean) {
             return _('Other piece sets are available, which may help avoid confusion.');
         // army
         case 'cwda':
-            return _('Choose both armies with the Alternate Start menu before creating the game.');
+            return _('Each player chooses an army before the first move.');
         case 'orda':
         case 'khans':
         case 'shinobiplus':

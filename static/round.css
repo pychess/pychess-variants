@@ -7,6 +7,68 @@
     grid-column-gap: 2vmin;
 }
 
+#army-setup:empty {
+    display: none;
+}
+#army-setup {
+    grid-area: board;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    background: var(--bg-color2);
+    container-type: inline-size;
+}
+#army-setup form {
+    width: min(94%, 28rem);
+    display: grid;
+    gap: min(1.5cqw, 0.6rem);
+    text-align: center;
+}
+#army-setup h2 {
+    font-size: min(5cqw, 1.4rem);
+}
+#army-setup label {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    padding: 0.2em 0.5em;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    background: var(--bg-color1);
+    cursor: pointer;
+}
+#army-setup input[type='radio'] {
+    display: block;
+    position: static;
+    visibility: visible;
+    appearance: auto;
+    margin-right: 0.4em;
+}
+#army-setup label:has(:checked), #army-setup label:focus-within {
+    border-color: var(--link-hover);
+}
+#army-setup label:has(:checked) {
+    background: var(--blue-active);
+}
+#army-setup label div {
+    grid-column: 2;
+    display: flex;
+    justify-content: center;
+}
+#army-setup piece {
+    position: static;
+    width: min(10cqw, 3rem);
+    aspect-ratio: 1;
+    background-size: contain;
+    pointer-events: none;
+}
+#army-setup button {
+    background: #23689e;
+    color: white;
+    padding: 0.6em;
+    border-radius: 4px;
+}
+
 #aliceboard {
     display: none;
     grid-area: alice-board;
