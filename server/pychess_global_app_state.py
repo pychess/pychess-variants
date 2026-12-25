@@ -437,6 +437,18 @@ class PychessGlobalAppState:
                     await init_catalogued_variants(self)
 
             with startup.phase("load dedicated engine bot accounts"):
+                minase = OPTIONAL_ENGINE_BOTS["chushogi"]
+                await self.db.user.update_one(
+                    {"$or": [{"_id": minase}, {"username_lower": minase.lower()}]},
+                    {
+                        "$setOnInsert": {
+                            "_id": minase,
+                            "username_lower": minase.lower(),
+                            "title": "BOT",
+                        }
+                    },
+                    upsert=True,
+                )
                 for name in OPTIONAL_ENGINE_BOTS.values():
                     doc = await self.db.user.find_one({"_id": name})
                     if doc is not None and doc.get("title") == "BOT":

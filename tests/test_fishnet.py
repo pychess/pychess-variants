@@ -12,7 +12,58 @@ import wsr
 from aiohttp import web
 from fishnet import _read_fishnet_json, _winning_chances
 from game import Game
-from typedefs import pychess_global_app_state_key
+from mongomock_motor import AsyncMongoMockClient
+from pychess_global_app_state_utils import get_app_state
+from pymongo.asynchronous.mongo_client import AsyncMongoClient
+from typedefs import db_key, pychess_global_app_state_key
+
+from server import init_state, make_app
+
+
+class MinaseStartupTestCase(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.client = cast(AsyncMongoClient, AsyncMongoMockClient(tz_aware=True))
+        self.app = make_app(db_client=self.client)
+
+    async def asyncTearDown(self):
+        await get_app_state(self.app).server_shutdown()
+
+    async def test_startup_creates_minase_and_preserves_its_profile_on_restart(self):
+        await init_state(self.app)
+        state = get_app_state(self.app)
+        bot = state.users["Minase"]
+        self.assertTrue(bot.bot)
+        self.assertFalse(bot.online)
+        self.assertTrue(any(task.get_name() == "BOT-Minase" for task in state.background_tasks))
+        self.assertEqual(
+            await state.db.user.find_one({"_id": "Minase"}, {"title": 1, "username_lower": 1}),
+            {"_id": "Minase", "username_lower": "minase", "title": "BOT"},
+        )
+        identity = {"name": "Minase 3.9"}
+        await state.db.user.update_one({"_id": "Minase"}, {"$set": {"botEngine": identity}})
+        await state.server_shutdown()
+
+        self.app = make_app(db_client=self.client)
+        await init_state(self.app)
+        restarted = get_app_state(self.app)
+        self.assertEqual(restarted.users["Minase"].bot_engine, identity)
+        self.assertEqual(await restarted.db.user.count_documents({"username_lower": "minase"}), 1)
+
+    async def test_startup_preserves_existing_human_account(self):
+        await self.app[db_key].user.insert_one(
+            {"_id": "Minase", "username_lower": "minase", "title": "GM"}
+        )
+        await init_state(self.app)
+        state = get_app_state(self.app)
+        self.assertNotIn("Minase", state.users)
+        self.assertEqual((await state.db.user.find_one({"_id": "Minase"}))["title"], "GM")
+
+    async def test_startup_respects_case_insensitive_username(self):
+        await self.app[db_key].user.insert_one({"_id": "MINASE", "username_lower": "minase"})
+        await init_state(self.app)
+        state = get_app_state(self.app)
+        self.assertNotIn("Minase", state.users)
+        self.assertIsNone(await state.db.user.find_one({"_id": "Minase"}))
 
 
 class FishnetTestCase(unittest.IsolatedAsyncioTestCase):
