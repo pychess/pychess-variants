@@ -41,6 +41,7 @@ from const import (
     LANGUAGES,
     MONTHLY,
     NONE_USER,
+    OPTIONAL_ENGINE_BOTS,
     SCHEDULE_MAX_DAYS,
     SHIELD,
     STARTED,
@@ -435,19 +436,14 @@ class PychessGlobalAppState:
 
                     await init_catalogued_variants(self)
 
-            with startup.phase("load Alice-Stockfish bot account"):
-                alice_stockfish_doc = await self.db.user.find_one({"_id": "Alice-Stockfish"})
-                if alice_stockfish_doc is not None and alice_stockfish_doc.get("title") == "BOT":
-                    alice_stockfish = await self.users.get("Alice-Stockfish")
-                    self.create_background_task(
-                        BOT_task(alice_stockfish, self),
-                        name="BOT-Alice-Stockfish",
-                    )
-                else:
-                    log.debug(
-                        "Alice-Stockfish BOT account is unavailable; Alice AI games will "
-                        "fall back to Random-Mover"
-                    )
+            with startup.phase("load dedicated engine bot accounts"):
+                for name in OPTIONAL_ENGINE_BOTS.values():
+                    doc = await self.db.user.find_one({"_id": name})
+                    if doc is not None and doc.get("title") == "BOT":
+                        bot = await self.users.get(name)
+                        self.create_background_task(BOT_task(bot, self), name=f"BOT-{name}")
+                    else:
+                        log.debug("%s BOT account unavailable; falling back to Random-Mover", name)
 
             # RR arrangement documents refer to challenge invite ids. Restore persisted
             # seeks first so tournament load can distinguish a live graceful-restart

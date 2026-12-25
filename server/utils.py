@@ -13,12 +13,14 @@ from broadcast import round_broadcast
 from clock import Clock, CorrClock, first_move_timeout_reason
 from compress import C2R, R2C
 from const import (
+    BUILTIN_BOTS,
     CASUAL,
     CREATED,
     DARK_FEN,
     IMPORTED,
     INVALIDMOVE,
     NOTIFY_PAGE_SIZE,
+    OPTIONAL_ENGINE_BOTS,
     RATED,
     SSE_SNAPSHOT_QUEUE_MAXSIZE,
     STARTED,
@@ -859,13 +861,18 @@ async def new_game(
         server_variant = get_playable_variant(seek.variant, seek.chess960)
     except KeyError:
         return {"type": "error", "message": "This variant is not available."}
-    if seek.variant == "chushogi" and any(
-        player is not None and player.bot and player.username != "Random-Mover"
+    bot_names = {
+        player.username
         for player in (seek.player1, seek.player2)
-    ):
+        if player is not None and player.bot
+    }
+    minase = OPTIONAL_ENGINE_BOTS["chushogi"]
+    if minase in bot_names and seek.variant != "chushogi":
+        return {"type": "error", "message": "Minase plays Chu Shogi only."}
+    if seek.variant == "chushogi" and bot_names.difference(("Random-Mover", minase)):
         return {
             "type": "error",
-            "message": "Chu Shogi supports Random-Mover as its computer opponent.",
+            "message": "Chu Shogi supports Minase and Random-Mover as computer opponents.",
         }
     fen_valid = True
     if seek.fen:
@@ -1403,16 +1410,7 @@ async def play_move(
             # Fallback for built-in bots under heavy load: ensure the bot loop
             # receives a gameStart trigger even if the ready/gameStart path was delayed.
             queue_ready = gameId in users[opp_name].game_queues
-            if (
-                queue_ready
-                and game.board.ply == 1
-                and users[opp_name].username
-                in (
-                    "Random-Mover",
-                    "Fairy-Stockfish",
-                    "Alice-Stockfish",
-                )
-            ):
+            if queue_ready and game.board.ply == 1 and users[opp_name].username in BUILTIN_BOTS:
                 await send_bot_game_start_unless_streaming(users[opp_name], game)
             await put_bot_game_queue(users[opp_name], gameId, game.game_state)
     else:

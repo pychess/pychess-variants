@@ -24,7 +24,7 @@ import { AnalysisController } from './analysisCtrl';
 import { patch } from '../document';
 import { updateMovelist } from '../movelist';
 import { ExternalEngineSettings } from './externalEngineSettings';
-import { variantAllowsComputerAnalysis } from '../variants';
+import { variantAllowsServerAnalysis } from '../variants';
 
 function installEnginePreferencesDismissal(vnode: VNode): void {
     const panel = vnode.elm as HTMLElement;
@@ -126,7 +126,7 @@ class AnalysisSettings {
                 this.settings['maneuverArrows'].view(),
                 this.settings['showMoveAnnotationsOnBoard'].view(),
             ]),
-            variantAllowsComputerAnalysis(variant.name)
+            variantAllowsServerAnalysis(variant.name)
                 ? h('fieldset.analysis-general-settings-group', [
                       h('legend', _('General')),
                       this.settings['showServerAnalysis'].view(),

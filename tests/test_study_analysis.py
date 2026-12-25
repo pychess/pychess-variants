@@ -97,8 +97,22 @@ class StudyServerAnalysisTestCase(unittest.IsolatedAsyncioTestCase):
                 username=username,
             )
 
+    async def test_chu_shogi_analysis_queues_uci_mainline(self) -> None:
+        fen = "10k1/2r9/12/12/12/12/12/12/12/12/9R2/1K10 w - 1"
+        await self.db.study_chapter.update_one(
+            {"_id": CHAPTER_ID}, {"$set": {"variant": "chushogi", "initialFen": fen}}
+        )
+        moves = ["j2j3", "c11c10", "j3j2", "c10c11", "j2j3"]
+        await self._add_line(moves)
+        result = await self._request()
+        self.assertEqual(result.status, "started")
+        (work,) = self.app_state.fishnet_works.values()
+        self.assertEqual(work["variant"], "chushogi")
+        self.assertEqual(work["position"], fen)
+        self.assertEqual(work["moves"], " ".join(moves))
+
     async def test_request_rejects_variants_without_engine_support(self) -> None:
-        for variant in ("fogofwar", "jieqi", "chushogi"):
+        for variant in ("fogofwar", "jieqi"):
             with self.subTest(variant=variant):
                 await self.db.study_chapter.update_one(
                     {"_id": CHAPTER_ID}, {"$set": {"variant": variant}}

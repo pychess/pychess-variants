@@ -36,6 +36,7 @@ describe('AI display rendering', () => {
 
     test('shows levels for built-in engine opponents', () => {
         expect(aiLevel('Fairy-Stockfish', 6)).toBe(' level 6');
+        expect(aiLevel('Minase', 6)).toBe(' level 6');
         expect(aiLevel('Alice-Stockfish', 6)).toBe(' level 6');
         expect(aiLevel('Random-Mover', 0)).toBe('');
     });

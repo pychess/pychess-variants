@@ -20,9 +20,8 @@ HiddenInfoMode = Literal["none", "fog", "covered_pieces"]
 CATALOGUED_VARIANT_ICON = "☐"
 REVERSI_VARIANTS = frozenset({"flipello", "flipello10", "flipersi"})
 JANGGI_VARIANTS = frozenset({"janggi", "janggitraditional", "janggimodern", "janggicasual"})
-UNSUPPORTED_FSF_SEARCH_VARIANTS = frozenset(
-    {"fogofwar", "fogofwardouble", "laotzu", "jieqi", "chushogi"}
-)
+# Fishnet can also route dedicated engines that are absent from Fairy-Stockfish.
+UNSUPPORTED_FSF_SEARCH_VARIANTS = frozenset({"fogofwar", "fogofwardouble", "laotzu", "jieqi"})
 
 
 @dataclass

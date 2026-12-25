@@ -108,7 +108,7 @@ class CataloguedAiJoinSeekAccessTestCase(unittest.IsolatedAsyncioTestCase):
 
 class WslCreateAiChallengeJanggiTestCase(unittest.IsolatedAsyncioTestCase):
     async def test_unsupported_variant_forces_random_mover(self):
-        for variant in ("fogofwar", "fogofwardouble", "laotzu", "jieqi", "chushogi"):
+        for variant in ("fogofwar", "fogofwardouble", "laotzu", "jieqi"):
             with self.subTest(variant=variant):
                 fairy_engine = SimpleNamespace(
                     online=True,
@@ -182,15 +182,20 @@ class WslCreateAiChallengeJanggiTestCase(unittest.IsolatedAsyncioTestCase):
         availability.assert_called_once_with(app_state, variant="alice")
         self.assertIs(join_seek.await_args.args[1], random_mover)
 
-    async def test_alice_with_capable_fishnet_worker_uses_alice_stockfish_bot(self):
+    async def test_dedicated_engine_selection(self):
+        for variant, name in (("alice", "Alice-Stockfish"), ("chushogi", "Minase")):
+            with self.subTest(variant=variant):
+                await self._check_dedicated_engine(variant, name)
+
+    async def _check_dedicated_engine(self, variant, name):
         fairy_engine = SimpleNamespace(
             online=True,
             event_queue=SimpleNamespace(put=AsyncMock()),
             game_queues={},
             active_game_streams=set(),
         )
-        alice_engine = SimpleNamespace(
-            username="Alice-Stockfish",
+        dedicated_engine = SimpleNamespace(
+            username=name,
             bot=True,
             online=True,
             event_queue=SimpleNamespace(put=AsyncMock()),
@@ -206,10 +211,10 @@ class WslCreateAiChallengeJanggiTestCase(unittest.IsolatedAsyncioTestCase):
         app_state = SimpleNamespace(
             users={
                 "Fairy-Stockfish": fairy_engine,
-                "Alice-Stockfish": alice_engine,
+                name: dedicated_engine,
                 "Random-Mover": random_mover,
             },
-            games={"g1": SimpleNamespace(id="g1", variant="alice", game_start={"type": "gs"})},
+            games={"g1": SimpleNamespace(id="g1", variant=variant, game_start={"type": "gs"})},
             db=None,
         )
         join_seek = AsyncMock(return_value={"type": "new_game", "gameId": "g1"})
@@ -223,11 +228,11 @@ class WslCreateAiChallengeJanggiTestCase(unittest.IsolatedAsyncioTestCase):
             patch("wsl.has_available_fishnet_worker", return_value=True) as availability,
         ):
             await handle_create_ai_challenge(
-                app_state, object(), DummyUser("tester"), create_ai_payload("alice")
+                app_state, object(), DummyUser("tester"), create_ai_payload(variant)
             )
 
-        availability.assert_called_once_with(app_state, variant="alice")
-        self.assertIs(join_seek.await_args.args[1], alice_engine)
+        availability.assert_called_once_with(app_state, variant=variant)
+        self.assertIs(join_seek.await_args.args[1], dedicated_engine)
 
     async def test_alice_with_capable_worker_but_no_bot_account_forces_random_mover(self):
         fairy_engine = SimpleNamespace(

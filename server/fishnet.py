@@ -20,7 +20,7 @@ from catalogued.repository import (
 )
 from catalogued.validation import extract_variant_base_name
 from catalogued.variants import catalogued_variant_allows_fishnet
-from const import ANALYSIS, INVALIDMOVE, MOVE, STARTED
+from const import ANALYSIS, INVALIDMOVE, MOVE, OPTIONAL_ENGINE_BOTS, STARTED
 from csrf import csrf_exempt
 from typing_defs import (
     AnalysisStep,
@@ -54,9 +54,8 @@ MOVE_WORK_TIME_OUT = 5.0
 ANALYSIS_WORK_TIME_OUT = 15 * 60.0
 FISHNET_ACTIVITY_TIMEOUT = 10 * 60.0
 # Variants in this set require an explicitly advertised optional worker engine.
-# Older fairyfishnet versions advertise no capabilities and therefore remain
-# eligible for every ordinary Fairy-Stockfish variant, but never for Alice.
-OPTIONAL_FISHNET_VARIANTS = frozenset(("alice",))
+# Workers without capabilities can only receive ordinary Fairy-Stockfish jobs.
+OPTIONAL_FISHNET_VARIANTS = frozenset(OPTIONAL_ENGINE_BOTS)
 
 
 def fishnet_variant_requires_capability(variant: str) -> bool:
@@ -559,25 +558,26 @@ def _prune_stale_fishnet_capabilities(app_state: PychessGlobalAppState, *, now: 
             last_seen.pop(capability, None)
 
 
-def _sync_alice_stockfish_online(
+def _sync_optional_engine_bots_online(
     app_state: PychessGlobalAppState, *, now: float | None = None
 ) -> None:
     users = getattr(app_state, "users", None)
     if users is None:
         return
     users_data = getattr(users, "data", users)
-    alice_stockfish = users_data.get("Alice-Stockfish")
-    if alice_stockfish is None:
-        return
     if now is None:
         now = monotonic()
-    capability_last_seen = _fishnet_capability_last_seen(app_state)
-    alice_stockfish.online = any(
-        key in app_state.workers
-        and _fishnet_worker_is_recent(app_state, key, now)
-        and now - capability_last_seen.get((key, "alice"), 0.0) <= FISHNET_ACTIVITY_TIMEOUT
-        for key in app_state.workers
-    )
+    last_seen = _fishnet_capability_last_seen(app_state)
+    for variant, name in OPTIONAL_ENGINE_BOTS.items():
+        bot = users_data.get(name)
+        if bot is None:
+            continue
+        bot.online = any(
+            _fishnet_worker_is_recent(app_state, key, now)
+            and (key, variant) in last_seen
+            and now - last_seen[(key, variant)] <= FISHNET_ACTIVITY_TIMEOUT
+            for key in app_state.workers
+        )
 
 
 def _fishnet_bot_player(app_state: PychessGlobalAppState, game: Game):
@@ -617,7 +617,7 @@ def prune_stale_fishnet_workers(
         if "Fairy-Stockfish" in users:
             users["Fairy-Stockfish"].online = False
 
-    _sync_alice_stockfish_online(app_state, now=now)
+    _sync_optional_engine_bots_online(app_state, now=now)
     return len(stale_keys)
 
 
@@ -1068,7 +1068,7 @@ async def fishnet_acquire(request: web.Request) -> web.Response:
         app_state.fishnet_monitor[worker].append("%s %s %s" % (datetime.now(UTC), "-", "joined"))
         app_state.fishnet_monitor[worker].append(nnue)
         app_state.users["Fairy-Stockfish"].online = True
-    _sync_alice_stockfish_online(app_state, now=now)
+    _sync_optional_engine_bots_online(app_state, now=now)
 
     response = await get_work(app_state, data)
     return response
@@ -1092,7 +1092,7 @@ async def fishnet_analysis(request: web.Request) -> web.Response:
     now = monotonic()
     app_state.fishnet_worker_last_seen[key] = now
     _record_fishnet_capabilities(app_state, data, now=now)
-    _sync_alice_stockfish_online(app_state, now=now)
+    _sync_optional_engine_bots_online(app_state, now=now)
 
     if work_id not in app_state.fishnet_works:
         response = await get_work(app_state, data)
@@ -1210,7 +1210,7 @@ async def fishnet_move(request: web.Request) -> web.Response:
     now = monotonic()
     app_state.fishnet_worker_last_seen[key] = now
     _record_fishnet_capabilities(app_state, data, now=now)
-    _sync_alice_stockfish_online(app_state, now=now)
+    _sync_optional_engine_bots_online(app_state, now=now)
 
     app_state.fishnet_monitor[worker].append("%s %s %s" % (datetime.now(UTC), work_id, "move"))
 
@@ -1354,7 +1354,7 @@ async def fishnet_abort(request: web.Request) -> web.Response:
     for capability in tuple(capability_last_seen):
         if capability[0] == key:
             capability_last_seen.pop(capability, None)
-    _sync_alice_stockfish_online(app_state)
+    _sync_optional_engine_bots_online(app_state)
     no_workers = len(app_state.workers) == 0
 
     work = app_state.fishnet_works.get(work_id)

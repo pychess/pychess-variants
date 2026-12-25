@@ -744,7 +744,7 @@ class FishnetTestCase(unittest.IsolatedAsyncioTestCase):
 
     async def test_handle_analysis_rejects_variants_without_engine_support(self):
         app_state = SimpleNamespace(fishnet_works={}, fishnet_queue=asyncio.PriorityQueue())
-        for variant in ("fogofwar", "jieqi", "chushogi"):
+        for variant in ("fogofwar", "jieqi"):
             with (
                 self.subTest(variant=variant),
                 patch("wsr.ws_send_json", new_callable=AsyncMock) as send,
@@ -1267,6 +1267,17 @@ class FishnetCapabilityTestCase(unittest.IsolatedAsyncioTestCase):
             catalogued_variants={},
         )
 
+    async def test_minase_jobs_only_reach_chushogi_workers(self):
+        works = {"chu": self._move_work("chu", "chushogi")}
+        app_state = self._app_state(works)
+        payload = {"fishnet": {"apikey": "k", "capabilities": {"variants": ["alice"]}}}
+        with patch.dict(fishnet.FISHNET_KEYS, {"k": "worker1"}, clear=True):
+            self.assertEqual((await fishnet.get_work(app_state, payload)).status, 204)
+            payload["fishnet"]["capabilities"]["variants"] = ["chushogi"]
+            response = await fishnet.get_work(app_state, payload)
+            self.assertEqual(response.status, 202)
+            self.assertEqual(json.loads(response.text)["work"]["id"], "chu")
+
     async def test_worker_without_alice_capability_skips_alice_queue_item(self):
         works = {
             "a-alice": self._move_work("a-alice", "alice"),
@@ -1299,9 +1310,10 @@ class FishnetCapabilityTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status, 202)
         self.assertEqual(json.loads(response.text)["work"]["id"], "a-alice")
 
-    def test_alice_stockfish_online_tracks_capable_worker(self):
+    def test_dedicated_bots_track_their_own_capable_workers(self):
         now = 1000.0
         alice = SimpleNamespace(online=False)
+        minase = SimpleNamespace(online=True)
         app_state = SimpleNamespace(
             workers={"k"},
             fishnet_worker_last_seen={"k": now},
@@ -1309,17 +1321,21 @@ class FishnetCapabilityTestCase(unittest.IsolatedAsyncioTestCase):
             users={
                 "Fairy-Stockfish": SimpleNamespace(online=True),
                 "Alice-Stockfish": alice,
+                "Minase": minase,
             },
         )
 
-        fishnet._sync_alice_stockfish_online(app_state, now=now)
+        fishnet._sync_optional_engine_bots_online(app_state, now=now)
         self.assertTrue(alice.online)
+        self.assertFalse(minase.online)
+        app_state.fishnet_worker_capability_last_seen[("k", "chushogi")] = now
 
         app_state.fishnet_worker_capability_last_seen[("k", "alice")] = (
             now - fishnet.FISHNET_ACTIVITY_TIMEOUT - 1.0
         )
-        fishnet._sync_alice_stockfish_online(app_state, now=now)
+        fishnet._sync_optional_engine_bots_online(app_state, now=now)
         self.assertFalse(alice.online)
+        self.assertTrue(minase.online)
 
     def test_variant_specific_availability_uses_capability_heartbeat(self):
         now = 1000.0
@@ -1353,20 +1369,25 @@ class FishnetCapabilityTestCase(unittest.IsolatedAsyncioTestCase):
         )
         self.assertTrue(fishnet.has_available_fishnet_worker(app_state, variant="alice", now=now))
 
-    async def test_alice_analysis_without_capable_worker_does_not_use_legacy_bot(self):
+    async def test_optional_analysis_without_capable_worker_does_not_use_legacy_bot(self):
+        for variant in ("alice", "chushogi"):
+            with self.subTest(variant=variant):
+                await self._check_optional_analysis_without_worker(variant)
+
+    async def _check_optional_analysis_without_worker(self, variant):
         now = fishnet.monotonic()
         game = SimpleNamespace(
-            id="g-alice",
+            id="g-engine",
             steps=[],
             board=SimpleNamespace(
-                initial_fen="startpos", move_stack=[], nnue=True, variant="alice"
+                initial_fen="startpos", move_stack=[], nnue=True, variant=variant
             ),
-            variant="alice",
+            variant=variant,
             chess960=False,
         )
         engine = SimpleNamespace(online=True, game_queues={}, event_queue=asyncio.Queue())
         app_state = SimpleNamespace(
-            games={"g-alice": game},
+            games={"g-engine": game},
             users={"Fairy-Stockfish": engine},
             workers={"k"},
             fishnet_worker_last_seen={"k": now},
@@ -1382,7 +1403,7 @@ class FishnetCapabilityTestCase(unittest.IsolatedAsyncioTestCase):
             await wsr.handle_analysis(
                 app_state,
                 SimpleNamespace(),
-                {"gameId": "g-alice", "username": "u"},
+                {"gameId": "g-engine", "username": "u"},
                 game,
             )
 

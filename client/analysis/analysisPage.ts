@@ -3,7 +3,7 @@ import { h, type VNode } from 'snabbdom';
 import { _ } from '../i18n';
 import type { ColorName } from '../chess';
 import type { PyChessModel } from '../types';
-import { VARIANTS, variantAllowsComputerAnalysis } from '../variants';
+import { VARIANTS, variantAllowsComputerAnalysis, variantAllowsServerAnalysis } from '../variants';
 import { gaugeSideColors } from '../variantColor';
 import { analysisSettings } from './analysisSettings';
 import { BoardSummaryView } from '../accessibility/boardSummary';
@@ -31,7 +31,7 @@ export type AnalysisPageParts = {
 export function renderAnalysisPage(model: PyChessModel, parts: AnalysisPageParts): VNode[] {
     const variant = VARIANTS[model.variant];
     const isOngoingGame = parts.ongoing;
-    const computerAnalysis = variantAllowsComputerAnalysis(model.variant);
+    const computerAnalysis = variantAllowsServerAnalysis(model.variant);
     const showGauge = computerAnalysis && analysisSettings.settings['showGauge'].value;
 
     return [
@@ -85,6 +85,7 @@ export function analysisTools(
 ) {
     const afterMovesNodes = afterMoves ? (Array.isArray(afterMoves) ? afterMoves : [afterMoves]) : [];
     const showEngine = !isOngoingGame && variantAllowsComputerAnalysis(variant?.name);
+    const showEvaluation = !isOngoingGame && variantAllowsServerAnalysis(variant?.name);
     return h('div.analysis-tools', [
         showEngine
             ? h('div#ceval', [
@@ -116,8 +117,15 @@ export function analysisTools(
                   ]),
                   variant ? analysisSettings.engineView(variant) : '',
               ])
-            : '',
-        showEngine ? h('div.pvbox', [h('div#pv1'), h('div#pv2'), h('div#pv3'), h('div#pv4'), h('div#pv5')]) : '',
+            : showEvaluation
+              ? h('div#ceval', [
+                    h('div.engine', [
+                        h('score#score'),
+                        h('div.info', [h('span#analysis-engine-name', 'Minase'), h('info#info')]),
+                    ]),
+                ])
+              : '',
+        showEvaluation ? h('div.pvbox', [h('div#pv1'), h('div#pv2'), h('div#pv3'), h('div#pv4'), h('div#pv5')]) : '',
         srHeading('h2', _('Moves')),
         h('div.movelist-block', [h('div#movelist')]),
         h('div#movelist-footer'),

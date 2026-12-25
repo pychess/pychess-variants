@@ -29,7 +29,16 @@ from cheat_report import (
     ceval_auto_lose_enabled,
     valid_overlay_svg,
 )
-from const import ANALYSIS, ANON_PREFIX, CASUAL, CREATED, IMPORTED, STARTED
+from const import (
+    ANALYSIS,
+    ANON_PREFIX,
+    BUILTIN_BOTS,
+    CASUAL,
+    CREATED,
+    IMPORTED,
+    OPTIONAL_ENGINE_BOTS,
+    STARTED,
+)
 from draw import draw, reject_draw
 from fairy import BLACK, WHITE, FairyBoard
 from fishnet import (
@@ -772,8 +781,8 @@ async def handle_analysis(
         return
 
     # Prefer fishnet when a worker explicitly supports this variant. Optional
-    # engine capabilities (currently Alice) must not fall through to the legacy
-    # BOT websocket merely because other fishnet workers are online.
+    # engine capabilities must not fall through to the legacy BOT websocket
+    # merely because other fishnet workers are online.
     has_any_fishnet_worker = has_available_fishnet_worker(app_state)
     has_fishnet_worker = has_available_fishnet_worker(app_state, variant=game.variant)
 
@@ -891,8 +900,11 @@ async def handle_rematch(
         if opp_player.bot:
             engine = opp_player
 
-            if not engine.online:
-                if engine.username in ("Fairy-Stockfish", "Alice-Stockfish", "Random-Mover"):
+            if not engine.online or (
+                engine.username == OPTIONAL_ENGINE_BOTS.get(game.variant)
+                and not has_available_fishnet_worker(app_state, variant=game.variant)
+            ):
+                if engine.username in BUILTIN_BOTS:
                     # Preserve old built-in-AI fallback behavior.
                     engine = app_state.users["Random-Mover"]
                 else:

@@ -20,11 +20,12 @@ export function gameType(rated: string | number) {
 }
 
 export function aiDisplayName(username: string, variant: string) {
+    if (username === 'Fairy-Stockfish' && variant === 'chushogi') return 'Minase';
     return username === 'Fairy-Stockfish' && variant === 'alice' ? 'Alice-Stockfish' : username;
 }
 
 export function aiLevel(username: string, level: number) {
-    return (username === 'Fairy-Stockfish' || username === 'Alice-Stockfish') && level >= 0
+    return (username === 'Fairy-Stockfish' || username === 'Alice-Stockfish' || username === 'Minase') && level >= 0
         ? ' ' + _('level %1', level)
         : '';
 }

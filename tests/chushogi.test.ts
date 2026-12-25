@@ -7,9 +7,9 @@ import { disabledVariantsForCreateMode, VARIANTS } from '../client/variants';
 
 const lionFen = '1r9k/12/12/12/12/3pp7/3N8/12/12/12/12/K11 w - 1';
 
-test('Chu Shogi appears in Play with AI with Fairy-Stockfish disabled', () => {
+test('Chu Shogi appears in Play with AI with Minase enabled', () => {
     expect(disabledVariantsForCreateMode('playAI', 'Fairy-Stockfish', false)).not.toContain('chushogi');
-    expect(VARIANTS.chushogi.aiDisabled).toBe(true);
+    expect(VARIANTS.chushogi.aiDisabled).toBe(false);
     expect(disabledVariantsForCreateMode('playBOT', 'other-bot', false)).toContain('chushogi');
 });
 

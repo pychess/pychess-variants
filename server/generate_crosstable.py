@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 
+from const import BUILTIN_BOTS
 from variants import TWO_BOARD_VARIANT_CODES
 
 log = logging.getLogger(__name__)
@@ -38,12 +39,8 @@ async def generate_crosstable(app_state, username=None):
             result == "d"
             or wp.startswith("Anon")
             or bp.startswith("Anon")
-            or wp == "Random-Mover"
-            or wp == "Fairy-Stockfish"
-            or wp == "Alice-Stockfish"
-            or bp == "Random-Mover"
-            or bp == "Fairy-Stockfish"
-            or bp == "Alice-Stockfish"
+            or wp in BUILTIN_BOTS
+            or bp in BUILTIN_BOTS
         ):
             continue
 

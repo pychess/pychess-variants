@@ -45,6 +45,19 @@ websocket when no capable fishnet worker exists. Lack of an Alice-capable worker
 Alice server-engine work is unavailable at that moment; it does not mean the game or
 variant itself is unsupported.
 
+### Chu Shogi
+
+An optional Minase worker advertises `chushogi` after a successful search. The
+server queues the initial PyChess FEN and UCI history for both moves and analysis.
+For fishnet, only the worker translates to Minase's SFEN/USI and converts the best move and PV
+back to UCI. PyChess validates moves with the `chushogi` rules library.
+
+For AI games, provision a dedicated `Minase` user with `title: "BOT"` in MongoDB
+before starting PyChess. The bot tracks recent Chu Shogi worker activity. If the
+account or a capable worker is unavailable, the AI challenge uses Random-Mover.
+Game and Study analysis require a capable worker and work independently of the bot
+account. See fairyfishnet's ENGINES.md for worker configuration.
+
 ## Browser/WASM engine support
 
 `AnalysisController.variantSupportedByFSF` refers specifically to the browser engine

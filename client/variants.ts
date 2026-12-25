@@ -1472,7 +1472,6 @@ export const VARIANTS: Record<string, Variant> = {
         },
         rules: { defaultTimeControl: 'byoyomi' },
         ui: { pieceSound: 'shogi' },
-        aiDisabled: true,
         ratingEnabled: false,
     }),
     shogi: variant({
@@ -2463,9 +2462,13 @@ export const randomMoverOnlyVariants = ['fogofwar', 'fogofwardouble', 'laotzu'];
 export const noAiVariants = ['jieqi'];
 export const unsupportedAiVariants = [...randomMoverOnlyVariants, ...noAiVariants];
 
-export function variantAllowsComputerAnalysis(name: string | undefined): boolean {
+export function variantAllowsServerAnalysis(name: string | undefined): boolean {
     const variant = name === undefined ? undefined : VARIANTS[name];
-    return name !== 'chushogi' && !variant?.hiddenInfo && !variant?.replayOnly;
+    return !variant?.hiddenInfo && !variant?.replayOnly;
+}
+
+export function variantAllowsComputerAnalysis(name: string | undefined): boolean {
+    return name !== 'chushogi' && variantAllowsServerAnalysis(name);
 }
 
 export const devVariants = [

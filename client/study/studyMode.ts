@@ -1,5 +1,5 @@
 import type { StudyChapterMode } from '../types';
-import { variantAllowsComputerAnalysis } from '../variants';
+import { variantAllowsComputerAnalysis, variantAllowsServerAnalysis } from '../variants';
 
 export type StudyLocalModeOverride = 'preview' | 'analysis' | null;
 
@@ -184,6 +184,7 @@ export function studySessionPolicy(input: StudySessionPolicyInput): StudySession
     const shape = normalizedSession(input);
     const canPersistEdits = shape.authoring && input.canWrite;
     const computerAnalysis = variantAllowsComputerAnalysis(input.variant) && !input.activeGame;
+    const serverAnalysis = variantAllowsServerAnalysis(input.variant) && !input.activeGame;
     const evaluationAllowed = input.computerAllowed && computerAnalysis;
     const practiceAvailable = evaluationAllowed;
     const computerSearch =
@@ -208,8 +209,8 @@ export function studySessionPolicy(input: StudySessionPolicyInput): StudySession
             annotations: canPersistEdits,
             computerSearch,
             computerOutput: ordinaryComputerOutput,
-            evaluationDisplay: ordinaryComputerOutput,
-            serverAnalysis: canPersistEdits && !shape.training && computerAnalysis,
+            evaluationDisplay: shape.ordinaryAnalysisTools && input.computerAllowed && serverAnalysis,
+            serverAnalysis: canPersistEdits && !shape.training && serverAnalysis,
         },
         practice: {
             available: practiceAvailable,

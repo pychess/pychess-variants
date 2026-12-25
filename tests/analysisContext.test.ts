@@ -15,7 +15,7 @@ function model(overrides: Partial<PyChessModel> = {}): PyChessModel {
 }
 
 describe('analysis context', () => {
-    test.each(['fogofwar', 'jieqi', 'chushogi'])('%s keeps game review available without engine analysis', variant => {
+    test.each(['fogofwar', 'jieqi'])('%s keeps game review available without engine analysis', variant => {
         expect(analysisContext(model({ variant })).capabilities).toMatchObject({
             localAnalysisAllowed: false,
             engineTools: false,
@@ -27,6 +27,17 @@ describe('analysis context', () => {
             usesRoundSocket: true,
             moveTimeChart: true,
         });
+    });
+
+    test('Chu Shogi reviews use Minase on the server only', () => {
+        expect(analysisContext(model({ variant: 'chushogi' })).capabilities).toMatchObject({
+            localAnalysisAllowed: false,
+            engineTools: false,
+            evalCharts: true,
+            positionEvaluation: true,
+            serverAnalysisRequest: true,
+        });
+        expect(analysisContext(model({ variant: 'chushogi', status: -1 })).capabilities.serverAnalysisRequest).toBe(false);
     });
 
     test('replay-only variants retain navigation but disable editing and all engine capabilities', () => {

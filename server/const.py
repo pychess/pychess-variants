@@ -18,10 +18,12 @@ NONE_USER = "None" + DASH + "User"
 HTTP_ANON_USER = ANON_PREFIX + "HTTP"
 SYSTEM_USER = "PyChess"
 
+OPTIONAL_ENGINE_BOTS = {"alice": "Alice-Stockfish", "chushogi": "Minase"}
+
+BUILTIN_BOTS = ("Random-Mover", "Fairy-Stockfish", *OPTIONAL_ENGINE_BOTS.values())
+
 RESERVED_USERS = (
-    "Random-Mover",
-    "Fairy-Stockfish",
-    "Alice-Stockfish",
+    *BUILTIN_BOTS,
     "Invite-friend",
     SYSTEM_USER,
     NONE_USER,

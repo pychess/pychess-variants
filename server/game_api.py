@@ -14,6 +14,7 @@ from catalogued.models import CATALOGUED_VARIANT_COLLECTION
 from catalogued.variants import register_historical_catalogued_variant_doc
 from compress import C2R, decode_move_standard
 from const import (
+    BUILTIN_BOTS,
     CATEGORY_VARIANT_SETS,
     CLAIM,
     DARK_FEN,
@@ -163,8 +164,8 @@ async def variant_counts_aggregation(
 
     if humans:
         match_cond["$and"] = [
-            {"us.0": {"$nin": ["Fairy-Stockfish", "Alice-Stockfish", "Random-Mover"]}},
-            {"us.1": {"$nin": ["Fairy-Stockfish", "Alice-Stockfish", "Random-Mover"]}},
+            {"us.0": {"$nin": list(BUILTIN_BOTS)}},
+            {"us.1": {"$nin": list(BUILTIN_BOTS)}},
         ]
 
     if len(match_cond) > 0:

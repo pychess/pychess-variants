@@ -2738,6 +2738,13 @@ class TestGUI:
                 await expect(page.locator("#chess960-block")).to_be_visible()
                 await page.keyboard.press("Escape")
 
+                if dev:
+                    await page.get_by_role("button", name="Play with AI").click()
+                    await page.select_option("#variant", "chushogi")
+                    await expect(page.locator("#rmplay")).to_be_enabled()
+                    await expect(page.locator("#ailevel")).to_be_visible()
+                    await page.keyboard.press("Escape")
+
                 await page.locator("#layer1chess").click()
                 await expect(
                     page.get_by_role("heading", name="FOG OF WAR", exact=True)

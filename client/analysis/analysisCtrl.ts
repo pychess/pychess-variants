@@ -36,7 +36,7 @@ import { pvLine, pvLinePending } from '../common/engineView';
 import { createWebsocket } from '@/socket/webSocketUtils';
 import { setPocketRowCssVars } from '../pocketRow';
 import { updateCount, updatePoint } from '../info';
-import { fogFen, variantAllowsComputerAnalysis, variantConfigIni } from '../variants';
+import { fogFen, variantAllowsComputerAnalysis, variantAllowsServerAnalysis, variantConfigIni } from '../variants';
 import { AnalysisKeyboardHelp, type KeyboardHelp } from '../keyboardHelp';
 import { PvHoverPreview } from './pvHoverPreview';
 import { alertDialog } from '../alertDialog';
@@ -195,7 +195,7 @@ export class AnalysisController extends GameController {
         this.puzzle = this.analysisContext.puzzle;
         this.isAnalysisBoard = this.analysisContext.analysisBoard;
         if (this.analysisContext.capabilities.resizableCharts) {
-            this.chartFunctions = variantAllowsComputerAnalysis(this.variant.name)
+            this.chartFunctions = variantAllowsServerAnalysis(this.variant.name)
                 ? [analysisChart, movetimeChart]
                 : [movetimeChart];
         }
@@ -210,7 +210,7 @@ export class AnalysisController extends GameController {
 
         this.ongoing = this.analysisContext.ongoing;
         this.showServerAnalysis =
-            variantAllowsComputerAnalysis(this.variant.name) &&
+            variantAllowsServerAnalysis(this.variant.name) &&
             Boolean(analysisSettings.settings['showServerAnalysis'].value);
 
         // is local stockfish.wasm engine supported at all
@@ -366,18 +366,20 @@ export class AnalysisController extends GameController {
             const engineSettings = new EngineSettings(this);
             const et = document.querySelector('.engine-toggle') as HTMLElement;
             patch(et, engineSettings.view());
-
+        }
+        if (this.analysisContext.capabilities.positionEvaluation && !this.embed) {
             this.vscore = document.getElementById('score') as HTMLElement;
             this.vinfo = document.getElementById('info') as HTMLElement;
             this.vpvlines = Array(5)
                 .fill(null)
                 .map((_, i) => document.querySelector(`.pvbox :nth-child(${i + 1})`) as HTMLElement);
-            this.pvHoverPreview.init(
-                document.querySelector('div.pvbox') as HTMLElement | null,
-                this.fullfen,
-                this.chessground.state.orientation,
-            );
-
+            if (this.analysisContext.capabilities.engineTools) {
+                this.pvHoverPreview.init(
+                    document.querySelector('div.pvbox') as HTMLElement | null,
+                    this.fullfen,
+                    this.chessground.state.orientation,
+                );
+            }
         }
 
         if (!this.puzzle && !this.ongoing && !this.embed) {
@@ -724,7 +726,7 @@ export class AnalysisController extends GameController {
     }
 
     setServerAnalysisVisibility(visible: boolean): void {
-        if (!variantAllowsComputerAnalysis(this.variant.name)) return;
+        if (!variantAllowsServerAnalysis(this.variant.name)) return;
         this.showServerAnalysis = visible;
         updateMovelist(this, true, false);
         const chartEl = document.getElementById('chart-analysis');
@@ -959,6 +961,7 @@ export class AnalysisController extends GameController {
     }
 
     private refreshEngineLabel(): void {
+        if (!this.analysisContext.capabilities.engineTools) return;
         const label = document.getElementById('analysis-engine-name');
         if (label)
             label.textContent =
@@ -1318,7 +1321,7 @@ export class AnalysisController extends GameController {
 
         if (msg.steps.length > 1) {
             this.steps = [];
-            const computerAnalysis = variantAllowsComputerAnalysis(this.variant.name);
+            const computerAnalysis = variantAllowsServerAnalysis(this.variant.name);
             msg.steps.forEach(step => {
                 if (computerAnalysis && step.analysis !== undefined) {
                     step.ceval = step.analysis;
@@ -1758,7 +1761,9 @@ export class AnalysisController extends GameController {
                 this.vinfo = patch(this.vinfo, h('info#info', ''));
                 this.vinfo = patch(this.vinfo, h('info#info', info));
             } else {
-                this.vinfo = patch(this.vinfo, h('info#info', _('in local browser')));
+                if (this.analysisContext.capabilities.engineTools) {
+                    this.vinfo = patch(this.vinfo, h('info#info', _('in local browser')));
+                }
             }
         }
 
@@ -2389,7 +2394,7 @@ export class AnalysisController extends GameController {
     };
 
     private onMsgAnalysis = (msg: MsgAnalysis) => {
-        if (!variantAllowsComputerAnalysis(this.variant.name) || msg['ceval']['s'] === undefined) return;
+        if (!variantAllowsServerAnalysis(this.variant.name) || msg['ceval']['s'] === undefined) return;
 
         const scoreStr = this.buildScoreStr(msg.color, msg.ceval);
         const displayEvaluation = this.shouldDisplayAnalysisEvaluation({

@@ -43,7 +43,7 @@ function expectSavedPreferencesUntouched(
 }
 
 describe('Study effective session policy', () => {
-    test.each(['fogofwar', 'jieqi', 'chushogi'])('%s allows annotations and disables computer tools', variant => {
+    test.each(['fogofwar', 'jieqi'])('%s allows annotations and disables computer tools', variant => {
         expect(policy('normal', { variant })).toMatchObject({
             tools: {
                 fullTree: true,
@@ -52,6 +52,18 @@ describe('Study effective session policy', () => {
                 computerOutput: false,
                 evaluationDisplay: false,
                 serverAnalysis: false,
+            },
+            practice: { available: false },
+        });
+    });
+
+    test('Chu Shogi offers server analysis without browser search or practice', () => {
+        expect(policy('normal', { variant: 'chushogi' })).toMatchObject({
+            tools: {
+                computerSearch: false,
+                computerOutput: false,
+                evaluationDisplay: true,
+                serverAnalysis: true,
             },
             practice: { available: false },
         });

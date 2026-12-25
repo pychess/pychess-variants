@@ -12,7 +12,7 @@ from auto_pair import (
     auto_pair,
     find_matching_user_for_seek,
 )
-from const import STARTED, SYSTEM_USER
+from const import OPTIONAL_ENGINE_BOTS, STARTED, SYSTEM_USER
 from fishnet import has_available_fishnet_worker
 from header_challenges import (
     broadcast_challenge_state,
@@ -333,6 +333,9 @@ async def handle_create_ai_challenge(
         await ws_send_json(ws, {"type": "error", "message": VARIANT_UNAVAILABLE_MESSAGE})
         return
     profileid = data["profileid"]
+    if profileid == OPTIONAL_ENGINE_BOTS["chushogi"] and variant != "chushogi":
+        await ws_send_json(ws, {"type": "error", "message": BOT_UNSUPPORTED_VARIANT_MESSAGE})
+        return
     engine = app_state.users[profileid]
     force_random_mover = (
         variant in UNSUPPORTED_FSF_SEARCH_VARIANTS
@@ -340,7 +343,7 @@ async def handle_create_ai_challenge(
         or (engine is None)
         or (not engine.online)
         or (
-            profileid == "Fairy-Stockfish"
+            profileid in ("Fairy-Stockfish", OPTIONAL_ENGINE_BOTS["chushogi"])
             and not has_available_fishnet_worker(app_state, variant=variant)
         )
     )
@@ -348,12 +351,13 @@ async def handle_create_ai_challenge(
     if force_random_mover:
         # TODO: message that engine is offline, but Random-Mover BOT will play instead
         engine = app_state.users["Random-Mover"]
-    elif variant == "alice" and profileid == "Fairy-Stockfish":
-        if "Alice-Stockfish" in app_state.users:
-            engine = app_state.users["Alice-Stockfish"]
+    elif profileid == "Fairy-Stockfish" and variant in OPTIONAL_ENGINE_BOTS:
+        bot_name = OPTIONAL_ENGINE_BOTS[variant]
+        if bot_name in app_state.users:
+            engine = app_state.users[bot_name]
         else:
             log.warning(
-                "Alice-Stockfish BOT account is unavailable; using Random-Mover for Alice AI game"
+                "%s BOT account is unavailable; using Random-Mover for %s", bot_name, variant
             )
             force_random_mover = True
             engine = app_state.users["Random-Mover"]

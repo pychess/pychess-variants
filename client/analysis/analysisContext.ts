@@ -1,5 +1,5 @@
 import type { PyChessModel } from '../types';
-import { VARIANTS, variantAllowsComputerAnalysis } from '../variants';
+import { VARIANTS, variantAllowsComputerAnalysis, variantAllowsServerAnalysis } from '../variants';
 
 export type AnalysisMode = 'standalone' | 'game' | 'puzzle' | 'embed' | 'study';
 
@@ -38,6 +38,7 @@ export function analysisContext(model: PyChessModel): AnalysisContext {
     const ongoing = model.status <= -1;
     const replayOnly = VARIANTS[model.variant]?.replayOnly ?? false;
     const computerAnalysis = variantAllowsComputerAnalysis(model.variant);
+    const serverAnalysis = variantAllowsServerAnalysis(model.variant);
 
     const mode: AnalysisMode = study
         ? 'study'
@@ -71,10 +72,10 @@ export function analysisContext(model: PyChessModel): AnalysisContext {
             // Keep ordinary Study metadata available while preventing the shared
             // AnalysisController from writing into DOM nodes that Practice does not render.
             positionMetadata: !puzzle && !ongoing && !practiceLearner,
-            evalCharts: !puzzle && !ongoing && !practiceLearner && computerAnalysis,
-            positionEvaluation: !ongoing && computerAnalysis,
+            evalCharts: !puzzle && !ongoing && !practiceLearner && serverAnalysis,
+            positionEvaluation: !ongoing && serverAnalysis,
             // The server also checks worker availability independently of WASM.
-            serverAnalysisRequest: !analysisBoard && !embed && computerAnalysis,
+            serverAnalysisRequest: !analysisBoard && !embed && !ongoing && serverAnalysis,
             moveTimeChart: !embed && !practiceLearner,
         },
     };
