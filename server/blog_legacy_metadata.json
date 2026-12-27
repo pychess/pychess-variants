@@ -1,5 +1,22 @@
 [
   {
+    "_id": "Christmas_2026",
+    "date": "2026-12-24",
+    "image": "/static/images/Chushogi_photo.jpg",
+    "imageAlt": "A wooden Chu Shogi board with both armies in their starting positions",
+    "title": "Merry Christmas from PyChess!",
+    "intro": "Chu Shogi, Chess with Different Armies and Lao Tzu are now on PyChess!",
+    "author": "gbtami",
+    "tags": [
+      "Announcement"
+    ],
+    "category": [
+      "shogi",
+      "army",
+      "chess"
+    ]
+  },
+  {
     "_id": "The_Winner_Is",
     "date": "2025-10-19",
     "image": "/images/Shi_DeRu_and_Shi_DeYang.jpg",
