@@ -72,6 +72,10 @@
 
                     <p class="author-sources">
                         <a href="{{ author.source_url }}" target="_blank" rel="noopener noreferrer">Biography source</a>
+                        {% for label, url in author.related_links %}
+                        <span aria-hidden="true">•</span>
+                        <a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ label }}</a>
+                        {% endfor %}
                         <span aria-hidden="true">•</span>
                         {{ author.portrait_credit_label }} {{ author.portrait_credit }} —
                         <a href="{{ author.portrait_source_url }}" target="_blank" rel="noopener noreferrer">source</a>{% if author.portrait_license %},

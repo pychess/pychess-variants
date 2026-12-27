@@ -23,6 +23,7 @@ class VariantAuthor:
     portrait_license_unknown: bool = False
     representative_artwork: bool = False
     portrait_contain: bool = False
+    related_links: tuple[tuple[str, str], ...] = ()
 
     @property
     def credited_names(self) -> tuple[str, ...]:
@@ -281,7 +282,32 @@ VARIANT_AUTHORS: tuple[VariantAuthor, ...] = (
         ),
     ),
     VariantAuthor(name="Omshinwa", variants=("chess_xiangqi",)),
-    VariantAuthor(name="Ralph Betza", variants=("cwda",)),
+    VariantAuthor(
+        name="Ralph Betza",
+        variants=("cwda",),
+        bio=(
+            "Ralph Betza is a FIDE Master who designed Chess with Different Armies in 1979. "
+            "Players choose their armies in secret, so the Nutty Knights might face the "
+            "Remarkable Rookies. Betza also invented a shorthand for piece movement. "
+            "When you create a Fairy-Stockfish variant on PyChess, you can use Betza "
+            "notation to define custom pieces. For example, BN lets the Cardinal move "
+            "like a bishop (B) or a knight (N)."
+        ),
+        source_url="https://en.wikipedia.org/wiki/Ralph_Betza",
+        related_links=(
+            ("Betza's funny notation", "https://en.wikipedia.org/wiki/Betza%27s_funny_notation"),
+        ),
+        portrait="images/variant-authors/ralph-betza.png",
+        portrait_alt=(
+            "The four starting back ranks in Chess with Different Armies: FIDE, "
+            "Colorbound Clobberers, Nutty Knights and Remarkable Rookies."
+        ),
+        portrait_source_url="https://www.pychess.org/variants/cwda",
+        portrait_credit="PyChess using the Alfaerie piece set",
+        portrait_credit_label="Army diagram by",
+        representative_artwork=True,
+        portrait_contain=True,
+    ),
     VariantAuthor(
         name="Dr Tim Paulden",
         variants=("duck",),

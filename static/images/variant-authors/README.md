@@ -35,3 +35,4 @@ assets and dimensions.
 | `peter-michaelsen.jpg` | `static/images/CannonShogiGuide/Board.png` | Recompressed as JPEG |
 | `steven-streetman.jpg` | `static/images/CVariantsGuide/Spartan.png` | Recompressed as JPEG |
 | `fog-of-war.jpg` | `static/images/CVariantsGuide/Fogofwar.png` | Recompressed as JPEG for the joint co-author tile |
+| `ralph-betza.png` | `static/piece/cwda/cwda.css` and the four back ranks in `server/fairy/cwda.py` | Rendered the army selector’s blue Alfaerie pieces in a 4:5 layout with army names and no controls |

@@ -87,16 +87,6 @@
     transition: transform 180ms ease, filter 180ms ease;
 }
 
-.author-image-contain {
-    padding: 0.45rem;
-    object-fit: contain;
-    object-position: center;
-}
-
-.author-dialog-portrait.author-image-contain {
-    padding: 1rem;
-}
-
 .author-card-button:hover .author-portrait,
 .author-card-button:focus-visible .author-portrait {
     transform: scale(1.035);
@@ -159,6 +149,16 @@
     object-fit: cover;
     object-position: center 28%;
     background: var(--bg-color2);
+}
+
+.author-image-contain {
+    padding: 0.45rem;
+    object-fit: contain;
+    object-position: center;
+}
+
+.author-dialog-portrait.author-image-contain {
+    padding: 1rem;
 }
 
 .author-dialog-copy {
