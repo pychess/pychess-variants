@@ -62,7 +62,9 @@ function makeEmbed(doc: Document, info: { src: string; youtube: boolean }): HTML
     iframe.setAttribute('width', '560');
     iframe.setAttribute('height', '315');
     iframe.setAttribute('loading', 'lazy');
-    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+    // Let “Watch on YouTube” open a separate tab without inheriting the player's restrictions.
+    const sandbox = 'allow-scripts allow-same-origin allow-presentation';
+    iframe.setAttribute('sandbox', info.youtube ? sandbox + ' allow-popups allow-popups-to-escape-sandbox' : sandbox);
     iframe.setAttribute('referrerpolicy', info.youtube ? 'strict-origin-when-cross-origin' : 'no-referrer');
     iframe.setAttribute('allowfullscreen', '');
     iframe.setAttribute('title', info.youtube ? 'YouTube video' : 'Lichess study');
@@ -137,8 +139,11 @@ export function renderStrictBlogMarkdown(source: string): DocumentFragment {
     fragment.querySelectorAll<HTMLParagraphElement>('p').forEach(paragraph => {
         if (paragraph.children.length !== 1) return;
         const link = paragraph.firstElementChild;
-        if (!link || link.tagName !== 'A' || link.textContent?.trim() !== link.getAttribute('href')) return;
-        const info = embedInfo(link.getAttribute('href') || '');
+        if (!link || link.tagName !== 'A') return;
+        // Markdown-it encodes the backslash in a Markdown-escaped underscore in bare URLs.
+        const text = link.textContent?.trim() || '';
+        if (text.replace(/\\_/g, '%5C_') !== link.getAttribute('href')) return;
+        const info = embedInfo(text.replace(/\\_/g, '_'));
         if (info) paragraph.replaceWith(makeEmbed(document, info));
     });
     return fragment;

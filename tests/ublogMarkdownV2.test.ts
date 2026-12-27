@@ -17,8 +17,19 @@ test('generates sandboxed YouTube and Lichess study embeds from bare links', () 
     const frames = root.querySelectorAll('iframe');
     expect(frames).toHaveLength(2);
     expect(frames[0].getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
-    expect(frames[0].getAttribute('sandbox')).toContain('allow-scripts');
+    expect(frames[0].getAttribute('sandbox')?.split(' ')).toEqual(expect.arrayContaining([
+        'allow-scripts', 'allow-popups', 'allow-popups-to-escape-sandbox',
+    ]));
     expect(frames[1].getAttribute('src')).toBe('https://lichess.org/study/embed/abcdefgh');
+    expect(frames[1].getAttribute('sandbox')).toBe('allow-scripts allow-same-origin allow-presentation');
+});
+
+test('embeds YouTube IDs with a Markdown-escaped underscore only for bare links', () => {
+    const url = 'https://www.youtube.com/watch?v=U1M\\_ifVABWI';
+    const root = render(url + '\n\n[' + url + '](https://example.org/)');
+    expect(root.querySelectorAll('iframe')).toHaveLength(1);
+    expect(root.querySelector('iframe')?.getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/U1M_ifVABWI');
+    expect(root.querySelector('a')?.getAttribute('href')).toBe('https://example.org/');
 });
 
 test('unapproved sources become links, approved SVG sources stay direct', () => {
