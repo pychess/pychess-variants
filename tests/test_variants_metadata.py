@@ -2,7 +2,14 @@ import unittest
 from unittest.mock import patch
 
 from rated_start import can_rate_start
-from variants import DEV_VARIANTS, ServerVariants, get_playable_variant, get_server_variant
+from variants import (
+    DEV_VARIANTS,
+    RATED_VARIANTS,
+    VARIANTS,
+    ServerVariants,
+    get_playable_variant,
+    get_server_variant,
+)
 
 
 class VariantMetadataTestCase(unittest.TestCase):
@@ -18,32 +25,46 @@ class VariantMetadataTestCase(unittest.TestCase):
         self.assertFalse(ServerVariants.CHESS.hidden_info)
         self.assertEqual(ServerVariants.CHESS.hidden_info_mode, "none")
 
-    def test_new_playtest_variants_are_dev_only(self):
-        for variant in (
-            ServerVariants.FOGOFWAR960,
-            ServerVariants.FOGOFWARDOUBLE,
-            ServerVariants.FOGOFWARDOUBLE960,
-            ServerVariants.LAOTZU,
-            ServerVariants.LAOTZU960,
-            ServerVariants.CHUSHOGI,
-        ):
+    def test_remaining_playtest_variants_are_dev_only(self):
+        for variant in DEV_VARIANTS:
             with self.subTest(variant=variant.server_name):
-                self.assertIn(variant, DEV_VARIANTS)
-                self.assertFalse(can_rate_start(variant.uci_variant, "", variant.chess960))
                 with patch("variants.PROD", False):
                     self.assertIs(
                         get_playable_variant(variant.uci_variant, variant.chess960), variant
                     )
-                with patch("variants.PROD", True):
-                    with self.assertRaises(KeyError):
-                        get_playable_variant(variant.uci_variant, variant.chess960)
-                    self.assertIs(
-                        get_server_variant(variant.uci_variant, variant.chess960), variant
-                    )
+                with patch("variants.PROD", True), self.assertRaises(KeyError):
+                    get_playable_variant(variant.uci_variant, variant.chess960)
 
+    def test_production_rated_variants(self):
         with patch("variants.PROD", True):
-            self.assertIs(get_playable_variant("fogofwar", False), ServerVariants.FOGOFWAR)
-            self.assertTrue(can_rate_start("fogofwar", ""))
+            for variant in (
+                ServerVariants.CWDA,
+                ServerVariants.CHUSHOGI,
+                ServerVariants.LAOTZU960,
+                ServerVariants.FOGOFWAR,
+            ):
+                with self.subTest(variant=variant.server_name):
+                    self.assertNotIn(variant, DEV_VARIANTS)
+                    self.assertIn(variant.server_name, RATED_VARIANTS)
+                    self.assertIs(VARIANTS[variant.server_name], variant)
+                    self.assertIs(
+                        get_playable_variant(variant.uci_variant, variant.chess960), variant
+                    )
+                    self.assertTrue(can_rate_start(variant.uci_variant, "", variant.chess960))
+
+    def test_randomized_fog_is_only_available_for_history(self):
+        for variant in (
+            ServerVariants.FOGOFWAR960,
+            ServerVariants.FOGOFWARDOUBLE,
+            ServerVariants.FOGOFWARDOUBLE960,
+        ):
+            with self.subTest(variant=variant.server_name):
+                self.assertNotIn(variant.server_name, VARIANTS)
+                self.assertFalse(can_rate_start(variant.uci_variant, "", variant.chess960))
+                self.assertIs(get_server_variant(variant.uci_variant, variant.chess960), variant)
+                for prod in (False, True):
+                    with patch("variants.PROD", prod), self.assertRaises(KeyError):
+                        get_playable_variant(variant.uci_variant, variant.chess960)
 
 
 if __name__ == "__main__":

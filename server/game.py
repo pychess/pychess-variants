@@ -73,6 +73,7 @@ from typing_defs import (
     TvGameJson,
 )
 from variants import (
+    DISABLED_VARIANTS,
     GRANDS,
     JANGGI_VARIANTS,
     CataloguedServerVariant,
@@ -242,6 +243,8 @@ class Game:
         self.server_variant: ServerVariants | CataloguedServerVariant = get_server_variant(
             variant, chess960
         )
+        if create and self.server_variant in DISABLED_VARIANTS:
+            raise ValueError(f"{self.server_variant.server_name} is unavailable for new games")
         self.encode_method: Callable[[str], str] = self.server_variant.move_encoding
 
         self.berserk_time: int | float = self.base * 1000 * 30

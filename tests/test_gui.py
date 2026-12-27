@@ -2650,8 +2650,8 @@ class TestGUI:
             finally:
                 await browser.close()
 
-    async def test_casual_only_variant_disables_rating_controls(self, aiohttp_server):
-        username = "casual_only_host"
+    async def test_production_variants_allow_rated_games_and_tournaments(self, aiohttp_server):
+        username = "rated_variant_host"
         with patch("settings.TOURNAMENT_DIRECTORS", [username]):
             app = make_app(
                 db_client=AsyncMongoMockClient(tz_aware=True),
@@ -2679,11 +2679,13 @@ class TestGUI:
                 try:
                     await page.goto(base_url)
                     await page.get_by_role("button", name="Create a game").click()
-                    await page.select_option("#variant", "cwda")
+                    for variant in ("chushogi", "laotzu", "cwda"):
+                        await page.select_option("#variant", variant)
+                        await expect(page.locator("#rated")).to_be_enabled()
                     await expect(page.locator("#alternate-start")).to_have_count(0)
                     await expect(page.locator("#fen")).to_be_hidden()
-                    await expect(page.locator("#rated")).to_be_disabled()
-                    await expect(page.locator("#casual")).to_be_checked()
+                    await page.locator('label[for="rated"]').click()
+                    await expect(page.locator("#rated")).to_be_checked()
                     await page.keyboard.press("Escape")
                     await page.get_by_role("button", name="Play with AI").click()
                     await page.select_option("#variant", "cwda")
@@ -2696,17 +2698,18 @@ class TestGUI:
                     )
 
                     await page.goto(f"{base_url}/tournaments/new")
-                    await page.select_option("#form3-variant", "cwda")
-                    await expect(page.locator("#form3-rated")).to_be_disabled()
-                    await expect(page.locator("#form3-entryMinRatedGames")).to_be_disabled()
-                    await expect(page.locator("#form3-entryMinRating")).to_be_disabled()
-                    await expect(page.locator("#form3-entryMaxRating")).to_be_disabled()
+                    for variant in ("chushogi", "laotzu960", "cwda"):
+                        await page.select_option("#form3-variant", variant, force=True)
+                        await expect(page.locator("#form3-rated")).to_be_enabled()
+                    await expect(page.locator("#form3-entryMinRatedGames")).to_be_enabled()
+                    await expect(page.locator("#form3-entryMinRating")).to_be_enabled()
+                    await expect(page.locator("#form3-entryMaxRating")).to_be_enabled()
                 finally:
                     await context.close()
                     await browser.close()
 
     @pytest.mark.parametrize("dev", [False, True])
-    async def test_playtest_variants_in_lobby(self, aiohttp_server, dev):
+    async def test_production_variants_and_disabled_fog_starts_in_lobby(self, aiohttp_server, dev):
         app = make_app(db_client=AsyncMongoMockClient(tz_aware=True))
         server = await aiohttp_server(app, host="127.0.0.1")
         get_env(app).globals["dev"] = dev
@@ -2721,42 +2724,40 @@ class TestGUI:
                 await page.goto(f"http://{server.host}:{server.port}/")
                 await page.get_by_role("button", name="Create a game").click()
                 await page.select_option("#variant", "fogofwar")
-                for variant in ("laotzu", "chushogi"):
+                for variant in ("laotzu", "chushogi", "cwda"):
                     await expect(page.locator(f'#variant option[value="{variant}"]')).to_have_count(
-                        int(dev)
+                        1
                     )
 
-                for option in ("chess960", "double-random"):
-                    block = page.locator(f"#{option}-block")
-                    if dev:
-                        await expect(block).to_be_visible()
-                    else:
-                        await expect(block).to_be_hidden()
-                        await expect(page.locator(f"#{option}")).not_to_be_checked()
+                await expect(page.locator('#variant option[value="fogofwardouble"]')).to_have_count(
+                    0
+                )
+                await expect(page.locator("#chess960-block")).to_be_hidden()
+                await expect(page.locator("#chess960")).not_to_be_checked()
+                await expect(page.locator("#double-random")).to_have_count(0)
 
                 await page.select_option("#variant", "chess")
                 await expect(page.locator("#chess960-block")).to_be_visible()
                 await page.keyboard.press("Escape")
 
-                if dev:
-                    await page.get_by_role("button", name="Play with AI").click()
-                    await page.select_option("#variant", "chushogi")
-                    await expect(page.locator("#rmplay")).to_be_enabled()
-                    await expect(page.locator("#ailevel")).to_be_visible()
-                    await page.keyboard.press("Escape")
+                await page.get_by_role("button", name="Play with AI").click()
+                await page.select_option("#variant", "chushogi")
+                await expect(page.locator("#rmplay")).to_be_enabled()
+                await expect(page.locator("#ailevel")).to_be_visible()
+                await page.keyboard.press("Escape")
 
                 await page.locator("#layer1chess").click()
                 await expect(
                     page.get_by_role("heading", name="FOG OF WAR", exact=True)
                 ).to_be_visible()
                 await expect(page.get_by_role("heading", name="LAO TZU", exact=True)).to_have_count(
-                    int(dev)
+                    1
                 )
                 await page.locator("#chessl2back").click()
                 await page.locator("#layer1shogi").click()
                 await expect(
                     page.get_by_role("heading", name="CHU SHOGI", exact=True)
-                ).to_have_count(int(dev))
+                ).to_have_count(1)
             finally:
                 await browser.close()
 

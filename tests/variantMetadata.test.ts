@@ -6,6 +6,7 @@ import {
     cwdaArmyClassNames,
     cwdaEngineVariant,
     devVariants,
+    enabledVariants,
     VARIANTS,
     variantGroups,
 } from '../client/variants';
@@ -46,13 +47,13 @@ test('Chess with Different Armies exposes all 16 ordered matchups', () => {
     expect(new Set(starts.map(start => start.fen)).size).toBe(16);
     expect(starts.every(start => start.canRated)).toBe(true);
     expect(cwdaEngineVariant(VARIANTS.cwda.alternateStart!['FIDE — FIDE'].fen)).toBe('chess');
-    expect(VARIANTS.cwda.ratingEnabled).toBe(false);
-    expect(canRateStart(VARIANTS.cwda, '')).toBe(false);
-    expect(canRateStart(VARIANTS.cwda, starts[0].fen)).toBe(false);
+    expect(starts.every(start => canRateStart(VARIANTS.cwda, start.fen))).toBe(true);
 });
 
-test('Chess with Different Armies remains DEV-only until approved', () => {
-    expect(devVariants).toContain('cwda');
+test.each(['cwda', 'chushogi', 'laotzu'])('%s is available for rated games in production', name => {
+    expect(devVariants).not.toContain(name);
+    expect(enabledVariants).toContain(name);
+    expect(canRateStart(VARIANTS[name], '', VARIANTS[name].randomStart)).toBe(true);
 });
 
 test('Chess with Different Armies resolves color reversals to one engine profile', () => {
@@ -71,25 +72,13 @@ test('Chess with Different Armies identifies each side for army-specific artwork
     expect(cwdaArmyClassNames('')).toEqual([]);
 });
 
-test('a double-random sibling is offered through its parent, not as its own entry', () => {
-    const parent = VARIANTS.fogofwar;
-    const sibling = VARIANTS[parent.doubleRandomVariant!];
-
-    // The parent still offers the ordinary mirrored 960 choice...
-    expect(parent.chess960).toBe(true);
-    expect(parent.randomStart).toBe(false);
-
-    // ...while the sibling is always randomized, so it must never render a
-    // Chess960 checkbox of its own (lobby and study form both key off this).
-    expect(sibling.randomStart).toBe(true);
-
-    // It is reached through the parent's checkbox, so it is not a standalone
-    // option in the shared variant picker.
+test('ordinary Fog of War is the only selectable Fog of War start', () => {
     expect(variantGroups.chess.variants).toContain('fogofwar');
+    expect(VARIANTS.fogofwar.chess960).toBe(false);
+    expect(canRateStart(VARIANTS.fogofwar, '')).toBe(true);
+    expect(canRateStart(VARIANTS.fogofwar, '', true)).toBe(false);
+    expect(enabledVariants).not.toContain('fogofwardouble');
     expect(variantGroups.chess.variants).not.toContain('fogofwardouble');
-});
-
-test('the double-random sibling may differ from its parent in whether it is rated', () => {
-    expect(VARIANTS.fogofwar.ratingEnabled).toBe(true);
     expect(VARIANTS.fogofwardouble.ratingEnabled).toBe(false);
+    expect(VARIANTS.laotzu.randomStart).toBe(true);
 });

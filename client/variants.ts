@@ -554,7 +554,7 @@ export function canRateCustomStart(variant: Variant, fen: string): boolean {
 export function canRateStart(variant: Variant, fen: string, chess960 = false): boolean {
     return (
         variant.ratingEnabled &&
-        !(chess960 && devVariants.includes(variantKey(variant.name, true))) &&
+        (!chess960 || variant.chess960) &&
         canRateCustomStart(variant, fen)
     );
 }
@@ -569,7 +569,6 @@ export interface Variant {
     readonly tooltip: string;
     readonly chess960: boolean;
     readonly randomStart: boolean;
-    readonly doubleRandomVariant?: string;
     readonly aiDisabled: boolean;
     readonly replayOnly: boolean;
     readonly twoBoards: boolean;
@@ -685,7 +684,6 @@ export function variant(config: VariantConfig): Variant {
         },
         chess960: !!config.chess960,
         randomStart: !!config.randomStart,
-        doubleRandomVariant: config.doubleRandomVariant,
         aiDisabled: !!config.aiDisabled,
         replayOnly: !!config.replayOnly,
         twoBoards: !!config.twoBoards,
@@ -802,10 +800,6 @@ interface VariantConfig {
     chess960?: boolean;
     // Variants that are always randomized, so the lobby offers no 960 choice.
     randomStart?: boolean;
-    // Sibling variant giving this one a double Fischer random (independent
-    // per-side) start. The lobby offers it as an extra checkbox next to
-    // Chess960 rather than as its own entry, so the two stay together.
-    doubleRandomVariant?: string;
     // Whether Fairy-Stockfish AI is temporarily disabled for this catalogued variant
     aiDisabled?: boolean;
     // Historical rules may be loaded for display while play and search remain blocked.
@@ -1280,8 +1274,6 @@ export const VARIANTS: Record<string, Variant> = {
         displayName: _('fog of war'),
         tooltip: _('Players can only see the squares to which their pieces can legally move to.'),
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
-        chess960: true,
-        doubleRandomVariant: 'fogofwardouble',
         hiddenInfo: true,
         hiddenInfoMode: 'fog',
         icon: '🌫',
@@ -1319,7 +1311,6 @@ export const VARIANTS: Record<string, Variant> = {
         startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR[] w KQkq - 0 1',
         chess960: true,
         randomStart: true,
-        ratingEnabled: false,
         hiddenInfo: true,
         hiddenInfoMode: 'fog',
         icon: '☯',
@@ -1472,7 +1463,6 @@ export const VARIANTS: Record<string, Variant> = {
         },
         rules: { defaultTimeControl: 'byoyomi' },
         ui: { pieceSound: 'shogi' },
-        ratingEnabled: false,
     }),
     shogi: variant({
         name: 'shogi',
@@ -2076,7 +2066,6 @@ export const VARIANTS: Record<string, Variant> = {
         displayName: _('cwda'),
         tooltip: _('Each player chooses one of four armies.'),
         startFen: CWDA_DEFAULT_FEN,
-        ratingEnabled: false,
         icon: '\ue905',
         boardFamily: 'standard8x8',
         pieceFamily: 'cwda',
@@ -2422,6 +2411,7 @@ export function isBuiltinVariantName(name: string | undefined | null): boolean {
     return !!name && BUILTIN_VARIANT_NAMES.has(name);
 }
 const disabledVariants = [
+    'fogofwardouble',
     'gothic',
     'gothhouse',
     'embassy',
@@ -2471,16 +2461,7 @@ export function variantAllowsComputerAnalysis(name: string | undefined): boolean
     return name !== 'chushogi' && variantAllowsServerAnalysis(name);
 }
 
-export const devVariants = [
-    'borderlands',
-    'chushogi',
-    'cwda',
-    'fogofwar960',
-    'fogofwardouble',
-    'laotzu',
-    'makbug',
-    'supply',
-];
+export const devVariants = ['borderlands', 'makbug', 'supply'];
 
 export function hideDevVariants(): void {
     for (const group of Object.values(variantGroups)) {
@@ -2489,18 +2470,6 @@ export function hideDevVariants(): void {
     for (const name of devVariants) {
         const index = enabledVariants.indexOf(name);
         if (index !== -1) enabledVariants.splice(index, 1);
-    }
-    for (const variant of Object.values(VARIANTS)) {
-        const { name, doubleRandomVariant } = variant;
-        const hide960 = devVariants.includes(variantKey(name, true));
-        const hideDoubleRandom = doubleRandomVariant !== undefined && devVariants.includes(doubleRandomVariant);
-        if (hide960 || hideDoubleRandom) {
-            VARIANTS[name] = {
-                ...variant,
-                chess960: variant.chess960 && !hide960,
-                doubleRandomVariant: hideDoubleRandom ? undefined : doubleRandomVariant,
-            };
-        }
     }
 }
 export const CATALOGUED_VARIANT_ICON = '☐';

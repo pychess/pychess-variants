@@ -515,11 +515,7 @@ export class LobbyController {
             changeTabs('lobby_tab', corrTab);
             // TODO: use meaningful names!!!
         }
-        // A double Fischer random start lives in a sibling variant, so picking
-        // it changes which variant we seek rather than adding a third state to
-        // the chess960 flag. Rated-ness is the sibling's, not the parent's.
-        const seekVariant = this.selectedSeekVariant(variant);
-        const chess960 = this.selectedSeekChess960(seekVariant, fen);
+        const chess960 = this.selectedSeekChess960(variant, fen);
 
         e = document.querySelector('input[name="mode"]:checked') as HTMLInputElement;
         let rated: boolean;
@@ -527,7 +523,7 @@ export class LobbyController {
             this.createMode === 'playAI' ||
             this.anon ||
             this.title === 'BOT' ||
-            !canRateStart(seekVariant, fen, chess960) ||
+            !canRateStart(variant, fen, chess960) ||
             (minutes < 1 && increment === 0) ||
             (minutes === 0 && increment === 1) ||
             catalogued
@@ -545,9 +541,7 @@ export class LobbyController {
         localStorage.seek_rating_max = e.value;
 
         e = document.getElementById('chess960') as HTMLInputElement;
-        const doubleRandomInput = document.getElementById('double-random') as HTMLInputElement | null;
         localStorage.seek_chess960 = e.checked;
-        localStorage.seek_double_random = doubleRandomInput?.checked ?? false;
 
         // console.log("CREATE SEEK variant, color, fen, minutes, increment, hide, chess960", variant, color, fen, minutes, increment, chess960, rated, rrMin, rrMax);
 
@@ -563,7 +557,7 @@ export class LobbyController {
                 }
                 const rm = e.checked;
                 this.createAIChallengeMsg(
-                    seekVariant.name,
+                    variant.name,
                     seekColor,
                     fen,
                     minutes,
@@ -577,7 +571,7 @@ export class LobbyController {
                 break;
             case 'playBOT':
                 this.createBOTChallengeMsg(
-                    seekVariant.name,
+                    variant.name,
                     seekColor,
                     fen,
                     minutes,
@@ -589,7 +583,7 @@ export class LobbyController {
                 break;
             case 'playFriend':
                 this.createInviteFriendMsg(
-                    seekVariant.name,
+                    variant.name,
                     seekColor,
                     fen,
                     minutes,
@@ -601,12 +595,12 @@ export class LobbyController {
                 );
                 break;
             case 'createHost':
-                this.createHostMsg(seekVariant.name, seekColor, fen, minutes, increment, byoyomiPeriod, chess960, rated);
+                this.createHostMsg(variant.name, seekColor, fen, minutes, increment, byoyomiPeriod, chess960, rated);
                 break;
             default:
                 if (
                     this.isNewSeek(
-                        seekVariant.name,
+                        variant.name,
                         seekColor,
                         fen,
                         minutes,
@@ -618,7 +612,7 @@ export class LobbyController {
                     )
                 )
                     this.createSeekMsg(
-                        seekVariant.name,
+                        variant.name,
                         seekColor,
                         fen,
                         minutes,
@@ -673,7 +667,7 @@ export class LobbyController {
 
     renderSeekDialog() {
         let vVariant = localStorage.seek_variant || 'chess';
-        if (!VARIANTS[vVariant]) vVariant = 'chess';
+        if (!enabledVariants.includes(vVariant) && !isCataloguedVariant(vVariant)) vVariant = 'chess';
         const disabledVariants = this.disabledVariants();
         const twoBoards = VARIANTS[vVariant].twoBoards;
         const catalogued = isCataloguedVariant(vVariant);
@@ -682,20 +676,14 @@ export class LobbyController {
         const vInc = localStorage.seek_inc ?? '3';
         const vByoIdx = (localStorage.seek_byo ?? 1) - 1;
         const vDay = localStorage.seek_day ?? '1';
-        const vDoubleRandomStored = localStorage.seek_double_random === 'true';
-        const vSibling = VARIANTS[vVariant].doubleRandomVariant;
-        // The checkbox does not exist yet, so resolve the sibling from the
-        // stored choice the dialog is about to restore.
-        const vSeekVariant = vDoubleRandomStored && vSibling ? VARIANTS[vSibling] : VARIANTS[vVariant];
         const vChess960 = localStorage.seek_chess960 ?? 'false';
         const vRated =
-            twoBoards || catalogued || !canRateStart(vSeekVariant, '', vChess960 === 'true')
+            twoBoards || catalogued || !canRateStart(VARIANTS[vVariant], '')
                 ? '0'
                 : (localStorage.seek_rated ?? '0');
         const vRatingMin = localStorage.seek_rating_min ?? -1000;
         const vRatingMax = localStorage.seek_rating_max ?? 1000;
         const vLevel = Number(localStorage.seek_level ?? '1');
-        const vDoubleRandom = localStorage.seek_double_random ?? 'false';
         const vRMplay = localStorage.seek_rmplay ?? 'false';
         return h('dialog#id01.modal', [
             h('form.modal-content', [
@@ -741,20 +729,7 @@ export class LobbyController {
                                 attrs: {
                                     checked: vChess960 === 'true',
                                 },
-                                on: { change: () => this.syncRandomStartChoice('chess960') },
-                            }),
-                        ]),
-                        h('div#double-random-block', [
-                            h('label', { attrs: { for: 'double-random' } }, 'Chess960²'),
-                            h('input#double-random', {
-                                props: {
-                                    name: 'double-random',
-                                    type: 'checkbox',
-                                },
-                                attrs: {
-                                    checked: vDoubleRandom === 'true',
-                                },
-                                on: { change: () => this.syncRandomStartChoice('double-random') },
+                                on: { change: () => this.setFen() },
                             }),
                         ]),
                         h('div.tc-block', [
@@ -1157,34 +1132,9 @@ export class LobbyController {
         document.getElementById('rating-range-setting')!.style.display = visible ? 'block' : 'none';
     }
 
-    // Picking a double Fischer random start seeks a sibling variant, which may
-    // differ in whether it is rated, so every caller has to agree on which
-    // variant a seek would actually use. A custom position overrides any
-    // randomized start, so it falls back to the selected variant.
-    private selectedSeekVariant(variant: Variant): Variant {
-        const fen = (document.getElementById('fen') as HTMLInputElement | null)?.value ?? '';
-        const doubleRandom = document.getElementById('double-random') as HTMLInputElement | null;
-        return fen.trim() === '' && variant.doubleRandomVariant && doubleRandom?.checked
-            ? VARIANTS[variant.doubleRandomVariant]
-            : variant;
-    }
-
     private selectedSeekChess960(variant: Variant, fen: string): boolean {
         const chess960 = document.getElementById('chess960') as HTMLInputElement | null;
         return fen.trim() === '' && (variant.randomStart || (variant.chess960 && !!chess960?.checked));
-    }
-
-    // The two randomized-start options are alternatives, not a combination.
-    private syncRandomStartChoice(changed: 'chess960' | 'double-random') {
-        const other = changed === 'chess960' ? 'double-random' : 'chess960';
-        const changedInput = document.getElementById(changed) as HTMLInputElement | null;
-        const otherInput = document.getElementById(other) as HTMLInputElement | null;
-        if (changedInput?.checked && otherInput) otherInput.checked = false;
-
-        const select = document.getElementById('variant') as HTMLSelectElement | null;
-        const variant = select && VARIANTS[select.options[select.selectedIndex]?.value];
-        const fen = (document.getElementById('fen') as HTMLInputElement | null)?.value ?? '';
-        if (variant) this.updateRatedAvailability(variant, fen);
     }
 
     private setVariant() {
@@ -1213,12 +1163,7 @@ export class LobbyController {
         const offers960 = variant.chess960 && !variant.randomStart;
         const chess960 = document.getElementById('chess960') as HTMLInputElement;
         document.getElementById('chess960-block')!.style.display = offers960 ? 'block' : 'none';
-        const doubleRandom = document.getElementById('double-random') as HTMLInputElement;
-        document.getElementById('double-random-block')!.style.display = variant.doubleRandomVariant ? 'block' : 'none';
-        if (!variant.doubleRandomVariant) doubleRandom.checked = false;
-        // Both boxes can come back checked from a previous session, where the
-        // change handler that keeps them exclusive never ran.
-        if (!offers960 || doubleRandom.checked) chess960.checked = false;
+        if (!offers960) chess960.checked = false;
         document.getElementById('byoyomi-period')!.style.display = byoyomi ? 'block' : 'none';
         document.getElementById('corr')!.style.display = this.tcMode === 'corr' ? 'block' : 'none';
         e = document.getElementById('fen') as HTMLInputElement;
@@ -1273,7 +1218,7 @@ export class LobbyController {
                 document.getElementById('ailevel')!.style.display = e.checked ? 'none' : 'inline-block';
             }
         }
-        switchEnablingLobbyControls(this.createMode, this.selectedSeekVariant(variant), this.anon);
+        switchEnablingLobbyControls(this.createMode, variant, this.anon);
         // It restores Rated from localStorage, so the start-position checks
         // have to run again after it.
         this.updateRatedAvailability(variant, '');
@@ -1344,17 +1289,14 @@ export class LobbyController {
         this.setStartButtons();
     }
     private updateRatedAvailability(variant: Variant, fen: string) {
-        // A double Fischer random start seeks a sibling variant, which may not
-        // be rated even when the selected one is.
-        const seekVariant = this.selectedSeekVariant(variant);
         const rated = document.getElementById('rated') as HTMLInputElement;
         const casual = document.getElementById('casual') as HTMLInputElement;
         if (!rated || !casual) return;
         rated.disabled =
             this.anon ||
-            seekVariant.twoBoards ||
-            isCataloguedVariant(seekVariant.name) ||
-            !canRateStart(seekVariant, fen, this.selectedSeekChess960(seekVariant, fen));
+            variant.twoBoards ||
+            isCataloguedVariant(variant.name) ||
+            !canRateStart(variant, fen, this.selectedSeekChess960(variant, fen));
         if (rated.disabled && rated.checked) {
             rated.checked = false;
             casual.checked = true;
@@ -1776,36 +1718,24 @@ export class LobbyController {
     renderAutoPairingTable() {
         const variantList: VNode[] = [];
         enabledVariants.forEach(v => {
-            if (!this.isVariantAllowed(v)) return;
-            if (devVariants.includes(v) || isCataloguedVariant(v)) return;
+            if (!this.isVariantAllowed(v) || devVariants.includes(v) || isCataloguedVariant(v)) return;
             const variant = VARIANTS[v];
-            let variantName = variant.name;
-            let checked = localStorage[`va_${variantName}`] ?? 'false';
-            if (!variant.twoBoards) {
+            if (variant.twoBoards) return;
+            const modes = variant.randomStart ? [true] : variant.chess960 ? [false, true] : [false];
+            for (const chess960 of modes) {
+                const name = variantKey(v, chess960);
                 variantList.push(
                     h('label', [
                         h('input', {
-                            props: { name: `va_${variantName}`, type: 'checkbox' },
-                            attrs: { checked: checked === 'true' },
+                            props: { name: `va_${name}`, type: 'checkbox' },
+                            attrs: { checked: localStorage[`va_${name}`] === 'true' },
                         }),
-                        variantName,
+                        name,
                     ]),
                 );
-                if (variant.chess960 && !devVariants.includes(variantKey(v, true))) {
-                    variantName = variantName + '960';
-                    checked = localStorage[`va_${variantName}`] ?? 'false';
-                    variantList.push(
-                        h('label', [
-                            h('input', {
-                                props: { name: `va_${variantName}`, type: 'checkbox' },
-                                attrs: { checked: checked === 'true' },
-                            }),
-                            variantName,
-                        ]),
-                    );
-                }
             }
         });
+
         patch(document.querySelector('div.variants') as Element, h('div.variants', variantList));
 
         const tcList: VNode[] = [];

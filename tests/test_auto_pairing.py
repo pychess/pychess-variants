@@ -99,6 +99,24 @@ class AutoPairingTestCase(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         await get_app_state(self.app).server_shutdown()
 
+    def test_auto_pairing_uses_only_available_rating_pools(self):
+        state = get_app_state(self.app)
+        variants = [
+            ("fogofwar", False),
+            ("fogofwar", True),
+            ("fogofwardouble", True),
+            ("laotzu", False),
+            ("laotzu", True),
+            ("chushogi", False),
+            ("cwda", False),
+        ]
+        data = {**DATA["chess"], "variants": variants, "tcs": [(5, 5, 0), (5, 5, 1)]}
+        add_to_auto_pairings(state, self.bplayer, data)
+        self.assertEqual(
+            {key[:2] for key, players in state.auto_pairings.items() if self.bplayer in players},
+            {("fogofwar", False), ("laotzu", True), ("chushogi", False), ("cwda", False)},
+        )
+
     @unittest.skipIf(ONE_TEST_ONLY, "1 test only")
     def test_add_to_auto_pairings(self):
         app_state = get_app_state(self.app)

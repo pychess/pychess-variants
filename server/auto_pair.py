@@ -6,7 +6,7 @@ from misc import time_control_str
 from newid import new_id
 from seek import Seek
 from utils import join_seek
-from variants import BYOS, DEV_VARIANTS, get_server_variant
+from variants import BYOS, RATED_VARIANTS, get_playable_variant
 from websocket_utils import ws_send_json_many
 
 
@@ -38,7 +38,7 @@ def add_to_auto_pairings(app_state, user, data):
         variant, chess960, _base, _inc, byoyomi_period = variant_tc
 
         try:
-            server_variant = get_server_variant(variant, chess960)
+            server_variant = get_playable_variant(variant, chess960)
         except KeyError:
             continue
 
@@ -47,7 +47,7 @@ def add_to_auto_pairings(app_state, user, data):
             (byoyomi_period > 0 and variant not in BYOS)
             or (byoyomi_period == 0 and variant in BYOS)
             or variant.startswith("bug")
-            or server_variant in DEV_VARIANTS
+            or server_variant.server_name not in RATED_VARIANTS
         ):
             continue
 

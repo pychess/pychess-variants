@@ -276,8 +276,6 @@ CATEGORIES = {
         "duck",
         "alice",
         "fogofwar",
-        "fogofwar960",
-        "fogofwardouble960",
         "laotzu960",
     ),
     "fairy": (

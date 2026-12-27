@@ -97,7 +97,7 @@ class TestGUI:
         host = User(app_state, username="FogHost")
         app_state.users[host.username] = host
         simul = await Simul.create(
-            app_state, sid, name="Fog Simul", created_by=host.username, variants=["fogofwar960"]
+            app_state, sid, name="Fog Simul", created_by=host.username, variants=["fogofwar"]
         )
         app_state.simuls[sid] = simul
 

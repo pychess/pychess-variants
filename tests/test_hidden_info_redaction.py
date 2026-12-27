@@ -38,7 +38,7 @@ def make_game(game_id: str, variant: str, *, chess960: bool = False) -> Game:
     app_state = SimpleNamespace(anon_as_test_users=False)
     wplayer = User(app_state, username="White", perfs=PERFS)
     bplayer = User(app_state, username="Black", perfs=PERFS)
-    stopwatch = SimpleNamespace(mins=10)
+    stopwatch = SimpleNamespace(mins=10, stop=lambda: None)
     with (
         patch("game.Clock", return_value=stopwatch),
         patch("game.CorrClock", return_value=stopwatch),
@@ -54,6 +54,7 @@ def make_game(game_id: str, variant: str, *, chess960: bool = False) -> Game:
             inc=0,
             rated=False,
             chess960=chess960,
+            create=False,
         )
     game.date = datetime(2026, 2, 18, tzinfo=UTC)
     game.status = STARTED

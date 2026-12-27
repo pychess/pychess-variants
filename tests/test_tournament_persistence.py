@@ -603,10 +603,10 @@ class TournamentPersistenceTestCase(TournamentTestCase):
                 {},
             ),
             (
-                "Casual-only variant",
+                "Curated CWDA matchup",
                 "cwda",
                 next(iter(CWDA_START_FENS)),
-                False,
+                True,
                 {
                     "entryMinRating": "1200",
                     "entryMaxRating": "2200",
@@ -635,9 +635,9 @@ class TournamentPersistenceTestCase(TournamentTestCase):
                 tournament = app_state.tournaments[new_ids.pop()]
                 self.assertEqual(bool(tournament.rated), expected_rated)
                 if variant == "cwda":
-                    self.assertEqual(tournament.entry_min_rating, 0)
-                    self.assertEqual(tournament.entry_max_rating, 0)
-                    self.assertEqual(tournament.entry_min_rated_games, 0)
+                    self.assertEqual(tournament.entry_min_rating, 1200)
+                    self.assertEqual(tournament.entry_max_rating, 2200)
+                    self.assertEqual(tournament.entry_min_rated_games, 20)
 
     async def test_arena_entry_conditions_persisted_from_form(self):
         app_state = get_app_state(self.app)

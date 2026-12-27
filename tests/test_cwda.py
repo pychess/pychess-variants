@@ -24,7 +24,7 @@ from pymongo.asynchronous.mongo_client import AsyncMongoClient
 from rated_start import can_rate_custom_start
 from user import User
 from utils import insert_game_to_db, load_game, sanitize_fen
-from variants import DEV_VARIANTS, RATED_VARIANTS, ServerVariants
+from variants import ServerVariants
 from wsr import handle_army
 
 from server import make_app
@@ -64,10 +64,6 @@ class ChessWithDifferentArmiesTestCase(unittest.TestCase):
         self.assertEqual(ServerVariants.CWDA.translated_name, "CWDA")
         self.assertEqual(len(CWDA_START_FENS), 16)
         self.assertEqual(len(set(CWDA_START_FENS)), 16)
-
-    def test_variant_remains_dev_only_until_approved(self) -> None:
-        self.assertIn(ServerVariants.CWDA, DEV_VARIANTS)
-        self.assertNotIn("cwda", RATED_VARIANTS)
 
     def test_public_variant_routes_to_ten_matchup_profiles(self) -> None:
         profiles = {cwda_engine_variant(fen) for fen in CWDA_START_FENS}
@@ -112,10 +108,6 @@ class ChessWithDifferentArmiesTestCase(unittest.TestCase):
                 self.assertEqual(sf.validate_fen(fen, cwda_engine_variant(fen), False), sf.FEN_OK)
                 self.assertEqual(sanitize_fen("cwda", fen, False), (True, fen))
                 self.assertTrue(can_rate_custom_start("cwda", fen))
-
-    def test_site_variant_is_explicitly_casual_only(self) -> None:
-        self.assertFalse(ServerVariants.CWDA.rating_enabled)
-        self.assertNotIn("cwda", RATED_VARIANTS)
 
     def test_promotion_targets_are_limited_to_the_armies_in_the_game(self) -> None:
         for white in CWDA_ARMIES:

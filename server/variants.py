@@ -136,17 +136,14 @@ class ServerVariants(Enum):
     ALICE = Variant("Y", "alice", _("Alice Chess"), "👧")
     FOGOFWAR = Variant("Q", "fogofwar", _("Fog of War"), "🌫", hidden_info=True, hidden_info_mode="fog")  # fmt: skip
     FOGOFWAR960 = Variant("Q", "fogofwar", _("Fog of War 960"), "🌁", chess960=True, rating_enabled=False, hidden_info=True, hidden_info_mode="fog")  # fmt: skip
-    # Double Fischer random: each side draws its own back rank. Needs its own
-    # uci_variant because server_name only distinguishes a plain and a "960"
-    # form per variant. The plain form exists only to pair with the 960 one
-    # and is hidden from the lobby through NO_VARIANTS.
+    # Keep both codes and 960 flags for decoding existing Fog of War games.
     FOGOFWARDOUBLE = Variant("‡", "fogofwardouble", _("Fog of War 960²"), "🎲", rating_enabled=False, hidden_info=True, hidden_info_mode="fog")  # fmt: skip
     FOGOFWARDOUBLE960 = Variant("‡", "fogofwardouble", _("Fog of War 960²"), "🎲", chess960=True, rating_enabled=False, hidden_info=True, hidden_info_mode="fog")  # fmt: skip
     # Fog of war + crazyhouse drops + double Fischer random, where a drop is
     # only legal onto a square already visible through ordinary moves. Always
     # randomized, so only the 960 form is offered (see NO_VARIANTS).
     LAOTZU = Variant("¤", "laotzu", _("Lao Tzu"), "☯", rating_enabled=False, hidden_info=True, hidden_info_mode="fog", drops_require_visibility=True)  # fmt: skip
-    LAOTZU960 = Variant("¤", "laotzu", _("Lao Tzu"), "☯", chess960=True, rating_enabled=False, hidden_info=True, hidden_info_mode="fog", drops_require_visibility=True)  # fmt: skip
+    LAOTZU960 = Variant("¤", "laotzu", _("Lao Tzu"), "☯", chess960=True, hidden_info=True, hidden_info_mode="fog", drops_require_visibility=True)  # fmt: skip
 
     MAKRUK = Variant("m", "makruk", _("Makruk"), "Q")
     MAKRUKHOUSE = Variant("Ł", "makrukhouse", _("Makrukhouse"), "Q")
@@ -156,7 +153,7 @@ class ServerVariants(Enum):
     SITTUYIN = Variant("y", "sittuyin", _("Sittuyin"), ":")
     ASEAN = Variant("S", "asean", _("ASEAN"), "♻")
 
-    CHUSHOGI = Variant("🦁", "chushogi", _("Chu Shogi"), "\ue904", byo=True, rating_enabled=False, legal_moves_need_history=True, move_encoding=encode_move_extended, move_decoding=decode_move_extended)  # fmt: skip
+    CHUSHOGI = Variant("🦁", "chushogi", _("Chu Shogi"), "\ue904", byo=True, legal_moves_need_history=True, move_encoding=encode_move_extended, move_decoding=decode_move_extended)  # fmt: skip
     SHOGI = Variant("g", "shogi", _("Shogi"), "K", byo=True)
     SHOSHOGI = Variant("?", "shoshogi", _("Sho Shogi"), "🍹", byo=True)
     MINISHOGI = Variant("a", "minishogi", _("Minishogi"), "6")
@@ -205,7 +202,7 @@ class ServerVariants(Enum):
     CHENNIS = Variant("H", "chennis", _("Chennis"), "🎾", move_encoding=encode_move_flipping, move_decoding=decode_move_flipping)  # fmt: skip
     SPARTAN = Variant("N", "spartan", _("Spartan"), "⍺")
     XIANGFU = Variant('"', "xiangfu", _("Xiang Fu"), "👊")
-    CWDA = Variant("Æ", "cwda", _("CWDA"), "\ue905", rating_enabled=False)
+    CWDA = Variant("Æ", "cwda", _("CWDA"), "\ue905")
 
     BORDERLANDS = Variant("$", "borderlands", _("Borderlands"), " 🌄", grand=True)
     ATAXX = Variant("Z", "ataxx", _("Ataxx"), "☣")
@@ -226,6 +223,13 @@ def get_server_variant(
     return ALL_VARIANTS[uci_variant + ("960" if chess960 else "")]
 
 
+# Historical games still need these definitions for loading and export.
+DISABLED_VARIANTS = (
+    ServerVariants.FOGOFWAR960,
+    ServerVariants.FOGOFWARDOUBLE,
+    ServerVariants.FOGOFWARDOUBLE960,
+)
+
 NO_VARIANTS: tuple[ServerVariants, ...] = (
     ServerVariants.EMBASSY,
     ServerVariants.GOTHIC,
@@ -233,8 +237,8 @@ NO_VARIANTS: tuple[ServerVariants, ...] = (
     ServerVariants.SHINOBI,
     ServerVariants.MAKRUKHOUSE,
     ServerVariants.XIANGQIHOUSE,
-    # Only the 960 form is offered; see FOGOFWARDOUBLE / LAOTZU.
-    ServerVariants.FOGOFWARDOUBLE,
+    *DISABLED_VARIANTS,
+    # Lao Tzu always uses the randomized start.
     ServerVariants.LAOTZU,
 )
 
@@ -256,13 +260,6 @@ DEV_VARIANTS: tuple[ServerVariants, ...] = (
     ServerVariants.MAKBUG,
     ServerVariants.SUPPLY,
     ServerVariants.BORDERLANDS,
-    ServerVariants.CWDA,
-    ServerVariants.CHUSHOGI,
-    ServerVariants.FOGOFWAR960,
-    ServerVariants.FOGOFWARDOUBLE,
-    ServerVariants.FOGOFWARDOUBLE960,
-    ServerVariants.LAOTZU,
-    ServerVariants.LAOTZU960,
 )
 
 
@@ -271,7 +268,7 @@ def get_playable_variant(
 ) -> ServerVariants | CataloguedServerVariant:
     """Resolve a variant for new games, including variants omitted from pickers."""
     variant = get_server_variant(uci_variant, chess960)
-    if PROD and variant in DEV_VARIANTS:
+    if variant in DISABLED_VARIANTS or (PROD and variant in DEV_VARIANTS):
         raise KeyError(variant.server_name)
     return variant
 

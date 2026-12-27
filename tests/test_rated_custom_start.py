@@ -41,10 +41,11 @@ class RatedCustomStartTestCase(unittest.TestCase):
         self.assertTrue(can_rate_custom_start("chess", ""))
         self.assertTrue(can_rate_custom_start("chess", None))
 
-    def test_casual_only_variant_rejects_every_start(self):
-        self.assertFalse(can_rate_variant("cwda"))
-        self.assertFalse(can_rate_start("cwda", ""))
-        self.assertFalse(can_rate_start("cwda", next(iter(CWDA_START_FENS))))
+    def test_cwda_supports_rated_private_and_curated_starts(self):
+        self.assertTrue(can_rate_variant("cwda"))
+        self.assertTrue(can_rate_start("cwda", ""))
+        self.assertTrue(all(can_rate_start("cwda", fen) for fen in CWDA_START_FENS))
+        self.assertFalse(can_rate_start("cwda", UPSIDE_DOWN_FEN))
 
     def test_capablanca_allowlist_matches_accepted_alternate_fens(self):
         self.assertEqual(
@@ -103,10 +104,10 @@ class RatedCustomStartTestCase(unittest.TestCase):
 
         self.assertEqual(CASUAL, seek.rated)
 
-    def test_casual_only_variant_is_forced_casual_for_rematches(self):
+    def test_cwda_seek_keeps_rematch_rated(self):
         creator = self.make_user("creator")
         seek = Seek(
-            "casual-cwda",
+            "rated-cwda",
             creator,
             "cwda",
             fen=next(iter(CWDA_START_FENS)),
@@ -114,7 +115,7 @@ class RatedCustomStartTestCase(unittest.TestCase):
             is_rematch=True,
         )
 
-        self.assertEqual(CASUAL, seek.rated)
+        self.assertEqual(RATED, seek.rated)
 
 
 class RatedCustomStartGameDefenseTestCase(AioHTTPTestCase):
@@ -183,11 +184,21 @@ class RatedCustomStartGameDefenseTestCase(AioHTTPTestCase):
         finally:
             await game.stopwatch.cancel()
 
-    async def test_new_casual_only_game_is_forced_casual_for_rematches(self):
+    async def test_disabled_fog_starts_cannot_create_new_games(self):
+        state = get_app_state(self.app)
+        for variant, chess960 in (
+            ("fogofwar", True),
+            ("fogofwardouble", True),
+            ("fogofwardouble", False),
+        ):
+            with self.subTest(variant=variant, chess960=chess960), self.assertRaises(ValueError):
+                Game(state, "fogstart", variant, "", self.white, self.black, chess960=chess960)
+
+    async def test_cwda_game_keeps_rematch_rated(self):
         app_state = get_app_state(self.app)
         game = Game(
             app_state,
-            "casual01",
+            "rated001",
             "cwda",
             next(iter(CWDA_START_FENS)),
             self.white,
@@ -197,9 +208,7 @@ class RatedCustomStartGameDefenseTestCase(AioHTTPTestCase):
             is_rematch=True,
         )
         try:
-            self.assertEqual(CASUAL, game.rated)
-            self.assertNotIn("cwda", self.white.perfs)
-            self.assertNotIn("cwda", self.black.perfs)
+            self.assertEqual(RATED, game.rated)
         finally:
             await game.stopwatch.cancel()
 

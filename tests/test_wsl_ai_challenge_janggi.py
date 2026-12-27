@@ -108,7 +108,7 @@ class CataloguedAiJoinSeekAccessTestCase(unittest.IsolatedAsyncioTestCase):
 
 class WslCreateAiChallengeJanggiTestCase(unittest.IsolatedAsyncioTestCase):
     async def test_unsupported_variant_forces_random_mover(self):
-        for variant in ("fogofwar", "fogofwardouble", "laotzu", "jieqi"):
+        for variant in ("fogofwar", "laotzu", "jieqi"):
             with self.subTest(variant=variant):
                 fairy_engine = SimpleNamespace(
                     online=True,
