@@ -98,8 +98,13 @@ class GameResultTestCase(AioHTTPTestCase):
             match.board.ply = 38
 
         # Both games started with the same empty crosstable. Black wins, then White.
+        await state.db.game.insert_one({"_id": first.id, "d": first.date})
         first.update_status(MATE, "0-1")
         await first.save_game()
+        saved = await state.db.game.find_one({"_id": first.id})
+        self.assertIsNotNone(saved)
+        assert saved is not None
+        self.assertGreaterEqual(saved["finishedAt"], saved["d"])
         second.update_status(MATE, "1-0")
         await second.save_game()
 

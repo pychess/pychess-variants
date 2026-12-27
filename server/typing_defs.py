@@ -233,6 +233,7 @@ GameDocument = TypedDict(
         "bj": NotRequired[list[str]],
         "wj": NotRequired[list[str]],
         "l": NotRequired[datetime],
+        "finishedAt": NotRequired[datetime],
         "mct": NotRequired[list[tuple[int, int]]],
         "mc": NotRequired[int],
         "ws": NotRequired[bool],

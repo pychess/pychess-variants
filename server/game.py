@@ -53,6 +53,7 @@ from fairy import (
     modded_variant,
 )
 from fairy.cwda import CWDA_BY_RANK, cwda_start_fen
+from generate_crosstable import crosstable_score
 from glicko2.glicko2 import Rating, gl2
 from lobby_panels_cache import refresh_lobby_leaderboard_cache
 from pymongo import ReturnDocument
@@ -1064,6 +1065,7 @@ class Game:
                 "p": self.board.ply,
                 "s": self.status,
                 "r": R2C[self.result],
+                "finishedAt": datetime.now(UTC),
                 "m": [
                     *map(
                         self.encode_method,
@@ -1191,21 +1193,8 @@ class Game:
         ):
             return
 
-        if self.result == "1/2-1/2":
-            s1 = s2 = 5
-            tail = "="
-        elif (self.result == "1-0" and self.s1player == self.wplayer.username) or (
-            self.result == "0-1" and self.s1player == self.bplayer.username
-        ):
-            s1 = 10
-            s2 = 0
-            tail = "+"
-        else:
-            s1 = 0
-            s2 = 10
-            tail = "-"
-
-        entry = self.id + tail
+        s1, s2, suffix = crosstable_score(self.result, self.s1player == self.wplayer.username)
+        entry = self.id + suffix
         if self.app_state.db is None:
             if isinstance(self.crosstable, dict) and not any(
                 result.startswith(self.id) for result in self.crosstable["r"]
