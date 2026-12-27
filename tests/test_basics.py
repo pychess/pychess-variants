@@ -89,6 +89,33 @@ class GameResultTestCase(AioHTTPTestCase):
     async def tearDownAsync(self):
         await self.client.close()
 
+    async def test_overlapping_correspondence_games_keep_both_results(self):
+        state = get_app_state(self.app)
+        first = Game(state, id8(), "chess", "", self.wplayer, self.bplayer, corr=True)
+        second = Game(state, id8(), "chess", "", self.wplayer, self.bplayer, corr=True)
+        for match in (first, second):
+            self.addAsyncCleanup(match.stopwatch.cancel)
+            match.board.ply = 38
+
+        # Both games started with the same empty crosstable. Black wins, then White.
+        first.update_status(MATE, "0-1")
+        await first.save_game()
+        second.update_status(MATE, "1-0")
+        await second.save_game()
+
+        expected = {
+            "_id": first.ct_id,
+            "s1": 10,
+            "s2": 10,
+            "r": [first.id + "+", second.id + "-"],
+        }
+        self.assertEqual(await state.db.crosstable.find_one({"_id": first.ct_id}), expected)
+        self.assertEqual(second.crosstable, expected)
+
+        # Recovery can retry a result after another game has finished.
+        await first.save_crosstable()
+        self.assertEqual(first.crosstable, expected)
+
     async def test_bughouse_checkmate(self):
         FEN = "r1b2Q2/ppp4p/1kn5/1q3N2/8/2P5/P1PK1q~1P/1R6[Npp] w - - 0 33 | 1r1k3r/pPpn2pp/4Qn2/3p4/2pNP3/1Bb5/PPPP1PPP/R1B1K2R[RBBNPPPqrbbnppp] w KQ - 1 19"
         game = GameBug(

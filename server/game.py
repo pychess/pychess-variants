@@ -55,6 +55,7 @@ from fairy import (
 from fairy.cwda import CWDA_BY_RANK, cwda_start_fen
 from glicko2.glicko2 import Rating, gl2
 from lobby_panels_cache import refresh_lobby_leaderboard_cache
+from pymongo import ReturnDocument
 from rated_start import can_rate_start, can_rate_variant
 from settings import URI
 from spectators import spectators
@@ -263,8 +264,6 @@ class Game:
         self.wrdiff: int | str = 0
         self.brdiff: int | str = 0
 
-        # crosstable info (this have to be updated after game creation from db !)
-        self.need_crosstable_save: bool = False
         self.has_crosstable: bool = self.persist_to_db and not (
             self.bot_game or self.wplayer.anon or self.bplayer.anon
         )
@@ -1140,12 +1139,10 @@ class Game:
                         await self.apply_rating_update(*rating_update)
                     if self.persist_to_db:
                         await self.update_players_game_counts()
-                        if (
-                            (not self.bot_game)
-                            and (not self.wplayer.anon)
-                            and (not self.bplayer.anon)
-                        ):
+                        try:
                             await self.save_crosstable()
+                        except Exception:
+                            log.exception("Failed to save crosstable for game %s", self.id)
 
                 if (
                     self.persist_to_db
@@ -1186,17 +1183,12 @@ class Game:
         if not self.bplayer.anon:
             await self.bplayer.increment_game_count(black_result, rated)
 
-    def set_crosstable(self) -> None:
+    async def save_crosstable(self) -> None:
         if (
-            (not self.has_crosstable)
+            not self.has_crosstable
             or (self.board.ply < 3 and self.tournamentId is None)
             or self.result == "*"
         ):
-            return
-        crosstable: Crosstable = self.crosstable  # type: ignore[assignment]
-
-        if any(result.startswith(self.id) for result in crosstable["r"]):
-            log.info("Crosstable was already updated with %s result", self.id)
             return
 
         if self.result == "1/2-1/2":
@@ -1213,34 +1205,42 @@ class Game:
             s2 = 10
             tail = "-"
 
-        crosstable["s1"] += s1
-        crosstable["s2"] += s2
-        crosstable["r"].append("%s%s" % (self.id, tail))
-        crosstable["r"] = crosstable["r"][-20:]
-
-        self.need_crosstable_save = True
-
-    async def save_crosstable(self) -> None:
-        if not self.need_crosstable_save:
-            log.info("Crosstable update for %s was already saved to mongodb", self.id)
+        entry = self.id + tail
+        if self.app_state.db is None:
+            if isinstance(self.crosstable, dict) and not any(
+                result.startswith(self.id) for result in self.crosstable["r"]
+            ):
+                self.crosstable["s1"] += s1
+                self.crosstable["s2"] += s2
+                self.crosstable["r"] = (self.crosstable["r"] + [entry])[-20:]
             return
-        crosstable: Crosstable = self.crosstable  # type: ignore[assignment]
 
-        new_data = {
-            "s1": crosstable["s1"],
-            "s2": crosstable["s2"],
-            "r": crosstable["r"],
-        }
-        try:
-            # update_one(upsert=True) is sufficient — the returned document
-            # is never used and find_one_and_update costs an extra round-trip.
-            await self.app_state.db.crosstable.update_one(
-                {"_id": self.ct_id}, {"$set": new_data}, upsert=True
-            )
-        except Exception:
-            log.error("Failed to save new crosstable to mongodb!")
-
-        self.need_crosstable_save = False
+        # Overlapping games can start with the same snapshot. Apply the result to
+        # the current document and guard against retries in the same atomic write.
+        recent = {"$ifNull": ["$r", []]}
+        recorded = {"$or": [{"$in": [self.id + suffix, recent]} for suffix in "+-="]}
+        updated = await self.app_state.db.crosstable.find_one_and_update(
+            {"_id": self.ct_id},
+            [
+                {
+                    "$set": {
+                        "s1": {"$cond": [recorded, "$s1", {"$add": [{"$ifNull": ["$s1", 0]}, s1]}]},
+                        "s2": {"$cond": [recorded, "$s2", {"$add": [{"$ifNull": ["$s2", 0]}, s2]}]},
+                        "r": {
+                            "$cond": [
+                                recorded,
+                                "$r",
+                                {"$slice": [{"$concatArrays": [recent, [entry]]}, -20]},
+                            ]
+                        },
+                    }
+                }
+            ],
+            upsert=True,
+            return_document=ReturnDocument.AFTER,
+        )
+        if updated is not None:
+            self.crosstable = updated
 
     def get_highscore(self, variant: str, chess960: bool) -> tuple[int, int]:
         len_hs = len(self.app_state.highscore[variant + ("960" if chess960 else "")])
@@ -1405,37 +1405,6 @@ class Game:
         if should_rebuild_lobby_leaderboard:
             await refresh_lobby_leaderboard_cache(self.app_state)
 
-    async def ensure_tournament_crosstable_side_effect(self) -> None:
-        if (not self.has_crosstable) or self.app_state.db is None:
-            return
-        current = await self.app_state.db.crosstable.find_one({"_id": self.ct_id})
-        if current is None:
-            self.crosstable = {
-                "_id": self.ct_id,
-                "s1": 0,
-                "s2": 0,
-                "r": [],
-            }
-        else:
-            self.crosstable = current
-        self.need_crosstable_save = False
-        self.set_crosstable()
-        if not self.need_crosstable_save:
-            return
-        crosstable: Crosstable = self.crosstable  # type: ignore[assignment]
-        await self.app_state.db.crosstable.update_one(
-            {"_id": self.ct_id},
-            {
-                "$set": {
-                    "s1": crosstable["s1"],
-                    "s2": crosstable["s2"],
-                    "r": crosstable["r"],
-                }
-            },
-            upsert=True,
-        )
-        self.need_crosstable_save = False
-
     async def complete_tournament_final_side_effects(
         self, game_doc: Mapping[str, object], *, users_only: bool = False
     ) -> None:
@@ -1445,7 +1414,7 @@ class Game:
             return
 
         await self.update_tournament_highscore_side_effect()
-        await self.ensure_tournament_crosstable_side_effect()
+        await self.save_crosstable()
         if is_catalogued_variant(self.variant):
             await increment_catalogued_variant_game_count_once(
                 self.app_state, self.variant, self.id
@@ -1550,7 +1519,6 @@ class Game:
             if result is not None:
                 self.result = result
 
-            self.set_crosstable()
             self.update_in_plays()
 
             return
@@ -1644,7 +1612,6 @@ class Game:
             self.result = "1/2-1/2"
 
         if self.status > STARTED:
-            self.set_crosstable()
             self.update_in_plays()
 
     def update_in_plays(self) -> None:
