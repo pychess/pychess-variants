@@ -159,7 +159,7 @@ def _build_dutch_pairing_state(
         if tournament.variant == "janggi":
             _apply_janggi_scoring(trf, player)
         if number not in waiting_ids:
-            # py4swiss 0.5.0 pairs players with the shortest result history.
+            # py4swiss pairs players with the shortest result history.
             player.rounds.append(RoundResult(result=Result.ZERO_POINT_BYE))
         trf.players.append(player)
 
