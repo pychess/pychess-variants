@@ -15,6 +15,8 @@ Currently supported games are listed on https://www.pychess.org/variants
 For move generation, validation, analysis and engine play it uses:
 - [Fairy-Stockfish](https://github.com/fairy-stockfish/Fairy-Stockfish)
 - [fairy-stockfish.wasm](https://github.com/fairy-stockfish/fairy-stockfish.wasm)
+- [Alice-Stockfish](https://github.com/Belzedar94/Alice-Stockfish)
+- [Minase](https://github.com/stepney141/minase)
 - [fairyfishnet](https://github.com/gbtami/fairyfishnet) fork of [fishnet](https://github.com/lichess-org/fishnet)
 
 On client side it is based on
