@@ -102,6 +102,8 @@ function initModel(el: HTMLElement) {
         chess960: el.getAttribute('data-chess960') ?? '',
         rated: el.getAttribute('data-rated') ?? '',
         corr: el.getAttribute('data-corr') ?? '',
+        forecast: el.dataset.forecast ? JSON.parse(el.dataset.forecast) : undefined,
+        forecastCount: el.dataset.forecastCount ? Number(el.dataset.forecastCount) : undefined,
         level: parseInt('' + el.getAttribute('data-level')),
         username: el.getAttribute('data-username') ?? '',
         admin: el.getAttribute('data-admin') === 'True',

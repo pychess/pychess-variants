@@ -10,6 +10,7 @@ from time import monotonic
 from typing import TYPE_CHECKING, Literal, cast
 
 import chushogi
+import forecast
 from broadcast import round_broadcast
 from catalogued.repository import (
     increment_catalogued_variant_game_count,
@@ -621,7 +622,12 @@ class Game:
         await self.app_state.db.game.update_one({"_id": self.id}, {"$set": new_data})
 
     async def play_move(
-        self, move: str, clocks: ClockValues | None = None, ply: int | None = None
+        self,
+        move: str,
+        clocks: ClockValues | None = None,
+        ply: int | None = None,
+        *,
+        defer_corr_notification: bool = False,
     ) -> None:
         if self.server_variant.replay_only or self.armies is not None:
             return
@@ -765,15 +771,8 @@ class Game:
                         previous_fen=previous_fen,
                         previous_ply=previous_ply,
                     )
-                    if self.corr and (not opp_player.bot) and (not opp_player.anon):
-                        corr_notification_san = None if self.fow else san
-                        await opp_player.notify_corr_move(self, corr_notification_san)
-                        self.app_state.push_notifier.enqueue_corr_move(
-                            opp_player,
-                            game_id=self.id,
-                            opponent=cur_player.username,
-                            san=corr_notification_san,
-                        )
+                    if self.corr and not defer_corr_notification:
+                        await self.notify_corr_turn()
                     self.stopwatch.restart()
 
                 if self.simulId is not None:
@@ -795,6 +794,17 @@ class Game:
                 await self.save_game()
                 if self.corr:
                     await opp_player.notify_game_end(self)
+
+    async def notify_corr_turn(self) -> None:
+        player = self.bplayer if self.board.color == BLACK else self.wplayer
+        if player.bot or player.anon:
+            return
+        opponent = self.wplayer if self.board.color == BLACK else self.bplayer
+        san = None if self.fow else self.steps[-1].get("san")
+        await player.notify_corr_move(self, san)
+        self.app_state.push_notifier.enqueue_corr_move(
+            player, game_id=self.id, opponent=opponent.username, san=san
+        )
 
     async def save_move(
         self,
@@ -1033,6 +1043,7 @@ class Game:
             await self.app_state.lobby.lobby_broadcast(response)
 
         self.app_state.schedule_game_cache_removal(self)
+        await forecast.clear(self)
 
         if (
             self.board.ply < 3
@@ -2361,6 +2372,7 @@ class Game:
         ):
             return
 
+        await forecast.clear(self)
         self.stopwatch.stop()
         turn_player = self.bplayer if self.board.color == BLACK else self.wplayer
         plies = 2 if requester.username == turn_player.username else 1

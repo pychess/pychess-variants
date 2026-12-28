@@ -49,6 +49,8 @@ export interface AnalysisExtension {
     socketTarget?: string;
     socket?: WebsocketHeartbeatJs;
     treeStorageKey?: string;
+    /** Keep ordinary analysis navigation when the extension only supplies a panel. */
+    preserveLineNavigation?: boolean;
     onSocketOpen?(): void;
     onSocketReconnect?(): void;
     onSocketClose?(): void;

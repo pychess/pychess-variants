@@ -1,0 +1,211 @@
+from __future__ import annotations
+
+import asyncio
+from unittest.mock import patch
+
+import forecast
+from aiohttp.test_utils import AioHTTPTestCase
+from game import Game
+from mongomock_motor import AsyncMongoMockClient
+from newid import id8
+from pychess_global_app_state_utils import get_app_state
+from user import User
+from utils import insert_game_to_db, load_game, play_move
+
+from server import make_app
+
+
+class ForecastTests(AioHTTPTestCase):
+    async def get_application(self):
+        return make_app(db_client=AsyncMongoMockClient(tz_aware=True))
+
+    async def setUpAsync(self):
+        await super().setUpAsync()
+        self.state = get_app_state(self.app)
+        self.white = User(self.state, username="alice")
+        self.black = User(self.state, username="bob")
+        for player in (self.white, self.black):
+            self.state.users[player.username] = player
+        game = Game(self.state, id8(), "chess", "", self.white, self.black, corr=True)
+        self.state.games[game.id] = self.game = game
+        await insert_game_to_db(game, self.state)
+
+    async def post(self, user, lines, **kwargs):
+        data = {
+            "ply": self.game.ply,
+            "positionId": self.game.position_id(),
+            "previous": [],
+            "lines": lines,
+            **kwargs,
+        }
+        with patch("views.analysis.get_user_context", return_value=(user, {})):
+            response = await self.client.post(f"/corranalysis/{self.game.id}/forecasts", json=data)
+            return response.status
+
+    async def move(self, move):
+        async with self.game.move_lock:
+            player = self.game.get_player_at(self.game.board.color, self.game.board)
+            await play_move(self.state, player, self.game, move)
+
+    async def test_storage_failure_is_not_reported_as_a_saved_plan(self):
+        with (
+            patch("forecast.save", side_effect=RuntimeError("storage unavailable")),
+            self.assertLogs("forecast", level="ERROR"),
+        ):
+            self.assertEqual(await self.post(self.white, [["e7e5", "g1f3"]], play="e2e4"), 503)
+        self.assertEqual(self.game.board.move_stack, ["e2e4"])
+        self.assertEqual(self.game.result, "*")
+        self.assertEqual(self.black.notifications[-1]["type"], "corrMove")
+
+    async def test_auto_checkmate_finishes_and_discards_the_remaining_lines(self):
+        plan = [["f2f3", "e7e5", "g2g4", "d8h4"], ["e2e4", "c7c5"]]
+        self.assertEqual(await self.post(self.black, plan), 200)
+        await self.move("f2f3")
+        await self.move("g2g4")
+        self.assertEqual(self.game.result, "0-1")
+        self.assertEqual(self.game.ply, 4)
+        self.assertEqual(await self.state.db.forecast.count_documents({}), 0)
+
+    async def test_reply_offline_after_reload_and_branch_pruning(self):
+        lines = [["e2e4", "e7e5", "g1f3", "b8c6"], ["d2d4", "d7d5"]]
+        self.assertEqual(await self.post(self.black, lines), 200)
+        self.assertEqual(await forecast.load(self.game, self.white), [])
+        self.assertNotIn("forecast", self.game.get_board(full=True))
+        self.state.games.pop(self.game.id)
+        await self.game.cancel_clocks_for_eviction()
+        self.game = await load_game(self.state, self.game.id)
+        await self.move("e2e4")
+        self.assertEqual(self.game.board.move_stack, ["e2e4", "e7e5"])
+        self.assertEqual(await forecast.load(self.game, self.black), [["g1f3", "b8c6"]])
+        self.assertFalse(self.black.notifications)
+        self.assertEqual(self.white.notifications[-1]["type"], "corrMove")
+        await self.move("d2d4")
+        self.assertEqual(self.game.ply, 3)
+        self.assertEqual(await forecast.load(self.game, self.black), [])
+
+    async def test_play_and_save_chains_both_sides(self):
+        self.assertEqual(await self.post(self.black, [["e2e4", "e7e5", "g1f3", "b8c6"]]), 200)
+        self.assertEqual(await self.post(self.white, [["e7e5", "g1f3"]], play="e2e4"), 200)
+        self.assertEqual(self.game.board.move_stack, ["e2e4", "e7e5", "g1f3", "b8c6"])
+        self.assertEqual(self.game.stopwatch.ply, 4)
+        self.assertEqual(await self.state.db.forecast.count_documents({}), 0)
+        self.assertEqual(len(self.white.notifications), 1)
+        self.assertFalse(self.black.notifications)
+
+    async def test_reject_stale_wrong_turn_and_spectator(self):
+        lines = [["e2e4", "c7c5"]]
+        self.assertEqual(await self.post(User(self.state, username="other"), lines), 403)
+        self.assertEqual(await self.post(self.white, lines), 409)
+        self.assertEqual(await self.post(self.black, lines, play="e2e4"), 409)
+        self.assertEqual(await self.post(self.black, lines, positionId="old"), 409)
+        self.assertEqual(await self.post(self.black, lines), 200)
+        self.assertEqual(await self.post(self.black, []), 409)
+        self.assertEqual(await self.post(self.black, [], previous=lines), 200)
+        self.assertEqual(self.game.ply, 0)
+        self.assertEqual(await forecast.load(self.game, self.black), [])
+
+    async def test_illegal_ambiguous_and_overlong_lines(self):
+        for lines in [
+            [["e2e4"]],
+            [["e2e4", "b7b4"]],
+            [["e2e4", "e7e5"], ["e2e4", "c7c5"]],
+            [["e2e4", "e7e5"]] * 31,
+            [["e2e4", "e7e5"] * 16],
+        ]:
+            self.assertEqual(await self.post(self.black, lines), 400)
+        self.assertEqual(await self.post(self.white, [["e7e5", "f2f5"]], play="e2e4"), 400)
+        self.assertEqual(self.game.ply, 0)
+        self.assertEqual(self.game.board.move_stack, [])
+        self.assertEqual(await self.state.db.forecast.count_documents({}), 0)
+
+    async def test_cancel_and_takeback_do_not_resurrect_a_plan(self):
+        lines = [["e2e4", "e7e5"]]
+        self.assertEqual(await self.post(self.black, lines), 200)
+        self.assertEqual(await self.post(self.black, [], previous=lines), 200)
+        await self.move("e2e4")
+        self.assertEqual(self.game.ply, 1)
+        await self.move("c7c5")
+        self.assertEqual(await self.post(self.black, [["g1f3", "b8c6"]]), 200)
+        await self.game.takeback(self.black)
+        self.assertEqual(await self.state.db.forecast.count_documents({}), 0)
+
+    async def test_game_end_clears_plans_and_rejects_writes(self):
+        self.assertEqual(await self.post(self.black, [["e2e4", "e7e5"]]), 200)
+        await self.game.game_ended(self.white, "resign")
+        self.assertEqual(await self.state.db.forecast.count_documents({}), 0)
+        self.assertEqual(await self.post(self.black, []), 403)
+
+    async def test_recheck_reply_legality_before_execution(self):
+        await forecast.save(self.game, self.black, [["e2e4", "e7e3"]])
+        await self.move("e2e4")
+        self.assertEqual(self.game.board.move_stack, ["e2e4"])
+        self.assertEqual(self.game.result, "*")
+        self.assertEqual(self.black.notifications[-1]["type"], "corrMove")
+
+    async def test_other_modes_and_hidden_games(self):
+        self.game.corr = False
+        self.assertEqual(await self.post(self.black, []), 403)
+        self.game.corr = True
+        for variant in ["fogofwar", "jieqi", "chushogi"]:
+            game = Game(self.state, id8(), variant, "", self.white, self.black, corr=True)
+            self.assertFalse(forecast.available(game))
+            await game.cancel_clocks_for_eviction()
+
+    async def test_castling_promotion_and_drop_coordinates(self):
+        for variant, fen, chess960, line in [
+            ("chess", "4k3/P7/8/8/8/8/8/4K3 w - - 0 1", False, ["a7a8q", "e8d7"]),
+            ("chess", "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", True, ["e1h1", "e8e7"]),
+            ("crazyhouse", "4k3/8/8/8/8/8/8/4K3[PNp] w - - 0 1", False, ["N@f3", "P@d4"]),
+        ]:
+            with self.subTest(variant=variant, fen=fen):
+                game = Game(
+                    self.state,
+                    id8(),
+                    variant,
+                    fen,
+                    self.white,
+                    self.black,
+                    corr=True,
+                    chess960=chess960,
+                )
+                self.state.games[game.id] = self.game = game
+                await insert_game_to_db(game, self.state)
+                self.assertEqual(await self.post(self.black, [line]), 200)
+                await self.move(line[0])
+                self.assertEqual(game.board.move_stack, line)
+                await game.cancel_clocks_for_eviction()
+
+    async def test_only_the_owner_sees_lines_and_only_on_correspondence_analysis(self):
+        lines = [["e2e4", "e7e5"]]
+        self.assertEqual(await self.post(self.black, lines), 200)
+        for user, path, panel, moves in [
+            (self.black, f"/corranalysis/{self.game.id}", True, True),
+            (self.white, f"/corranalysis/{self.game.id}", True, False),
+            (User(self.state, username="observer"), f"/corranalysis/{self.game.id}", False, False),
+            (self.black, f"/{self.game.id}?ply=0", False, False),
+        ]:
+            with patch("views.analysis.get_user_context", return_value=(user, {})):
+                response = await self.client.get(path)
+                self.assertEqual(response.status, 200)
+                html = await response.text()
+                self.assertEqual("data-forecast=" in html, panel)
+                self.assertEqual("e7e5" in html, moves)
+
+    async def test_concurrent_play_and_save_commits_once(self):
+        async def submit():
+            return await self.client.post(
+                f"/corranalysis/{self.game.id}/forecasts",
+                json={
+                    "play": "e2e4",
+                    "lines": [["e7e5", "g1f3"]],
+                    "previous": [],
+                    "ply": 0,
+                    "positionId": self.game.position_id(),
+                },
+            )
+
+        with patch("views.analysis.get_user_context", return_value=(self.white, {})):
+            results = await asyncio.gather(submit(), submit())
+        self.assertEqual(sorted(response.status for response in results), [200, 409])
+        self.assertEqual(self.game.board.move_stack, ["e2e4"])
+        self.assertEqual(await forecast.load(self.game, self.white), [["e7e5", "g1f3"]])

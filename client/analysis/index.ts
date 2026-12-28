@@ -2,6 +2,7 @@ import { h, VNode } from 'snabbdom';
 
 import { _ } from '../i18n';
 import { AnalysisController } from './analysisCtrl';
+import { forecastExtension } from './forecast';
 import { gameInfo } from '../gameInfo';
 import { selectVariant, VARIANTS, validVariant } from '../variants';
 import { renderTimeago } from '../datetime';
@@ -19,7 +20,7 @@ export type { AnalysisPageParts } from './analysisPage';
 
 function runGround(vnode: VNode, model: PyChessModel, onReady?: (ctrl: AnalysisController) => void) {
     const el = vnode.elm as HTMLElement;
-    const ctrl = new AnalysisController(el, model);
+    const ctrl = new AnalysisController(el, model, forecastExtension(model));
     window['onFSFline'] = ctrl.onFSFline;
     onReady?.(ctrl);
 }
@@ -264,7 +265,7 @@ function studyTagsFromAnalysis(model: PyChessModel, ctrl: AnalysisController): R
 
 export function analysisView(model: PyChessModel): VNode[] {
     const context = analysisContext(model);
-    const isOngoingGame = model.status == -1;
+    const isOngoingGame = model.status === -1 || !!model.forecast;
     let ctrl: AnalysisController | undefined;
     renderTimeago();
 

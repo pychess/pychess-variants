@@ -8,6 +8,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, ClassVar
 
 import aiohttp_session
+import forecast
 from aiohttp import web
 from broadcast import round_broadcast
 from clock import Clock, CorrClock, first_move_timeout_reason
@@ -1161,12 +1162,38 @@ async def play_move(
     clocks: ClockValues | None = None,
     ply: int | None = None,
     position_id: str | None = None,
+    *,
+    continuations: forecast.Lines | None = None,
 ) -> None:
+    """The caller holds move_lock through the entire conditional reply chain."""
+    while True:
+        reply = await _play_move(
+            app_state, user, game, move, clocks, ply, position_id, continuations
+        )
+        if reply is None:
+            return
+        user = game.get_player_at(game.board.color, game.board)
+        move, continuations = reply
+        clocks, ply, position_id = None, game.ply + 1, game.position_id()
+
+
+async def _play_move(
+    app_state: PychessGlobalAppState,
+    user: User,
+    game: Game,
+    move: str,
+    clocks: ClockValues | None,
+    ply: int | None,
+    position_id: str | None,
+    continuations: forecast.Lines | None,
+) -> tuple[str, forecast.Lines] | None:
     if game.variant == "cwda" and game.armies is not None:
         return
     gameId = game.id
     users = app_state.users
     invalid_move = False
+    reply = None
+    conditional = forecast.available(game)
     play_color = game.board.color
     player_color = (
         WHITE
@@ -1304,7 +1331,7 @@ async def play_move(
 
         if not invalid_move:
             try:
-                await game.play_move(move, clocks, ply)
+                await game.play_move(move, clocks, ply, defer_corr_notification=conditional)
             except StaleMovePersistenceError:
                 log.warning(
                     "Rejecting stale move after persistence conflict in %s by %s (move=%s)",
@@ -1351,6 +1378,11 @@ async def play_move(
         )
         return
 
+    if not invalid_move and conditional and game.status <= STARTED:
+        reply = await forecast.after_move(game, user, current_position_id, move, continuations)
+        if reply is None:
+            await game.notify_corr_turn()
+
     if not invalid_move:
         # Default board response is from the mover's perspective.
         board_response = game.get_board(full=game.board.ply == 1, persp_color=play_color)
@@ -1368,7 +1400,13 @@ async def play_move(
                     "jieqiCapture": game.last_jieqi_capture,
                 }
                 await user.send_game_message(gameId, jieqi_capture_response)
-            await user.send_game_message(gameId, board_response)
+            # Counts and pending replies belong only to the owner's socket.
+            if conditional and game.status <= STARTED:
+                personal_board = board_response.copy()
+                personal_board["forecastCount"] = len(continuations or [])
+                await user.send_game_message(gameId, personal_board)
+            else:
+                await user.send_game_message(gameId, board_response)
         if game.variant == "jieqi":
             # Clear the one-shot capture hint after each move to avoid reuse.
             game.last_jieqi_capture = None
@@ -1415,7 +1453,13 @@ async def play_move(
             await put_bot_game_queue(users[opp_name], gameId, game.game_state)
     else:
         if not invalid_move:
-            await users[opp_name].send_game_message(gameId, board_response)
+            if conditional:
+                personal_board = board_response.copy()
+                personal_board["forecastCount"] = 0
+                personal_board["forecastPending"] = reply is not None
+                await users[opp_name].send_game_message(gameId, personal_board)
+            else:
+                await users[opp_name].send_game_message(gameId, board_response)
         if game_end_response is not None:
             await users[opp_name].send_game_message(gameId, game_end_response)
 
@@ -1445,6 +1489,8 @@ async def play_move(
 
         if app_state.tv == gameId:
             await app_state.lobby.lobby_broadcast(board_response)
+
+    return reply
 
 
 def pgn(doc):

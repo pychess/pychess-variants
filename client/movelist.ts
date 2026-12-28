@@ -169,7 +169,7 @@ export function selectMove(ctrl: GameController, ply: number, _plyVari = 0): voi
     const treeCtrl = asTreeCtrl(ctrl);
     if (treeCtrl) {
         if (ply < 0) return;
-        if (treeCtrl.analysisExtension) {
+        if (treeCtrl.analysisExtension && !treeCtrl.analysisExtension.preserveLineNavigation) {
             treeCtrl.activateTreePly?.(ply);
         } else {
             // Keep ordinary analysis navigation byte-for-byte in spirit: without an
@@ -344,12 +344,24 @@ export function createMovelistButtons(ctrl: GameController) {
         );
     } else {
         if (ctrl.corr && ctrl.variant.hiddenInfoMode !== 'fog') {
-            const url = ctrl.home + '/corranalysis/' + ctrl.gameId + `?ply=${ctrl.ply + 1}`;
+            const title = ctrl.forecastCount === undefined
+                ? _('Analysis board')
+                : _('Analysis board') + ' • ' + _('Conditional premoves');
+            const url = ctrl.forecastCount === undefined
+                ? ctrl.home + '/corranalysis/' + ctrl.gameId + `?ply=${ctrl.ply + 1}`
+                : '/corranalysis/' + ctrl.gameId;
             buttons.push(
                 h(
                     'button#corr',
-                    { on: { click: () => window.location.assign(url) }, props: { title: _('Analysis board') } },
-                    [h('i.icon.icon-microscope', ariaHiddenAttr())],
+                    {
+                        on: { click: () => window.location.assign(url) },
+                        props: { title },
+                        attrs: { 'aria-label': ctrl.forecastCount ? title + ' (' + ctrl.forecastCount + ')' : title },
+                    },
+                    [
+                        h('i.icon.icon-microscope', ariaHiddenAttr()),
+                        ctrl.forecastCount ? String(ctrl.forecastCount) : '',
+                    ],
                 ),
             );
         }
