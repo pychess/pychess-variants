@@ -2,7 +2,7 @@
 import { h, type VNode } from 'snabbdom';
 import { _, ngettext } from '../i18n';
 import type { Step } from '../messages';
-import { updateMovelist } from '../movelist';
+import { patch } from '../document';
 import { subscribeOngoingRealtime } from '../ongoingRealtime';
 import type { PyChessModel } from '../types';
 import type { AnalysisExtensionFactory } from './analysisExtension';
@@ -40,6 +40,7 @@ export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory
     const offset = fen.split(' ')[1] === 'b' ? 1 : 0;
     return ctrl => {
         let previous = initialLines;
+        let panel: VNode | HTMLElement | null = document.getElementById('forecast');
         let root: AnalysisTreeNode | undefined;
         let lines: Line[] = [];
         let busy = false;
@@ -54,9 +55,13 @@ export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory
             if ((msg.positionId && msg.positionId !== positionId) || (msg.status ?? -1) >= 0) {
                 stale = true;
                 error = _('The game has changed.');
-                updateMovelist(ctrl);
+                redraw();
             }
         });
+
+        function redraw() {
+            if (panel && root) panel = patch(panel, h('div#forecast', render()));
+        }
 
         function initialize() {
             const tree = ctrl.analysisTree;
@@ -88,7 +93,7 @@ export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory
                     replay.delete();
                 }
             }
-            updateMovelist(ctrl);
+            redraw();
         }
 
         function show(line: Line) {
@@ -102,12 +107,12 @@ export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory
             if (busy || stale) return;
             if (onMyTurn && !play) {
                 lines = next;
-                updateMovelist(ctrl);
+                redraw();
                 return;
             }
             busy = true;
             error = '';
-            updateMovelist(ctrl);
+            redraw();
             try {
                 const response = await fetch('/corranalysis/' + model.gameId + '/forecasts', {
                     method: 'POST',
@@ -135,7 +140,7 @@ export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory
                     : _('Could not save conditional premoves.');
             }
             busy = false;
-            updateMovelist(ctrl);
+            redraw();
         }
 
         function notation(line: Line): VNode {
@@ -192,7 +197,9 @@ export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory
                                 on: { click: () => save([...next, line]) },
                             },
                             [
-                                enabled ? h('i.icon.icon-plus-square') : h('i.forecast-info', 'ⓘ'),
+                                enabled
+                                    ? h('i.icon.icon-plus-square')
+                                    : h('span.forecast-info', { attrs: { 'aria-hidden': 'true' } }, 'i'),
                                 enabled
                                     ? h('span', [_('Add current variation'), notation(line)])
                                     : h(
@@ -247,7 +254,7 @@ export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory
             preserveLineNavigation: true,
             onDestroy: subscription.close,
             onInitialBoardLoaded: initialize,
-            renderMoveListFooter: render,
+            onPositionChanged: redraw,
         };
     };
 }

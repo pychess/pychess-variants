@@ -175,6 +175,20 @@ describe('analysis page smoke coverage', () => {
         expect(root.querySelector('.pgn-toolbar .analysis-add-to-study')?.textContent).toBe('Add to Study');
     });
 
+    test('conditional premoves have their own sidebar slot, separate from the move list', () => {
+        const model = makeModel({ gameId: 'cPeP5Di1', status: -1, corr: 'True' });
+        const ordinary = renderNodes(analysisView(model));
+        expect(ordinary.querySelector('#forecast, .forecast-back')).toBeNull();
+        expect(ordinary.querySelector('.sidebar-first .game-info')).not.toBeNull();
+
+        document.body.innerHTML = '';
+        const root = renderNodes(analysisView({ ...model, forecast: { onMyTurn: true, lines: [] } }));
+        expect(root.querySelector('.sidebar-first > #forecast + .forecast-back')?.getAttribute('href')).toBe('/cPeP5Di1');
+        expect(root.querySelector('.sidebar-first .game-info, .sidebar-first #roundchat')).toBeNull();
+        expect(root.querySelector('.analysis-tools #forecast')).toBeNull();
+        expect(root.querySelector('.analysis-tools #movelist')).not.toBeNull();
+    });
+
     test('ongoing and anonymous analysis do not offer Add to Study', () => {
         const ongoing = renderNodes(analysisView(makeModel({ gameId: 'cPeP5Di1', status: -1 })));
         expect([...ongoing.querySelectorAll('button')].some(button => button.textContent === 'Add to Study')).toBe(

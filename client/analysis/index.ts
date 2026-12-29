@@ -26,6 +26,15 @@ function runGround(vnode: VNode, model: PyChessModel, onReady?: (ctrl: AnalysisC
 }
 
 function analysisSide(model: PyChessModel, context: AnalysisContext) {
+    if (model.forecast) {
+        return [
+            h('div#forecast'),
+            h('a.forecast-back.button.button-empty', { attrs: { href: '/' + model.gameId } }, [
+                h('i.icon.icon-reply', { attrs: { 'aria-hidden': 'true' } }),
+                _('Back to game'),
+            ]),
+        ];
+    }
     if (!context.analysisBoard) {
         return [gameInfo(model), srHeading('h2', _('Chat')), h('div#roundchat')];
     }

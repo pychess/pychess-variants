@@ -726,10 +726,21 @@ div#ceval { position: relative; }
 }
 
 /* Correspondence only. Adapted from lichess-org/lila, ui/analyse/css/_forecast.scss. */
-.analysis-tools .forecast {
-    margin-top: 1em;
+.sidebar-first .forecast {
     color: var(--font-color);
     user-select: none;
+}
+.sidebar-first .forecast-back {
+    display: flex;
+    align-self: center;
+    align-items: center;
+    gap: .35em;
+    margin-top: 2em;
+}
+@media (min-width: 800px) {
+    .sidebar-first .forecast-back {
+        margin-top: 10vh;
+    }
 }
 .forecast-box {
     border-radius: 4px;
@@ -773,6 +784,7 @@ div#ceval { position: relative; }
 }
 .forecast-show {
     min-width: 0;
+    padding-inline-start: 0;
 }
 .forecast-show i {
     opacity: .5;
@@ -780,7 +792,7 @@ div#ceval { position: relative; }
 .forecast-moves {
     display: flex;
     flex-wrap: wrap;
-    gap: .2em .45em;
+    gap: .2em;
     font-weight: normal;
     overflow-wrap: anywhere;
 }
@@ -788,15 +800,15 @@ div#ceval { position: relative; }
     flex: none;
     border: 0;
     padding: 0;
-    font-size: 1.1em;
+    font: inherit;
     cursor: pointer;
-    width: 1.65em;
-    height: 1.65em;
+    width: 1.5em;
+    height: 1.5em;
     border-radius: 50%;
     margin-inline-end: .6em;
     color: white;
     background: var(--bad);
-    opacity: .7;
+    opacity: .6;
 }
 @media (hover: hover) {
     .forecast-entry:not(:hover, :focus-within) .forecast-delete {
@@ -817,17 +829,26 @@ div#ceval { position: relative; }
 .forecast-add:not(:disabled):hover {
     background: var(--bg-color2);
 }
-.forecast-add > i, .forecast-play > i {
+.forecast-add > .icon, .forecast-play > .icon {
     font-size: 2em;
+    line-height: 1.1;
 }
 .forecast-info {
-    font-style: normal;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.5em;
+    height: 1.5em;
+    border-radius: 50%;
+    background: var(--font-color);
+    color: var(--bg-color0);
+    font: bold italic 1.35em/1 Georgia, serif;
     opacity: .6;
 }
 .forecast-add .icon-plus-square {
     color: var(--good);
 }
-.forecast-add > span {
+.forecast-add > span:last-child {
     font-size: .92em;
 }
 .forecast-add .forecast-moves {
@@ -836,14 +857,16 @@ div#ceval { position: relative; }
 }
 .forecast .forecast-play {
     margin-top: 1.3em;
-    border-radius: 4px;
+    padding: .6em 1em;
+    border-radius: 2px;
+    box-shadow: var(--base-shadow);
     text-transform: none;
     font-weight: normal;
     color: white;
-    background: var(--green-switch);
+    background: var(--blue-hover);
 }
 .forecast-play:not(:disabled):hover {
-    background: var(--green-hover);
+    background: color-mix(in srgb, var(--blue-hover) 90%, black);
 }
 .forecast-play > span, .forecast-error {
     display: flex;
