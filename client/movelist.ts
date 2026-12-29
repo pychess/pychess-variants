@@ -247,7 +247,7 @@ export function getFastMoveSelection(
 }
 
 export function createMovelistButtons(ctrl: GameController) {
-    const container = document.getElementById('move-controls') as HTMLElement;
+    const container = document.getElementById('move-controls') ?? ctrl.moveControls;
 
     const selectVariationBound = (goToStart: boolean) => {
         const treeCtrl = asTreeCtrl(ctrl);

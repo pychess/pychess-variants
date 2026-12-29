@@ -100,19 +100,27 @@ async def save_forecasts(request: web.Request) -> web.Response:
     if play is not None and not isinstance(play, str):
         raise web.HTTPBadRequest()
 
+    if (
+        data.get("ply") != game.ply
+        or data.get("positionId") != game.position_id()
+        or (game.turn_player == user.username) != (play is not None)
+    ):
+        raise web.HTTPConflict()
+    try:
+        lines = await forecast.validate(game, data.get("lines"), play)
+    except ValueError as exc:
+        raise web.HTTPBadRequest() from exc
+
+    # Validation yields without holding up live moves. Recheck the snapshot before writing.
     async with game.move_lock:
         if (
-            not forecast.available(game)
+            app_state.games.get(game.id) is not game
+            or not forecast.available(game)
             or data.get("ply") != game.ply
             or data.get("positionId") != game.position_id()
-            or (game.turn_player == user.username) != (play is not None)
             or data.get("previous") != await forecast.load(game, user)
         ):
             raise web.HTTPConflict()
-        try:
-            lines = forecast.validate(game, data.get("lines"), play)
-        except ValueError as exc:
-            raise web.HTTPBadRequest() from exc
         if play is None:
             await forecast.save(game, user, lines)
         else:

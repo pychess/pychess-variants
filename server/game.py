@@ -804,10 +804,13 @@ class Game:
             return
         opponent = self.wplayer if self.board.color == BLACK else self.bplayer
         san = None if self.fow else self.steps[-1].get("san")
-        await player.notify_corr_move(self, san)
-        self.app_state.push_notifier.enqueue_corr_move(
-            player, game_id=self.id, opponent=opponent.username, san=san
-        )
+        try:
+            await player.notify_corr_move(self, san)
+            self.app_state.push_notifier.enqueue_corr_move(
+                player, game_id=self.id, opponent=opponent.username, san=san
+            )
+        except Exception:
+            log.exception("Failed to notify %s of their turn in %s", player.username, self.id)
 
     async def save_move(
         self,
@@ -2423,6 +2426,9 @@ class Game:
         self.lastmove = self.board.move_stack[-1] if self.board.move_stack else None
         self.check = self.board.is_checked()
         await self.save_takeback_state()
+        if self.corr:
+            await clear_corr_move(self.wplayer, self.id)
+            await clear_corr_move(self.bplayer, self.id)
         self.last_server_clock = monotonic()
         self.restart_elapsed_ms = 0
         self.stopwatch.restart()

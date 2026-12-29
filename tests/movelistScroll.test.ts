@@ -3,11 +3,28 @@ import { afterEach, expect, jest, test } from '@jest/globals';
 import { addOrSelectChild, createAnalysisTree, mergeServerAdvice } from '../client/analysis/analysisTree';
 import type { GameController } from '../client/gameCtrl';
 import type { Step } from '../client/messages';
-import { selectMove, updateMovelist } from '../client/movelist';
+import { createMovelistButtons, selectMove, updateMovelist } from '../client/movelist';
 
 afterEach(() => {
     document.body.innerHTML = '';
     jest.restoreAllMocks();
+});
+
+test('the round controls survive a conditional reply consuming and restoring saved lines', () => {
+    document.body.innerHTML = '<div id="move-controls"></div>';
+    const ctrl = {
+        corr: true,
+        gameId: 'corrgame',
+        variant: { name: 'chess' },
+        forecastCount: 2,
+    } as unknown as GameController;
+
+    for (const count of [2, 0, 1]) {
+        ctrl.forecastCount = count;
+        createMovelistButtons(ctrl);
+        expect(document.querySelectorAll('#btn-controls-top')).toHaveLength(1);
+        expect(document.querySelector('#corr')?.textContent).toBe(count ? String(count) : '');
+    }
 });
 
 function rect(top: number, height: number): DOMRect {

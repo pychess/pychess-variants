@@ -1166,15 +1166,26 @@ async def play_move(
     continuations: forecast.Lines | None = None,
 ) -> None:
     """The caller holds move_lock through the entire conditional reply chain."""
-    while True:
-        reply = await _play_move(
-            app_state, user, game, move, clocks, ply, position_id, continuations
-        )
-        if reply is None:
-            return
+    reply = await _play_move(app_state, user, game, move, clocks, ply, position_id, continuations)
+    while reply is not None:
         user = game.get_player_at(game.board.color, game.board)
         move, continuations = reply
-        clocks, ply, position_id = None, game.ply + 1, game.position_id()
+        previous_ply = game.ply
+        position_id = game.position_id()
+        try:
+            reply = await _play_move(
+                app_state, user, game, move, None, previous_ply + 1, position_id, continuations
+            )
+        finally:
+            # A persistence conflict can replace the speculative board with a reloaded game.
+            current = app_state.games.get(game.id, game)
+            if (
+                isinstance(current, Game)
+                and current.status <= STARTED
+                and current.ply == previous_ply
+                and current.position_id() == position_id
+            ):
+                await current.notify_corr_turn()
 
 
 async def _play_move(

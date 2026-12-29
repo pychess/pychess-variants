@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from copy import copy
+from time import monotonic
 from typing import TYPE_CHECKING
 
 from const import STARTED
@@ -15,6 +17,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 MAX_LINES = 30
 MAX_PLIES = 30
+VALIDATION_SLICE_SECONDS = 0.005
 Lines = list[list[str]]
 
 
@@ -38,27 +41,44 @@ def allowed(game: Game, user: User) -> bool:
     return available(game) and not user.anon and not user.bot and game.is_player(user)
 
 
-def validate(game: Game, lines: object, play: str | None) -> Lines:
-    """Check all branches on independent boards. Never push a speculative move on Game."""
+async def validate(game: Game, lines: object, play: str | None) -> Lines:
+    """Validate each distinct prefix once, using a snapshot independent of the live game."""
     if not isinstance(lines, list) or len(lines) > MAX_LINES:
         raise ValueError
-    plans: Lines = []
+    board = copy(game.board)
+    board.move_stack = game.board.move_stack.copy()
+    if play is not None:
+        if play not in game.legal_moves:
+            raise ValueError
+        board.push(play)
+
+    positions = {(): board}
     replies: dict[tuple[str, ...], str] = {}
-    if play is not None and play not in game.legal_moves:
-        raise ValueError
+    plans: Lines = []
+    # Engine costs vary by variant and history. Share the event loop even on a single long line.
+    deadline = monotonic() + VALIDATION_SLICE_SECONDS
     for line in lines:
         if not isinstance(line, list) or not 2 <= len(line) <= MAX_PLIES or len(line) % 2:
             raise ValueError
-        board = copy(game.board)
-        board.move_stack = game.board.move_stack.copy()
-        if play is not None:
-            board.push(play)
+        prefix: tuple[str, ...] = ()
         for i, move in enumerate(line):
-            if not isinstance(move, str) or len(move) > 32 or move not in board.legal_moves():
+            if not isinstance(move, str) or len(move) > 32:
                 raise ValueError
-            if i % 2 and replies.setdefault(tuple(line[:i]), move) != move:
+            if i % 2 and replies.setdefault(prefix, move) != move:
                 raise ValueError
+            parent = positions[prefix]
+            prefix = (*prefix, move)
+            if prefix in positions:
+                continue
+            if move not in parent.cached_legal_moves():
+                raise ValueError
+            board = copy(parent)
+            board.move_stack = parent.move_stack.copy()
             board.push(move)
+            positions[prefix] = board
+            if monotonic() >= deadline:
+                await asyncio.sleep(0)
+                deadline = monotonic() + VALIDATION_SLICE_SECONDS
         plans.append(line)
     return plans
 

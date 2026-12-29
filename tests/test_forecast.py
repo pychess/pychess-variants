@@ -2,16 +2,18 @@ from __future__ import annotations
 
 import asyncio
 import json
-from unittest.mock import patch
+from itertools import count
+from unittest.mock import AsyncMock, patch
 
 import forecast
 from aiohttp.test_utils import AioHTTPTestCase
-from game import Game
+from game import Game, StaleMovePersistenceError
 from mongomock_motor import AsyncMongoMockClient
 from newid import id8
 from pychess_global_app_state_utils import get_app_state
 from user import User
 from utils import insert_game_to_db, load_game, notification_items_for_user, play_move
+from wsr import handle_takeback
 
 from server import make_app
 
@@ -115,6 +117,40 @@ class ForecastTests(AioHTTPTestCase):
         self.assertEqual(self.white.notifications[-1]["type"], "gameEnd")
         self.assertEqual(await self.state.db.notify.count_documents({"type": "corrMove"}), 0)
 
+    async def test_failed_automatic_reply_notifies_the_player_on_the_reloaded_board(self):
+        self.assertEqual(await self.post(self.black, [["e2e4", "e7e5"]]), 200)
+        save_move = Game.save_move
+
+        async def conflict_on_reply(game, move, *args, **kwargs):
+            if move == "e7e5":
+                raise StaleMovePersistenceError
+            await save_move(game, move, *args, **kwargs)
+
+        with patch.object(Game, "save_move", conflict_on_reply):
+            await self.move("e2e4")
+        current = self.state.games[self.game.id]
+        self.assertIsNot(current, self.game)
+        self.assertEqual(current.board.move_stack, ["e2e4"])
+        self.assertEqual([item["content"]["san"] for item in self.black.notifications], ["e4"])
+        self.assertFalse(self.white.notifications)
+
+    async def test_notification_failure_does_not_interrupt_board_delivery(self):
+        sockets = [AsyncMock(), AsyncMock()]
+        for player, ws in zip((self.white, self.black), sockets):
+            player.add_ws_for_game(self.game.id, ws)
+        with (
+            patch.object(
+                self.black, "notify_corr_move", side_effect=RuntimeError("DB unavailable")
+            ),
+            self.assertLogs("game", level="ERROR"),
+        ):
+            await self.move("e2e4")
+        for ws in sockets:
+            board = json.loads(ws.send_str.await_args.args[0])
+            self.assertEqual(board["ply"], 1)
+            self.assertEqual(board["type"], "board")
+        self.assertEqual(self.game.result, "*")
+
     async def test_storage_failure_is_not_reported_as_a_saved_plan(self):
         with (
             patch("forecast.save", side_effect=RuntimeError("storage unavailable")),
@@ -172,6 +208,34 @@ class ForecastTests(AioHTTPTestCase):
         self.assertEqual(self.game.ply, 0)
         self.assertEqual(await forecast.load(self.game, self.black), [])
 
+    async def test_validation_yields_and_reuses_shared_prefixes(self):
+        lines = [["e2e4", "e7e5", "g1f3", "b8c6"], ["e2e4", "e7e5", "f1c4", "g8f6"]]
+        # Simulate expensive plies without depending on the machine's engine speed.
+        board_type = type(self.game.board)
+        with (
+            patch("forecast.monotonic", side_effect=count()),
+            patch.object(board_type, "push", autospec=True, side_effect=board_type.push) as push,
+        ):
+            task = asyncio.create_task(forecast.validate(self.game, lines, None))
+            await asyncio.sleep(0)
+            self.assertFalse(task.done())
+            self.assertEqual(await task, lines)
+            self.assertEqual(push.call_count, 6)
+        self.assertEqual(self.game.board.move_stack, [])
+
+    async def test_move_during_validation_prevents_saving_a_stale_plan(self):
+        validate = forecast.validate
+
+        async def validate_and_move(game, lines, play):
+            plans = await validate(game, lines, play)
+            self.assertFalse(game.move_lock.locked())
+            await self.move("d2d4")
+            return plans
+
+        with patch("forecast.validate", validate_and_move):
+            self.assertEqual(await self.post(self.black, [["e2e4", "e7e5"]]), 409)
+        self.assertEqual(await self.state.db.forecast.count_documents({}), 0)
+
     async def test_illegal_ambiguous_and_overlong_lines(self):
         for lines in [
             [["e2e4"]],
@@ -194,8 +258,24 @@ class ForecastTests(AioHTTPTestCase):
         self.assertEqual(self.game.ply, 1)
         await self.move("c7c5")
         self.assertEqual(await self.post(self.black, [["g1f3", "b8c6"]]), 200)
-        await self.game.takeback(self.black)
+        self.assertTrue(self.white.notifications)
+        spectator = User(self.state, username="charlie")
+        self.game.spectators.add(spectator)
+        sockets = [AsyncMock() for _ in range(3)]
+        for player, ws in zip((self.white, self.black, spectator), sockets):
+            player.add_ws_for_game(self.game.id, ws)
+        await handle_takeback(sockets[1], self.black, self.game)
+        await handle_takeback(sockets[0], self.white, self.game)
         self.assertEqual(await self.state.db.forecast.count_documents({}), 0)
+        self.assertFalse(self.white.notifications)
+        self.assertEqual(await self.state.db.notify.count_documents({"type": "corrMove"}), 0)
+        for ws in sockets:
+            board = json.loads(ws.send_str.await_args.args[0])
+            self.assertTrue(board["takeback"])
+            if ws is sockets[2]:
+                self.assertNotIn("forecastCount", board)
+            else:
+                self.assertEqual(board["forecastCount"], 0)
 
     async def test_game_end_clears_plans_and_rejects_writes(self):
         self.assertEqual(await self.post(self.black, [["e2e4", "e7e5"]]), 200)
