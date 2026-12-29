@@ -1302,6 +1302,10 @@ export class RoundController extends GameController {
             this.serverLegalMoves = msg.legalMoves;
         }
         this.positionId = msg.positionId;
+        if (msg.forecastCount !== undefined && msg.forecastCount !== this.forecastCount) {
+            this.forecastCount = msg.forecastCount;
+            createMovelistButtons(this);
+        }
 
         // console.log("got board msg:", msg);
         let latestPly;
@@ -1543,14 +1547,14 @@ export class RoundController extends GameController {
                         this.setDests();
                     }
 
-                    if (!this.focus) {
+                    if (!this.focus && !msg.forecastPending) {
                         const sanMove = this.fog ? 'a move' : step.san;
                         this.notifyMsg(`Played ${sanMove}\nYour turn.`, this.corr);
                     }
 
                     // prevent sending premove/predrop when (auto)reconnecting websocked asks server to (re)sends the same board to us
                     // console.log("trying to play premove....");
-                    if (this.premove) this.performPremove();
+                    if (this.premove && !msg.forecastPending) this.performPremove();
                 }
                 if (this.clockOn && msg.status < 0) {
                     this.clocks[myclock].start();

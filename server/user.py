@@ -34,7 +34,7 @@ from const import (
 from glicko2.glicko2 import MU, Rating, gl2, sparse_perf_map
 from json_utils import json_response
 from newid import id8
-from notify import notify
+from notify import clear_corr_move, notify
 from preferences import effective_game_category, effective_theme
 from pymongo.errors import DuplicateKeyError
 from request_protection import enforce_new_anonymous_identity_limit
@@ -717,6 +717,8 @@ class User:
         }
         if not game.fow and san:
             content["san"] = san
+        # Replace legacy duplicates in a single bell update.
+        await clear_corr_move(self, game.id, publish=False)
         await notify(self.app_state.db, self, "corrMove", content)
 
     async def notified(self) -> None:

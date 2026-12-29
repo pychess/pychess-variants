@@ -8,6 +8,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, ClassVar
 
 import aiohttp_session
+import forecast
 from aiohttp import web
 from broadcast import round_broadcast
 from clock import Clock, CorrClock, first_move_timeout_reason
@@ -19,7 +20,6 @@ from const import (
     DARK_FEN,
     IMPORTED,
     INVALIDMOVE,
-    NOTIFY_PAGE_SIZE,
     OPTIONAL_ENGINE_BOTS,
     RATED,
     SSE_SNAPSHOT_QUEUE_MAXSIZE,
@@ -43,6 +43,7 @@ from fairy import (
 )
 from game import Game, StaleMovePersistenceError
 from newid import new_id
+from notify import notification_items_for_user
 from pymongo.errors import DuplicateKeyError
 from seek import (
     ANON_RESTRICTED_SEEK_MESSAGE,
@@ -1161,12 +1162,49 @@ async def play_move(
     clocks: ClockValues | None = None,
     ply: int | None = None,
     position_id: str | None = None,
+    *,
+    continuations: forecast.Lines | None = None,
 ) -> None:
+    """The caller holds move_lock through the entire conditional reply chain."""
+    reply = await _play_move(app_state, user, game, move, clocks, ply, position_id, continuations)
+    while reply is not None:
+        user = game.get_player_at(game.board.color, game.board)
+        move, continuations = reply
+        previous_ply = game.ply
+        position_id = game.position_id()
+        try:
+            reply = await _play_move(
+                app_state, user, game, move, None, previous_ply + 1, position_id, continuations
+            )
+        finally:
+            # A persistence conflict can replace the speculative board with a reloaded game.
+            current = app_state.games.get(game.id, game)
+            if (
+                isinstance(current, Game)
+                and current.status <= STARTED
+                and current.ply == previous_ply
+                and current.position_id() == position_id
+            ):
+                await current.notify_corr_turn()
+
+
+async def _play_move(
+    app_state: PychessGlobalAppState,
+    user: User,
+    game: Game,
+    move: str,
+    clocks: ClockValues | None,
+    ply: int | None,
+    position_id: str | None,
+    continuations: forecast.Lines | None,
+) -> tuple[str, forecast.Lines] | None:
     if game.variant == "cwda" and game.armies is not None:
         return
     gameId = game.id
     users = app_state.users
     invalid_move = False
+    reply = None
+    conditional = forecast.available(game)
     play_color = game.board.color
     player_color = (
         WHITE
@@ -1304,7 +1342,7 @@ async def play_move(
 
         if not invalid_move:
             try:
-                await game.play_move(move, clocks, ply)
+                await game.play_move(move, clocks, ply, defer_corr_notification=conditional)
             except StaleMovePersistenceError:
                 log.warning(
                     "Rejecting stale move after persistence conflict in %s by %s (move=%s)",
@@ -1351,6 +1389,11 @@ async def play_move(
         )
         return
 
+    if not invalid_move and conditional and game.status <= STARTED:
+        reply = await forecast.after_move(game, user, current_position_id, move, continuations)
+        if reply is None:
+            await game.notify_corr_turn()
+
     if not invalid_move:
         # Default board response is from the mover's perspective.
         board_response = game.get_board(full=game.board.ply == 1, persp_color=play_color)
@@ -1368,7 +1411,13 @@ async def play_move(
                     "jieqiCapture": game.last_jieqi_capture,
                 }
                 await user.send_game_message(gameId, jieqi_capture_response)
-            await user.send_game_message(gameId, board_response)
+            # Counts and pending replies belong only to the owner's socket.
+            if conditional and game.status <= STARTED:
+                personal_board = board_response.copy()
+                personal_board["forecastCount"] = len(continuations or [])
+                await user.send_game_message(gameId, personal_board)
+            else:
+                await user.send_game_message(gameId, board_response)
         if game.variant == "jieqi":
             # Clear the one-shot capture hint after each move to avoid reuse.
             game.last_jieqi_capture = None
@@ -1415,7 +1464,13 @@ async def play_move(
             await put_bot_game_queue(users[opp_name], gameId, game.game_state)
     else:
         if not invalid_move:
-            await users[opp_name].send_game_message(gameId, board_response)
+            if conditional:
+                personal_board = board_response.copy()
+                personal_board["forecastCount"] = 0
+                personal_board["forecastPending"] = reply is not None
+                await users[opp_name].send_game_message(gameId, personal_board)
+            else:
+                await users[opp_name].send_game_message(gameId, board_response)
         if game_end_response is not None:
             await users[opp_name].send_game_message(gameId, game_end_response)
 
@@ -1445,6 +1500,8 @@ async def play_move(
 
         if app_state.tv == gameId:
             await app_state.lobby.lobby_broadcast(board_response)
+
+    return reply
 
 
 def pgn(doc):
@@ -1869,54 +1926,6 @@ async def get_notifications(request):
     notifications = await notification_items_for_user(app_state, user, page_num)
 
     return json_response(notifications)
-
-
-async def notification_items_for_user(app_state, user: User, page_num: int = 0):
-    if user.notifications is None:
-        cursor = app_state.db.notify.find({"notifies": user.username})
-        user.notifications = await cursor.to_list(length=100)
-    if TYPE_CHECKING:
-        assert user.notifications is not None
-
-    if page_num > 0:
-        return user.notifications[-(page_num + 1) * NOTIFY_PAGE_SIZE : -page_num * NOTIFY_PAGE_SIZE]
-
-    notifications = user.notifications[-NOTIFY_PAGE_SIZE:]
-    if app_state.db is None:
-        return notifications
-
-    cursor = app_state.db.inbox_thread.find(
-        {
-            "users": user.username,
-            "deletedBy": {"$ne": user.username},
-            "lastMsg.user": {"$ne": user.username},
-            "readBy": {"$ne": user.username},
-        }
-    )
-    cursor.sort("updatedAt", -1)
-    cursor.limit(NOTIFY_PAGE_SIZE)
-    unread_threads = await cursor.to_list(length=NOTIFY_PAGE_SIZE)
-
-    inbox_notifications = []
-    for doc in unread_threads:
-        users = doc.get("users", [])
-        opp = next((u for u in users if u != user.username), None)
-        if not opp:
-            continue
-        last_msg = doc.get("lastMsg", {}) or {}
-        created_at = last_msg.get("createdAt") or doc.get("updatedAt") or datetime.now(UTC)
-        inbox_notifications.append(
-            {
-                "type": "inboxMsg",
-                "read": False,
-                "createdAt": created_at,
-                "content": {"id": opp, "opp": opp},
-            }
-        )
-
-    combined = notifications + inbox_notifications
-    combined.sort(key=lambda item: item.get("createdAt", ""), reverse=True)
-    return combined[:NOTIFY_PAGE_SIZE]
 
 
 async def notified(request):

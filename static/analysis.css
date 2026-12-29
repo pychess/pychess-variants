@@ -724,3 +724,161 @@ div#ceval { position: relative; }
 @media (max-width: 550px) {
     .analysis-engine-preferences { width: 100%; max-height: 60vh; }
 }
+
+/* Correspondence only. Adapted from lichess-org/lila, ui/analyse/css/_forecast.scss. */
+.sidebar-first .forecast {
+    color: var(--font-color);
+    user-select: none;
+}
+.sidebar-first .forecast-back {
+    display: flex;
+    align-self: center;
+    align-items: center;
+    gap: .35em;
+    margin-top: 2em;
+}
+@media (min-width: 800px) {
+    .sidebar-first .forecast-back {
+        margin-top: 10vh;
+    }
+}
+.forecast-box {
+    border-radius: 4px;
+    background: var(--bg-color0);
+    box-shadow: var(--base-shadow);
+    overflow: hidden;
+}
+.forecast h3 {
+    margin: 0;
+    padding: .5em .7em;
+    font-size: 1em;
+    font-weight: normal;
+    background: linear-gradient(var(--bg-color1), var(--bg-color2));
+}
+.forecast-list {
+    overflow-y: auto;
+    max-height: min(16em, 25vh);
+}
+.forecast-entry, .forecast .forecast-add {
+    border-top: 1px solid var(--border-color);
+}
+.forecast-entry, .forecast-show, .forecast-add, .forecast-play {
+    display: flex;
+    align-items: center;
+    gap: .6em;
+}
+.forecast-show, .forecast-add, .forecast-play {
+    text-align: start;
+    width: 100%;
+    padding: .7em;
+    border: 0;
+    font: inherit;
+    background: transparent;
+    cursor: pointer;
+    color: inherit;
+    transition: background .15s, color .15s;
+}
+.forecast-entry:is(:hover, :focus-within) {
+    background: var(--blue-hover);
+    color: white;
+}
+.forecast-show {
+    min-width: 0;
+    padding-inline-start: 0;
+}
+.forecast-show i {
+    opacity: .5;
+}
+.forecast-moves {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2em;
+    font-weight: normal;
+    overflow-wrap: anywhere;
+}
+.forecast-delete {
+    flex: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    width: 1.5em;
+    height: 1.5em;
+    border-radius: 50%;
+    margin-inline-end: .6em;
+    color: white;
+    background: var(--bad);
+    opacity: .6;
+}
+@media (hover: hover) {
+    .forecast-entry:not(:hover, :focus-within) .forecast-delete {
+        opacity: 0;
+    }
+}
+.forecast-delete:is(:hover, :focus-visible) {
+    opacity: 1;
+}
+.forecast-add:disabled {
+    color: var(--font-color);
+    opacity: .8;
+    cursor: default;
+}
+.forecast-add:not(:disabled) {
+    background: linear-gradient(var(--bg-color1), var(--bg-color2));
+}
+.forecast-add:not(:disabled):hover {
+    background: var(--bg-color2);
+}
+.forecast-add > .icon, .forecast-play > .icon {
+    font-size: 2em;
+    line-height: 1.1;
+}
+.forecast-info {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.5em;
+    height: 1.5em;
+    border-radius: 50%;
+    background: var(--font-color);
+    color: var(--bg-color0);
+    font: bold italic 1.35em/1 Georgia, serif;
+    opacity: .6;
+}
+.forecast-add .icon-plus-square {
+    color: var(--good);
+}
+.forecast-add > span:last-child {
+    font-size: .92em;
+}
+.forecast-add .forecast-moves {
+    margin-top: .2em;
+    opacity: .8;
+}
+.forecast .forecast-play {
+    margin-top: 1.3em;
+    padding: .6em 1em;
+    border-radius: 2px;
+    box-shadow: var(--base-shadow);
+    text-transform: none;
+    font-weight: normal;
+    color: white;
+    background: var(--blue-hover);
+}
+.forecast-play:not(:disabled):hover {
+    background: color-mix(in srgb, var(--blue-hover) 90%, black);
+}
+.forecast-play > span, .forecast-error {
+    display: flex;
+    flex-direction: column;
+}
+.forecast-error {
+    padding: .5em;
+    color: var(--red-text);
+}
+.forecast-error button {
+    color: var(--blue-hover);
+}
+.forecast.loading .forecast-box {
+    opacity: .5;
+}

@@ -10,6 +10,7 @@ from time import monotonic
 from typing import TYPE_CHECKING, Literal, cast
 
 import chushogi
+import forecast
 from broadcast import round_broadcast
 from catalogued.repository import (
     increment_catalogued_variant_game_count,
@@ -56,6 +57,7 @@ from fairy.cwda import CWDA_BY_RANK, cwda_start_fen
 from generate_crosstable import crosstable_score
 from glicko2.glicko2 import Rating, gl2
 from lobby_panels_cache import refresh_lobby_leaderboard_cache
+from notify import clear_corr_move
 from pymongo import ReturnDocument
 from rated_start import can_rate_start, can_rate_variant
 from settings import URI
@@ -621,7 +623,12 @@ class Game:
         await self.app_state.db.game.update_one({"_id": self.id}, {"$set": new_data})
 
     async def play_move(
-        self, move: str, clocks: ClockValues | None = None, ply: int | None = None
+        self,
+        move: str,
+        clocks: ClockValues | None = None,
+        ply: int | None = None,
+        *,
+        defer_corr_notification: bool = False,
     ) -> None:
         if self.server_variant.replay_only or self.armies is not None:
             return
@@ -765,15 +772,10 @@ class Game:
                         previous_fen=previous_fen,
                         previous_ply=previous_ply,
                     )
-                    if self.corr and (not opp_player.bot) and (not opp_player.anon):
-                        corr_notification_san = None if self.fow else san
-                        await opp_player.notify_corr_move(self, corr_notification_san)
-                        self.app_state.push_notifier.enqueue_corr_move(
-                            opp_player,
-                            game_id=self.id,
-                            opponent=cur_player.username,
-                            san=corr_notification_san,
-                        )
+                    if self.corr:
+                        await clear_corr_move(cur_player, self.id)
+                        if not defer_corr_notification:
+                            await self.notify_corr_turn()
                     self.stopwatch.restart()
 
                 if self.simulId is not None:
@@ -795,6 +797,20 @@ class Game:
                 await self.save_game()
                 if self.corr:
                     await opp_player.notify_game_end(self)
+
+    async def notify_corr_turn(self) -> None:
+        player = self.bplayer if self.board.color == BLACK else self.wplayer
+        if player.bot or player.anon:
+            return
+        opponent = self.wplayer if self.board.color == BLACK else self.bplayer
+        san = None if self.fow else self.steps[-1].get("san")
+        try:
+            await player.notify_corr_move(self, san)
+            self.app_state.push_notifier.enqueue_corr_move(
+                player, game_id=self.id, opponent=opponent.username, san=san
+            )
+        except Exception:
+            log.exception("Failed to notify %s of their turn in %s", player.username, self.id)
 
     async def save_move(
         self,
@@ -1033,6 +1049,10 @@ class Game:
             await self.app_state.lobby.lobby_broadcast(response)
 
         self.app_state.schedule_game_cache_removal(self)
+        await forecast.clear(self)
+        if self.corr:
+            await clear_corr_move(self.wplayer, self.id)
+            await clear_corr_move(self.bplayer, self.id)
 
         if (
             self.board.ply < 3
@@ -2361,6 +2381,7 @@ class Game:
         ):
             return
 
+        await forecast.clear(self)
         self.stopwatch.stop()
         turn_player = self.bplayer if self.board.color == BLACK else self.wplayer
         plies = 2 if requester.username == turn_player.username else 1
@@ -2405,6 +2426,9 @@ class Game:
         self.lastmove = self.board.move_stack[-1] if self.board.move_stack else None
         self.check = self.board.is_checked()
         await self.save_takeback_state()
+        if self.corr:
+            await clear_corr_move(self.wplayer, self.id)
+            await clear_corr_move(self.bplayer, self.id)
         self.last_server_clock = monotonic()
         self.restart_elapsed_ms = 0
         self.stopwatch.restart()

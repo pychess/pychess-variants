@@ -160,6 +160,8 @@ export type PyChessModel = {
     chess960: string;
     rated: string;
     corr: string;
+    forecast?: { onMyTurn: boolean; lines: string[][] };
+    forecastCount?: number;
     level: number;
     gameId: string;
     gameCategory: string;

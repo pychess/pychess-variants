@@ -52,6 +52,7 @@ export abstract class GameController extends ChessgroundController implements Ch
     aiLevel: number;
     rated: string;
     corr: boolean;
+    forecastCount?: number;
 
     base: number;
     inc: number;
@@ -173,6 +174,7 @@ export abstract class GameController extends ChessgroundController implements Ch
         this.brating = model['brating'];
         this.rated = model['rated'];
         this.corr = model['corr'] === 'True';
+        this.forecastCount = model.forecastCount;
         this.mirrorBoard = false;
         this.aliceSplitBoards = false;
 

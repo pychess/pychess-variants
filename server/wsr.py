@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
 import aiohttp_session
+import forecast
 import game
 from aiohttp import web
 from aiohttp.web_ws import WebSocketResponse
@@ -1158,7 +1159,15 @@ async def handle_takeback(ws: WebSocketResponse, user: User, game: game.Game) ->
         await game.takeback(offerer)
         board_response = game.get_board(full=True)
         board_response["takeback"] = True
-        await round_broadcast(game, board_response, full=True)
+        if forecast.available(game):
+            for player in game.non_bot_players:
+                personal_board = board_response.copy()
+                if forecast.allowed(game, player):
+                    personal_board["forecastCount"] = 0
+                await player.send_game_message(game.id, personal_board)
+            await round_broadcast(game, board_response)
+        else:
+            await round_broadcast(game, board_response, full=True)
 
 
 async def handle_reject_takeback(user: User, game: game.Game) -> None:

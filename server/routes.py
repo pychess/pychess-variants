@@ -499,6 +499,7 @@ get_routes: tuple[RouteDef, ...] = (
 )
 
 post_routes: tuple[RouteDef, ...] = (
+    (r"/corranalysis/{gameId:\w{8}}/forecasts", analysis.save_forecasts),
     ("/oauth/consent", oauth_provider.decide_consent),
     ("/api/token", oauth_provider.token),
     ("/account/engines/token/create", account_engine_token_create),

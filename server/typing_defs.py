@@ -284,6 +284,8 @@ class GameBoardResponse(TypedDict):
     check: bool
     ply: int
     positionId: NotRequired[str]
+    forecastCount: NotRequired[int]
+    forecastPending: NotRequired[bool]
     clocks: ClockValues
     byo: list[int] | str
     pgn: str
@@ -645,6 +647,8 @@ class ViewContext(TypedDict, total=False):
     can_message: bool
     can_challenge: bool
     profile_system: bool
+    forecast: str
+    forecast_count: int
     corr_games: str
     simul_games: str
     simulhost: bool

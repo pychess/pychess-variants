@@ -1,7 +1,9 @@
 from typing import TYPE_CHECKING
 
 import aiohttp_jinja2
+import forecast
 from aiohttp import web
+from game import Game
 from json_utils import json_dumps
 from pychess_global_app_state_utils import get_app_state
 from simul.simuls import load_simul
@@ -15,9 +17,6 @@ from views import (
     add_game_context,
     get_user_context,
 )
-
-if TYPE_CHECKING:
-    from game import Game
 
 
 @aiohttp_jinja2.template("index.html")
@@ -55,6 +54,8 @@ async def round_view(request: web.Request) -> ViewContext:
 
     if game.corr and user.username in (game.wplayer.username, game.bplayer.username):
         await add_corr_games_context(app_state, user, context)
+        if isinstance(game, Game) and forecast.allowed(game, user):
+            context["forecast_count"] = len(await forecast.load(game, user))
 
     simul_id: str | None = None
     if not game.server_variant.two_boards:

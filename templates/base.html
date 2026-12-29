@@ -97,6 +97,8 @@
                                 data-ply="{{ ply }}"
                                 data-initialfen="{{ initialFen}}"
                                 data-ct="{{ ct }}"
+                                {% if forecast is defined %}data-forecast="{{ forecast }}"{% endif %}
+                                {% if forecast_count is defined %}data-forecast-count="{{ forecast_count }}"{% endif %}
                                 data-board="{{ board }}"
                                 data-date="{{ date }}"
                                 data-result="{{ result }}"

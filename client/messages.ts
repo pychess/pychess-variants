@@ -95,6 +95,8 @@ export interface MsgBoard {
     fen: string;
     ply: number;
     positionId?: string;
+    forecastCount?: number;
+    forecastPending?: boolean;
     lastMove: string;
     bikjang: boolean;
     check: boolean;
