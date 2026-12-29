@@ -57,6 +57,7 @@ from fairy.cwda import CWDA_BY_RANK, cwda_start_fen
 from generate_crosstable import crosstable_score
 from glicko2.glicko2 import Rating, gl2
 from lobby_panels_cache import refresh_lobby_leaderboard_cache
+from notify import clear_corr_move
 from pymongo import ReturnDocument
 from rated_start import can_rate_start, can_rate_variant
 from settings import URI
@@ -771,8 +772,10 @@ class Game:
                         previous_fen=previous_fen,
                         previous_ply=previous_ply,
                     )
-                    if self.corr and not defer_corr_notification:
-                        await self.notify_corr_turn()
+                    if self.corr:
+                        await clear_corr_move(cur_player, self.id)
+                        if not defer_corr_notification:
+                            await self.notify_corr_turn()
                     self.stopwatch.restart()
 
                 if self.simulId is not None:
@@ -1044,6 +1047,9 @@ class Game:
 
         self.app_state.schedule_game_cache_removal(self)
         await forecast.clear(self)
+        if self.corr:
+            await clear_corr_move(self.wplayer, self.id)
+            await clear_corr_move(self.bplayer, self.id)
 
         if (
             self.board.ply < 3

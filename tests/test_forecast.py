@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from unittest.mock import patch
 
 import forecast
@@ -10,7 +11,7 @@ from mongomock_motor import AsyncMongoMockClient
 from newid import id8
 from pychess_global_app_state_utils import get_app_state
 from user import User
-from utils import insert_game_to_db, load_game, play_move
+from utils import insert_game_to_db, load_game, notification_items_for_user, play_move
 
 from server import make_app
 
@@ -46,6 +47,73 @@ class ForecastTests(AioHTTPTestCase):
         async with self.game.move_lock:
             player = self.game.get_player_at(self.game.board.color, self.game.board)
             await play_move(self.state, player, self.game, move)
+
+    async def test_turn_alert_expires_on_reply_before_the_next_conditional_turn(self):
+        # White's saved moves each leave Black a real decision. Only the most
+        # recent unanswered move should remain in the bell, including after reload.
+        await self.move("e2e4")
+        self.assertEqual(await self.post(self.white, [["e7e5", "g1f3", "b8c6", "f1c4"]]), 200)
+        tabs = [asyncio.Queue(maxsize=1), asyncio.Queue(maxsize=1)]
+        self.black.notify_channels.update(tabs)
+        await self.move("e7e5")
+        for tab in tabs:
+            alerts = json.loads(tab.get_nowait())
+            self.assertEqual([item["content"]["san"] for item in alerts], ["Nf3"])
+        self.assertFalse(self.white.notifications)
+        await self.move("b8c6")
+        self.assertEqual(self.game.ply, 5)
+        for tab in tabs:
+            alerts = json.loads(tab.get_nowait())
+            self.assertEqual([item["content"]["san"] for item in alerts], ["Bc4"])
+        self.black.notifications = None
+        alerts = await notification_items_for_user(self.state, self.black)
+        self.assertEqual([item["content"]["san"] for item in alerts], ["Bc4"])
+        await self.move("g8f6")
+        for tab in tabs:
+            self.assertEqual(json.loads(tab.get_nowait()), [])
+        self.assertEqual(
+            await self.state.db.notify.count_documents({"notifies": self.black.username}), 0
+        )
+
+    async def test_new_turn_replaces_only_unread_alerts_for_this_game(self):
+        await self.move("e2e4")
+        await self.black.notified()
+        await self.black.notify_corr_move(self.game, "older")
+        other = Game(self.state, id8(), "chess", "", self.white, self.black, corr=True)
+        self.state.games[other.id] = other
+        await self.black.notify_corr_move(other, "d4")
+        await self.black.notify_corr_move(self.game, "latest")
+        self.assertEqual(
+            [item["content"]["san"] for item in self.black.notifications if not item["read"]],
+            ["d4", "latest"],
+        )
+        await self.state.db.inbox_thread.insert_one(
+            {"users": ["bob", "charlie"], "lastMsg": {"user": "charlie"}}
+        )
+        tab = asyncio.Queue()
+        self.black.notify_channels.add(tab)
+        await self.move("e7e5")
+        alerts = json.loads(tab.get_nowait())
+        self.assertEqual({item["type"] for item in alerts}, {"corrMove", "inboxMsg"})
+        self.assertEqual(
+            {item["content"]["san"]: item["read"] for item in alerts if item["type"] == "corrMove"},
+            {"e4": True, "d4": False},
+        )
+        self.black.notifications = None
+        reloaded = await notification_items_for_user(self.state, self.black)
+        self.assertEqual(
+            {item["content"]["id"] for item in reloaded}, {self.game.id, other.id, "charlie"}
+        )
+        self.assertEqual(len(reloaded), 3)
+        await other.cancel_clocks_for_eviction()
+
+    async def test_game_end_expires_an_unanswered_turn_alert(self):
+        await self.move("e2e4")
+        self.assertEqual(self.black.notifications[-1]["type"], "corrMove")
+        await self.game.game_ended(self.black, "resign")
+        self.assertFalse(self.black.notifications)
+        self.assertEqual(self.white.notifications[-1]["type"], "gameEnd")
+        self.assertEqual(await self.state.db.notify.count_documents({"type": "corrMove"}), 0)
 
     async def test_storage_failure_is_not_reported_as_a_saved_plan(self):
         with (
