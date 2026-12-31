@@ -1,13 +1,15 @@
 import { describe, expect, test } from '@jest/globals';
 import type { AnalysisController } from '../client/analysis/analysisCtrl';
-import { candidateLine, collides, forecastExtension } from '../client/analysis/forecast';
+import { candidateLine, chuFourfold, collides, forecastExtension } from '../client/analysis/forecast';
 import {
     addOrSelectChild,
     createAnalysisTree,
     getNodeList,
+    mainlinePathAtPly,
     nodeAtPath,
     promoteNodePath,
 } from '../client/analysis/analysisTree';
+import { ChuShogiClientBoard } from '../client/chushogi';
 import type { Step } from '../client/messages';
 import type { PyChessModel } from '../client/types';
 
@@ -69,6 +71,24 @@ describe('correspondence analysis', () => {
             document.body.innerHTML = '';
             globalThis.EventSource = original;
         }
+    });
+
+    test('Chu Shogi repetition counts the played history and the selected branch, including lion restrictions', () => {
+        const fen = '10k1/2r9/12/12/12/12/12/12/12/12/9R2/1K10 w - 1';
+        const cycle = ['j2j3', 'c11c10', 'j3j2', 'c10c11'];
+        const board = new ChuShogiClientBoard(fen);
+        const steps = [{ ...step(''), fen }];
+        for (const move of [...cycle, ...cycle, ...cycle]) {
+            expect(board.push(move)).toBe(true);
+            steps.push({ ...step(move), fen: board.fen() });
+        }
+        const tree = createAnalysisTree(steps);
+        const path = getNodeList(tree, mainlinePathAtPly(tree, steps.length - 1));
+        expect(chuFourfold(path.slice(0, -1))).toBe(false);
+        expect(chuFourfold(path)).toBe(true);
+        const last = path[path.length - 1];
+        last.step.fen = last.step.fen.replace(' w - ', ' w c11 ');
+        expect(chuFourfold(path)).toBe(false);
     });
 
     test('an earlier variation cannot be saved even after promotion to the main line', () => {

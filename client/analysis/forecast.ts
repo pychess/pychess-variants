@@ -31,6 +31,22 @@ export function collides(a: Line, b: Line, onMyTurn: boolean): boolean {
     return true;
 }
 
+// The local Chu Shogi board starts from a FEN on each navigation. The server
+// counts the whole game, including the side to move and the lion-capture restriction.
+export function chuFourfold(path: AnalysisTreeNode[]): boolean {
+    if (path.length < 4) return false;
+    // Only the final field, the SFEN ply counter, changes on each occurrence.
+    const key = (fen: string) => fen.slice(0, fen.lastIndexOf(' '));
+    const current = key(path[path.length - 1].step.fen);
+    let count = 0;
+    for (const node of path) {
+        if (key(node.step.fen) !== current) continue;
+        count++;
+        if (count === 4) return true;
+    }
+    return false;
+}
+
 export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory | undefined {
     const config = model.forecast;
     const board = model.board;
@@ -160,6 +176,12 @@ export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory
             );
         }
 
+        function atFourfold(path?: AnalysisTreeNode[]): boolean {
+            if (!chu || !root) return false;
+            const active = path ?? ctrl.getTreeNodeList().slice(0, ctrl.ply + 1);
+            return active[root.ply] === root && chuFourfold(active);
+        }
+
         function render(): VNode[] {
             if (!root || ctrl.status >= 0) return [];
             const path = ctrl.getTreeNodeList().slice(0, ctrl.ply + 1);
@@ -242,6 +264,9 @@ export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory
                               ],
                           )
                         : '',
+                    atFourfold(path)
+                        ? h('div.forecast-end', { attrs: { role: 'status' } }, _('Fourfold repetition'))
+                        : '',
                     error
                         ? h('div.forecast-error', { attrs: { role: 'alert' } }, [
                               error,
@@ -258,6 +283,8 @@ export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory
 
         return {
             preserveLineNavigation: true,
+            boardInput: chu ? ({ turnColor }) => (atFourfold() ? false : turnColor) : undefined,
+            beforeMoveApplied: chu ? () => !atFourfold() : undefined,
             onDestroy: subscription.close,
             onInitialBoardLoaded: initialize,
             onPositionChanged: redraw,

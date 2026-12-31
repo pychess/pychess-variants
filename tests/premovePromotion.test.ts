@@ -79,6 +79,7 @@ function controller(fen = promotionFen, variant = 'chess', engineVariant = varia
     const hooks = ctrl as unknown as {
         setPremove(orig: cg.Orig, dest: cg.Key, meta?: cg.SetPremoveMetadata): void;
         unsetPremove(): void;
+        bindChuSteps(el: HTMLElement): void;
         onUserMove(orig: cg.Key, dest: cg.Key, meta: cg.MoveMetadata): void;
         onUserDrop(piece: cg.Piece, dest: cg.Key, meta: cg.MoveMetadata): void;
     };
@@ -111,6 +112,7 @@ function controller(fen = promotionFen, variant = 'chess', engineVariant = varia
     ctrl.promotion = new PromotionInput(ctrl);
     ctrl.duck = new DuckInput(ctrl);
     ctrl.arrowing = new ArrowingInput(ctrl);
+    if (chu) hooks.bindChuSteps(el);
     controllers.push(ctrl);
     return { ctrl, sent, el };
 }
@@ -155,6 +157,24 @@ describe('promotion premoves', () => {
         expect(sent).toEqual([]);
         await reply(ctrl, 'b12b11');
         expect(sent).toEqual([{ move: 'a8a9+', premove: true }]);
+    });
+
+    test.each([
+        ['e7', 'd6d7e7'],
+        ['d6', 'd6d7d6'],
+    ] as const)('sends both lion steps ending at %s as the single move %s', async (end, move) => {
+        const { ctrl, sent } = controller('1r9k/12/12/12/12/3pp7/3N8/12/12/12/12/K11 w - 1', 'chushogi');
+        ctrl.turnColor = 'white';
+        ctrl.chessground.set({ turnColor: ctrl.turnColor });
+        ctrl.setDests();
+        ctrl.chessground.selectSquare('d6');
+        ctrl.chessground.selectSquare('d7');
+        await flushCallbacks();
+        expect(sent).toEqual([]);
+        expect(ctrl.chessground.state.movable.dests?.get('d7')).toContain(end);
+        ctrl.chessground.selectSquare(end);
+        await flushCallbacks();
+        expect(sent).toEqual([{ move, premove: false }]);
     });
 
     test('plays a queued Chu Shogi lion step as one complete move', async () => {
