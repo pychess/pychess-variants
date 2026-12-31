@@ -1,12 +1,11 @@
 import type { PyChessModel } from '../types';
-import { VARIANTS, variantAllowsComputerAnalysis, variantAllowsServerAnalysis } from '../variants';
+import { variantAllowsComputerAnalysis, variantAllowsServerAnalysis } from '../variants';
 
 export type AnalysisMode = 'standalone' | 'game' | 'puzzle' | 'embed' | 'study';
 
 export type AnalysisCapabilities = {
     resizableCharts: boolean;
     localAnalysisAllowed: boolean;
-    editableTree: boolean;
     gamePanels: boolean;
     roundChat: boolean;
     engineTools: boolean;
@@ -36,7 +35,6 @@ export function analysisContext(model: PyChessModel): AnalysisContext {
     const practiceLearner = model.study?.practice != null;
     const analysisBoard = model.gameId === '' && !puzzle;
     const ongoing = model.status <= -1;
-    const replayOnly = VARIANTS[model.variant]?.replayOnly ?? false;
     const computerAnalysis = variantAllowsComputerAnalysis(model.variant);
     const serverAnalysis = variantAllowsServerAnalysis(model.variant);
 
@@ -62,8 +60,6 @@ export function analysisContext(model: PyChessModel): AnalysisContext {
             // behavior; later modes such as Study can extend this vocabulary cleanly.
             resizableCharts: !embed && !practiceLearner,
             localAnalysisAllowed: !ongoing && studyComputerAllowed && computerAnalysis,
-            editableTree:
-                !embed && !replayOnly && (model.forecast !== undefined || (!ongoing && model.variant !== 'chushogi')),
             gamePanels: !analysisBoard && !embed && !ongoing,
             roundChat: !analysisBoard && !embed && !puzzle && !ongoing,
             engineTools: !embed && !ongoing && computerAnalysis,

@@ -29,12 +29,10 @@ describe('analysis context', () => {
         });
     });
 
-    test('Chu Shogi correspondence planning enables variations while keeping engine features off', () => {
+    test('Chu Shogi correspondence planning keeps engine features off', () => {
         const game = model({ variant: 'chushogi', status: -1 });
-        expect(analysisContext(game).capabilities.editableTree).toBe(false);
         const plan = analysisContext({ ...game, forecast: { onMyTurn: false, lines: [] } });
         expect(plan.capabilities).toMatchObject({
-            editableTree: true,
             engineTools: false,
             localAnalysisAllowed: false,
             serverAnalysisRequest: false,
@@ -52,13 +50,12 @@ describe('analysis context', () => {
         expect(analysisContext(model({ variant: 'chushogi', status: -1 })).capabilities.serverAnalysisRequest).toBe(false);
     });
 
-    test('replay-only variants retain navigation but disable editing and all engine capabilities', () => {
+    test('replay-only variants retain navigation and disable engine analysis', () => {
         VARIANTS.chain_replay_context = { ...VARIANTS.chess, replayOnly: true };
         try {
             const context = analysisContext(model({ variant: 'chain_replay_context' }));
             expect(context.capabilities).toMatchObject({
                 localAnalysisAllowed: false,
-                editableTree: false,
                 engineTools: false,
                 positionEvaluation: false,
                 serverAnalysisRequest: false,
@@ -81,7 +78,6 @@ describe('analysis context', () => {
         expect(context.capabilities).toEqual({
             resizableCharts: true,
             localAnalysisAllowed: true,
-            editableTree: true,
             gamePanels: false,
             roundChat: false,
             engineTools: true,
@@ -105,13 +101,12 @@ describe('analysis context', () => {
         expect(context.capabilities.serverAnalysisRequest).toBe(true);
     });
 
-    test('embed keeps its legacy socket and local-analysis eligibility but no editing chrome', () => {
+    test('embed keeps its socket and local analysis eligibility with engine tools and tabs hidden', () => {
         const context = analysisContext(model({ embed: true }));
 
         expect(context.mode).toBe('embed');
         expect(context.capabilities.usesRoundSocket).toBe(true);
         expect(context.capabilities.localAnalysisAllowed).toBe(true);
-        expect(context.capabilities.editableTree).toBe(false);
         expect(context.capabilities.resizableCharts).toBe(false);
         expect(context.capabilities.engineTools).toBe(false);
         expect(context.capabilities.analysisTabs).toBe(false);
@@ -124,12 +119,11 @@ describe('analysis context', () => {
         expect(context.analysisBoard).toBe(false);
         expect(context.capabilities.usesRoundSocket).toBe(false);
         expect(context.capabilities.engineTools).toBe(true);
-        expect(context.capabilities.editableTree).toBe(true);
         expect(context.capabilities.positionMetadata).toBe(false);
         expect(context.capabilities.evalCharts).toBe(false);
     });
 
-    test('study is a persisted editable analysis mode without the round socket', () => {
+    test('study is a persisted analysis mode without the round socket', () => {
         const context = analysisContext(
             model({
                 gameId: '',
@@ -174,7 +168,6 @@ describe('analysis context', () => {
 
         expect(context.mode).toBe('study');
         expect(context.analysisBoard).toBe(true);
-        expect(context.capabilities.editableTree).toBe(true);
         expect(context.capabilities.usesRoundSocket).toBe(false);
         expect(context.capabilities.serverAnalysisRequest).toBe(false);
         expect(context.capabilities.engineTools).toBe(true);
@@ -221,7 +214,6 @@ describe('analysis context', () => {
 
             expect(context.ongoing).toBe(true);
             expect(context.capabilities.localAnalysisAllowed).toBe(false);
-            expect(context.capabilities.editableTree).toBe(false);
             expect(context.capabilities.gamePanels).toBe(false);
             expect(context.capabilities.roundChat).toBe(false);
             expect(context.capabilities.engineTools).toBe(false);
