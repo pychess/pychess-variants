@@ -1,5 +1,6 @@
 // Conditional premoves adapted from lichess-org/lila, ui/analyse/src/forecast.
 import { h, type VNode } from 'snabbdom';
+import { ChuShogiClientBoard } from '../chushogi';
 import { _, ngettext } from '../i18n';
 import type { Step } from '../messages';
 import { patch } from '../document';
@@ -36,7 +37,10 @@ export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory
     if (!config || typeof board === 'string' || !board.positionId) return;
     const { onMyTurn, lines: initialLines } = config;
     const { ply, positionId, fen } = board;
-    const start = Number(fen.split(' ').pop()) || 1;
+    const chu = model.variant === 'chushogi';
+    // Chu Shogi increments the SFEN counter every ply.
+    const counter = Number(fen.split(' ').pop()) || 1;
+    const start = chu ? Math.ceil(counter / 2) : counter;
     const offset = fen.split(' ')[1] === 'b' ? 1 : 0;
     return ctrl => {
         let previous = initialLines;
@@ -72,7 +76,9 @@ export function forecastExtension(model: PyChessModel): AnalysisExtensionFactory
                 return;
             }
             if (previous.length) {
-                const replay = new ctrl.ffish.Board(ctrl.engineVariant, fen, ctrl.chess960);
+                const replay = chu
+                    ? new ChuShogiClientBoard(fen)
+                    : new ctrl.ffish.Board(ctrl.engineVariant, fen, ctrl.chess960);
                 try {
                     lines = previous.map(line => {
                         replay.setFen(fen);

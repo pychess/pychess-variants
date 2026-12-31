@@ -9,12 +9,13 @@ import { _ } from './i18n';
 import { patch } from './document';
 import { alertDialog } from './alertDialog';
 import { Step, MsgChat, MsgFullChat, MsgSpectators, MsgShutdown, MsgGameNotFound } from './messages';
-import { adjacent, uci2LastMove, moveDests, cg2uci, capturedRole, UCIMove } from './chess';
+import { adjacent, uci2LastMove, uci2cg, moveDests, cg2uci, capturedRole, UCIMove } from './chess';
 import { InputType } from '@/input/input';
 import { GatingInput } from './input/gating';
 import { PromotionInput } from './input/promotion';
 import { DuckInput } from './input/duck';
 import { ArrowingInput } from './input/arrowing';
+import { ChuShogiClientBoard } from './chushogi';
 import { ChessgroundController } from './cgCtrl';
 import { BoardName, JSONObject, PyChessModel } from './types';
 import { updateCount, updatePoint } from './info';
@@ -666,10 +667,73 @@ export abstract class GameController extends ChessgroundController implements Ch
         };
     };
 
+    private chuStepsEnabled = false;
+
+    protected bindChuSteps(el: HTMLElement) {
+        if (!(this.ffishBoard instanceof ChuShogiClientBoard)) return;
+        this.chuStepsEnabled = true;
+        // Handle a click on the lion before Chessground ends the drag at document level.
+        el.addEventListener('mouseup', e => {
+            if (e.button === 0) this.onChuSecondStepRelease([e.clientX, e.clientY]);
+        });
+        el.addEventListener('touchend', e => {
+            const touch = e.changedTouches[0];
+            if (touch) this.onChuSecondStepRelease([touch.clientX, touch.clientY]);
+        });
+    }
+
+    protected chuFirstStep?: { origin: cg.Key; middle: cg.Key; secondDests: cg.Key[]; finish?: cg.MoveMetadata };
+
+    private onChuSecondStepRelease(pos: cg.NumberPair) {
+        const step = this.chuFirstStep;
+        if (
+            step?.finish &&
+            this.chessground.state.draggable.current?.orig === step.middle &&
+            this.chessground.getKeyAtDomPos(pos) === step.middle
+        ) {
+            this.chuFirstStep = undefined;
+            this.chessground.cancelMove();
+            this.chessground.set({ movable: { dests: new Map() } });
+            this.sendMove(step.origin, step.middle, '', step.finish);
+        }
+    }
+
+    private handleChuStep(orig: cg.Key, dest: cg.Key, meta: cg.MoveMetadata): boolean {
+        const firstStep = this.chuFirstStep;
+        if (firstStep) {
+            this.chuFirstStep = undefined;
+            this.chessground.set({ movable: { dests: new Map() } });
+            this.sendMove(firstStep.origin, firstStep.middle, dest, meta);
+            return true;
+        }
+
+        const prefix = orig + dest;
+        const legal = this.currentLegalMoves().map(uci2cg);
+        const remaining = legal.filter(move => move.startsWith(prefix) && move.length === 6);
+        if (!remaining.length) {
+            return false;
+        }
+
+        const canFinish = legal.includes(prefix);
+        const secondDests = remaining.map(move => move.slice(4) as cg.Key);
+        this.chuFirstStep = { origin: orig, middle: dest, secondDests, finish: canFinish ? meta : undefined };
+        this.chessground.set({
+            turnColor: this.turnColor,
+            movable: { color: this.turnColor, dests: new Map([[dest, secondDests]]) },
+        });
+        this.chessground.selectSquare(dest);
+        return true;
+    }
+
     protected onSelect = () => {
         let lastTime = performance.now();
         let lastKey: cg.Key | undefined;
         return (key: cg.Key) => {
+            const step = this.chuFirstStep;
+            if (step && key !== step.middle && !step.secondDests.includes(key)) {
+                this.goPly(this.ply);
+                return;
+            }
             if (this.arrowing.inputState === 'move') {
                 this.arrowing.onSelect(key);
                 return;
@@ -743,6 +807,7 @@ export abstract class GameController extends ChessgroundController implements Ch
      * Custom variant-specific logic to be triggered on move and alter state of board/pocket depending on variant rules.
      */
     protected onUserMove(orig: cg.Key, dest: cg.Key, meta: cg.MoveMetadata) {
+        if (this.chuStepsEnabled && !meta.premove && this.handleChuStep(orig, dest, meta)) return;
         if (this.duck.inputState === 'move') {
             this.duck.finish(dest);
             return;

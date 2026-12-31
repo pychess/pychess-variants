@@ -29,6 +29,18 @@ describe('analysis context', () => {
         });
     });
 
+    test('Chu Shogi correspondence planning enables variations while keeping engine features off', () => {
+        const game = model({ variant: 'chushogi', status: -1 });
+        expect(analysisContext(game).capabilities.editableTree).toBe(false);
+        const plan = analysisContext({ ...game, forecast: { onMyTurn: false, lines: [] } });
+        expect(plan.capabilities).toMatchObject({
+            editableTree: true,
+            engineTools: false,
+            localAnalysisAllowed: false,
+            serverAnalysisRequest: false,
+        });
+    });
+
     test('Chu Shogi reviews use Minase on the server only', () => {
         expect(analysisContext(model({ variant: 'chushogi' })).capabilities).toMatchObject({
             localAnalysisAllowed: false,

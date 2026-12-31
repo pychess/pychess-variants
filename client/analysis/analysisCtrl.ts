@@ -179,6 +179,7 @@ export class AnalysisController extends GameController {
             document.getElementById('pocket1') as HTMLElement,
             '',
         );
+        if (model.forecast) this.bindChuSteps(el);
         this.analysisContext = analysisContext(model);
         this.externalAllowed =
             !model.study?.practice &&
@@ -1992,6 +1993,7 @@ export class AnalysisController extends GameController {
             if (!node) return;
 
             const step = node.step;
+            this.chuFirstStep = undefined;
             const lastMove = uci2LastMove(step.move);
             let capture = false;
             if (lastMove) {

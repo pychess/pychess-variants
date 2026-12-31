@@ -1,4 +1,5 @@
 import { describe, expect, test } from '@jest/globals';
+import type { AnalysisController } from '../client/analysis/analysisCtrl';
 import { candidateLine, collides, forecastExtension } from '../client/analysis/forecast';
 import {
     addOrSelectChild,
@@ -19,6 +20,55 @@ describe('correspondence analysis', () => {
         const model = { board: { positionId: 'live', fen: 'start w - - 0 1' } } as PyChessModel;
         expect(forecastExtension(model)).toBeUndefined();
         expect(forecastExtension({ ...model, forecast: { onMyTurn: true, lines: [] } })).toBeDefined();
+    });
+
+    test('saved Chu Shogi branches replay from the same root with complete lion moves', () => {
+        const fen = '1r9k/12/12/12/12/3pp7/3N8/12/12/12/12/K11 w - 5';
+        const lines = [
+            ['d6d7e7', 'b12b11'],
+            ['d6d7d6', 'e7e6'],
+        ];
+        const model = {
+            variant: 'chushogi',
+            board: { ply: 0, positionId: 'live', fen },
+            forecast: { onMyTurn: false, lines },
+        } as PyChessModel;
+        const tree = createAnalysisTree([{ ...step(''), fen }]);
+        let selected = '';
+        const ctrl = {
+            analysisTree: tree,
+            status: -1,
+            ply: 0,
+            variant: { ui: {} },
+            getTreeNodeList: () => [tree.root],
+            activateTreePath: (path: string) => {
+                selected = path;
+            },
+        } as unknown as AnalysisController;
+        const original = globalThis.EventSource;
+        globalThis.EventSource = class {
+            close() {}
+        } as unknown as typeof EventSource;
+        document.body.innerHTML = '<div id="forecast"></div>';
+        const extension = forecastExtension(model)!(ctrl);
+        try {
+            extension.onInitialBoardLoaded!();
+            const buttons = document.querySelectorAll<HTMLButtonElement>('.forecast-show');
+            expect(buttons).toHaveLength(2);
+            for (const [i, button] of buttons.entries()) {
+                expect(button.textContent).toMatch(/^3\. /);
+                button.click();
+                expect(
+                    getNodeList(tree, selected)
+                        .slice(1)
+                        .map(n => n.step.move),
+                ).toEqual(lines[i]);
+            }
+        } finally {
+            extension.onDestroy?.();
+            document.body.innerHTML = '';
+            globalThis.EventSource = original;
+        }
     });
 
     test('an earlier variation cannot be saved even after promotion to the main line', () => {
