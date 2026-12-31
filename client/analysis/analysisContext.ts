@@ -62,7 +62,8 @@ export function analysisContext(model: PyChessModel): AnalysisContext {
             // behavior; later modes such as Study can extend this vocabulary cleanly.
             resizableCharts: !embed && !practiceLearner,
             localAnalysisAllowed: !ongoing && studyComputerAllowed && computerAnalysis,
-            editableTree: !ongoing && !embed && !replayOnly && model.variant !== 'chushogi',
+            editableTree:
+                !embed && !replayOnly && (model.forecast !== undefined || (!ongoing && model.variant !== 'chushogi')),
             gamePanels: !analysisBoard && !embed && !ongoing,
             roundChat: !analysisBoard && !embed && !puzzle && !ongoing,
             engineTools: !embed && !ongoing && computerAnalysis,

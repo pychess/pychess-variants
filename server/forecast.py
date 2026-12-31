@@ -29,7 +29,6 @@ def available(game: Game) -> bool:
         and not game.server_variant.two_boards
         and not game.server_variant.hidden_info
         and not game.server_variant.replay_only
-        and game.variant != "chushogi"
         and game.armies is None
         and not getattr(game, "bsetup", False)
         and not getattr(game, "wsetup", False)
@@ -45,18 +44,8 @@ async def validate(game: Game, lines: object, play: str | None) -> Lines:
     """Validate each distinct prefix once, using a snapshot independent of the live game."""
     if not isinstance(lines, list) or len(lines) > MAX_LINES:
         raise ValueError
-    board = copy(game.board)
-    board.move_stack = game.board.move_stack.copy()
-    if play is not None:
-        if play not in game.legal_moves:
-            raise ValueError
-        board.push(play)
-
-    positions = {(): board}
     replies: dict[tuple[str, ...], str] = {}
     plans: Lines = []
-    # Engine costs vary by variant and history. Share the event loop even on a single long line.
-    deadline = monotonic() + VALIDATION_SLICE_SECONDS
     for line in lines:
         if not isinstance(line, list) or not 2 <= len(line) <= MAX_PLIES or len(line) % 2:
             raise ValueError
@@ -66,6 +55,26 @@ async def validate(game: Game, lines: object, play: str | None) -> Lines:
                 raise ValueError
             if i % 2 and replies.setdefault(prefix, move) != move:
                 raise ValueError
+            prefix = (*prefix, move)
+        plans.append(line)
+    if not plans and play is None:
+        return plans
+    if game.variant == "chushogi":
+        await _validate_chu(game, plans, play)
+        return plans
+    if play is not None and play not in game.legal_moves:
+        raise ValueError
+
+    board = copy(game.board)
+    board.move_stack = game.board.move_stack.copy()
+    if play is not None:
+        board.push(play)
+    positions = {(): board}
+    # Engine costs vary by variant and history. Share the event loop even on a single long line.
+    deadline = monotonic() + VALIDATION_SLICE_SECONDS
+    for line in plans:
+        prefix = ()
+        for move in line:
             parent = positions[prefix]
             prefix = (*prefix, move)
             if prefix in positions:
@@ -79,8 +88,43 @@ async def validate(game: Game, lines: object, play: str | None) -> Lines:
             if monotonic() >= deadline:
                 await asyncio.sleep(0)
                 deadline = monotonic() + VALIDATION_SLICE_SECONDS
-        plans.append(line)
     return plans
+
+
+async def _validate_chu(game: Game, plans: Lines, play: str | None) -> None:
+    # Capture the live engine and its repetition history before the first yield.
+    board, pending = game.board.chushogi_snapshot()
+    deadline = monotonic() + VALIDATION_SLICE_SECONDS
+
+    async def push(move: str) -> None:
+        nonlocal deadline
+        # The engine accepts both USI and UCI. Saved replies match the round's exact UCI.
+        if board.push(move).uci() != move:
+            raise ValueError
+        if monotonic() >= deadline:
+            await asyncio.sleep(0)
+            deadline = monotonic() + VALIDATION_SLICE_SECONDS
+
+    # A lazily restored game may still have moves to sync. Replay just those in slices.
+    for move in pending:
+        await push(move)
+    if play is not None:
+        await push(play)
+
+    # Sorted branches share prefixes. Undo only the previous branch's suffix
+    # on this private board, preserving the player's original display order.
+    previous: list[str] = []
+    for line in sorted(plans):
+        shared = 0
+        for old_move, new_move in zip(previous, line):
+            if old_move != new_move:
+                break
+            shared += 1
+        for _ in range(len(previous) - shared):
+            board.pop()
+        for move in line[shared:]:
+            await push(move)
+        previous = line
 
 
 def key(game: Game, player: User) -> str:

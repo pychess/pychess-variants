@@ -19,7 +19,7 @@ import { sound } from './sound';
 import { redirectFirst } from './tournamentAlerts';
 import { cwdaEngineVariant, fogFen } from './variants';
 import { armySetupView } from './armySetup';
-import { WHITE, BLACK, uci2LastMove, uci2cg, getCounting, isHandicap } from './chess';
+import { WHITE, BLACK, uci2LastMove, getCounting, isHandicap } from './chess';
 import { crosstableView } from './crosstable';
 import { chatMessage, chatView } from './chat';
 import { createMovelistButtons, updateMovelist, updateResult, selectMove } from './movelist';
@@ -248,7 +248,6 @@ export class RoundController extends GameController {
                 events: { move: this.onMove() },
             });
         } else {
-            const onSelect = this.onSelect();
             this.chessground.set({
                 movable: {
                     free: false,
@@ -270,24 +269,10 @@ export class RoundController extends GameController {
                 events: {
                     move: this.onMove(),
                     dropNewPiece: this.onDrop(),
-                    select: key => {
-                        const step = this.chuFirstStep;
-                        if (step && key !== step.middle && !step.secondDests.includes(key)) {
-                            this.goPly(this.ply);
-                        } else onSelect(key);
-                    },
+                    select: this.onSelect(),
                 },
             });
-            if (this.variant.name === 'chushogi') {
-                // Handle a click on the lion before Chessground ends the drag at document level.
-                el.addEventListener('mouseup', e => {
-                    if (e.button === 0) this.onChuSecondStepRelease([e.clientX, e.clientY]);
-                });
-                el.addEventListener('touchend', e => {
-                    const touch = e.changedTouches[0];
-                    if (touch) this.onChuSecondStepRelease([touch.clientX, touch.clientY]);
-                });
-            }
+            this.bindChuSteps(el);
         }
 
         if (this.hasPockets) {
@@ -1598,53 +1583,6 @@ export class RoundController extends GameController {
         this.updateBoardSummary(this.steps[this.ply]?.san);
         this.maybeAutoClaimDraw();
         this.ongoingRoundGames?.onBoard(msg);
-    }
-
-    private chuFirstStep?: { origin: cg.Key; middle: cg.Key; secondDests: cg.Key[]; finish?: cg.MoveMetadata };
-
-    private onChuSecondStepRelease(pos: cg.NumberPair) {
-        const step = this.chuFirstStep;
-        if (
-            step?.finish &&
-            this.chessground.state.draggable.current?.orig === step.middle &&
-            this.chessground.getKeyAtDomPos(pos) === step.middle
-        ) {
-            this.chuFirstStep = undefined;
-            this.chessground.cancelMove();
-            this.chessground.set({ movable: { dests: new Map() } });
-            this.sendMove(step.origin, step.middle, '', step.finish);
-        }
-    }
-
-    protected override onUserMove(orig: cg.Key, dest: cg.Key, meta: cg.MoveMetadata) {
-        if (!(this.ffishBoard instanceof ChuShogiClientBoard) || meta.premove) {
-            super.onUserMove(orig, dest, meta);
-            return;
-        }
-        const firstStep = this.chuFirstStep;
-        if (firstStep) {
-            this.chuFirstStep = undefined;
-            this.chessground.set({ movable: { dests: new Map() } });
-            this.sendMove(firstStep.origin, firstStep.middle, dest, meta);
-            return;
-        }
-
-        const prefix = orig + dest;
-        const legal = this.ffishBoard.legalMoves().split(' ').map(uci2cg);
-        const remaining = legal.filter(move => move.startsWith(prefix) && move.length === 6);
-        if (!remaining.length) {
-            super.onUserMove(orig, dest, meta);
-            return;
-        }
-
-        const canFinish = legal.includes(prefix);
-        const secondDests = remaining.map(move => move.slice(4) as cg.Key);
-        this.chuFirstStep = { origin: orig, middle: dest, secondDests, finish: canFinish ? meta : undefined };
-        this.chessground.set({
-            turnColor: this.mycolor,
-            movable: { color: this.mycolor, dests: new Map([[dest, secondDests]]) },
-        });
-        this.chessground.selectSquare(dest);
     }
 
     goPly(ply: number, plyVari = 0) {
