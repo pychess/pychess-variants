@@ -274,7 +274,7 @@ class FairyBoard:
         else:
             return -1
 
-    def _sync_chu(self) -> chushogi.Game:
+    def _chu_prefix(self) -> tuple[chushogi.Game, list[str]]:
         game = self._chu
         assert game is not None
         if (
@@ -285,10 +285,19 @@ class FairyBoard:
             self._chu = game
             self._chu_initial_fen = self.initial_fen
             self._chu_moves = []
-        for move in self.move_stack[len(self._chu_moves) :]:
+        return game, self.move_stack[len(self._chu_moves) :]
+
+    def _sync_chu(self) -> chushogi.Game:
+        game, pending = self._chu_prefix()
+        for move in pending:
             game.push(move)
             self._chu_moves.append(move)
         return game
+
+    def chushogi_snapshot(self) -> tuple[chushogi.Game, list[str]]:
+        """Copy the synchronized history and the moves still pending after a database reload."""
+        game, pending = self._chu_prefix()
+        return game.copy(), pending
 
     @property
     def initial_sfen(self):

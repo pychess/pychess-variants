@@ -8,7 +8,6 @@ from copy import copy
 from time import monotonic
 from typing import TYPE_CHECKING
 
-import chushogi
 from const import STARTED
 
 if TYPE_CHECKING:
@@ -93,10 +92,8 @@ async def validate(game: Game, lines: object, play: str | None) -> Lines:
 
 
 async def _validate_chu(game: Game, plans: Lines, play: str | None) -> None:
-    # Chu Shogi tracks repetition across the whole game. A shallow board copy would
-    # mutate the live engine. Snapshot the history before the first yield instead.
-    board = chushogi.Game(game.board.initial_fen)
-    history = tuple(game.board.move_stack)
+    # Capture the live engine and its repetition history before the first yield.
+    board, pending = game.board.chushogi_snapshot()
     deadline = monotonic() + VALIDATION_SLICE_SECONDS
 
     async def push(move: str) -> None:
@@ -108,7 +105,8 @@ async def _validate_chu(game: Game, plans: Lines, play: str | None) -> None:
             await asyncio.sleep(0)
             deadline = monotonic() + VALIDATION_SLICE_SECONDS
 
-    for move in history:
+    # A lazily restored game may still have moves to sync. Replay just those in slices.
+    for move in pending:
         await push(move)
     if play is not None:
         await push(play)

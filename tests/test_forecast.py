@@ -5,6 +5,7 @@ import json
 from itertools import count
 from unittest.mock import AsyncMock, patch
 
+import chushogi
 import forecast
 from aiohttp.test_utils import AioHTTPTestCase
 from game import Game, StaleMovePersistenceError
@@ -333,24 +334,33 @@ class ForecastTests(AioHTTPTestCase):
         self.state.games.pop(game.id)
         await game.cancel_clocks_for_eviction()
         self.game = await load_game(self.state, game.id)
+        # On reload the saved move stack may be ahead of the live Chu engine.
+        self.assertEqual(await forecast.validate(self.game, lines, None), lines)
         await self.move("b12b11")
         self.assertEqual(self.game.board.move_stack, ["d6d7e7", *lines[0]])
 
-    async def test_chu_history_yields_and_preserves_repetition(self):
+    async def test_chu_snapshot_validates_only_new_moves_and_preserves_repetition(self):
         fen = "10k1/2r9/12/12/12/12/12/12/12/12/9R2/1K10 w - 1"
         game = Game(self.state, id8(), "chushogi", fen, self.white, self.black, corr=True)
         self.state.games[game.id] = self.game = game
         cycle = ["j2j3", "c11c10", "j3j2", "c10c11"]
         for move in cycle * 2:
             game.board.push(move)
-        with patch("forecast.monotonic", side_effect=count()):
+        with (
+            patch("forecast.monotonic", side_effect=count()),
+            patch.object(
+                chushogi.Game, "push", autospec=True, side_effect=chushogi.Game.push
+            ) as push,
+        ):
             task = asyncio.create_task(forecast.validate(game, [cycle], None))
             await asyncio.sleep(0)
             self.assertFalse(task.done())
-            # A takeback can run while replay yields. Validation uses the captured history.
+            # Rewinding the live game must not rewind the in-flight validation.
             game.board.pop()
             self.assertEqual(await task, [cycle])
-            game.board.push(cycle[-1])
+            self.assertEqual(push.call_count, len(cycle))
+            self.assertEqual(game.board.move_stack, (cycle * 2)[:-1])
+        game.board.push(cycle[-1])
         # The next cycle ends the game. A snapshot of just the FEN would allow more moves.
         with self.assertRaises(ValueError):
             await forecast.validate(game, [cycle + cycle[:2]], None)
