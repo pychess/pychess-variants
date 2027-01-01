@@ -1179,10 +1179,10 @@
   dependencies:
     "@sinonjs/commons" "^3.0.1"
 
-"@toast-ui/editor@3.2.2":
-  version "3.2.2"
-  resolved "https://registry.yarnpkg.com/@toast-ui/editor/-/editor-3.2.2.tgz#1f2837271c5c9c3e29e090d7440bfc6ab23fb4c4"
-  integrity sha512-ASX7LFjN2ZYQJrwmkUajPs7DRr9FsM1+RQ82CfTO0Y5ZXorBk1VZS4C2Dpxinx9kl55V4F8/A2h2QF4QMDtRbA==
+"@toast-ui/editor@3.2.3":
+  version "3.2.3"
+  resolved "https://registry.yarnpkg.com/@toast-ui/editor/-/editor-3.2.3.tgz#30e28ed0de51a79e39a37e8a9f2be6c52dcc4212"
+  integrity sha512-hcBQMXSlPk8v33jXxhvOiwVaevR/x7KgppyHhrDNe/4ivKJ8JvwHJRJuK5WH/OikfdSLzZQQoy7M3HeuBHsavg==
   dependencies:
     dompurify "^2.3.3"
     prosemirror-commands "^1.1.9"
@@ -3293,14 +3293,7 @@ prosemirror-keymap@^1.1.4:
     prosemirror-state "^1.0.0"
     w3c-keyname "^2.2.0"
 
-prosemirror-model@^1.0.0, prosemirror-model@^1.14.1, prosemirror-model@^1.21.0:
-  version "1.25.11"
-  resolved "https://registry.yarnpkg.com/prosemirror-model/-/prosemirror-model-1.25.11.tgz#2ac01dce5176094a52cc1b889c20f3849563aba9"
-  integrity sha512-QWg9RhnpLlogAmp3p96uEFrE5txQpFynd4vhBAELkwgOCWQs/X0yCzB3/hrHqiPwf91RG5KyWq6553zs9JqIOQ==
-  dependencies:
-    orderedmap "^2.0.0"
-
-prosemirror-model@^1.25.12:
+prosemirror-model@^1.0.0, prosemirror-model@^1.14.1, prosemirror-model@^1.21.0, prosemirror-model@^1.25.12:
   version "1.25.12"
   resolved "https://registry.yarnpkg.com/prosemirror-model/-/prosemirror-model-1.25.12.tgz#00232836bf4f5bdfdfe8300d00706564515bfc28"
   integrity sha512-Ue2gTmXMa7EhpLNhC7J+h4+ykD8ha12K6rrZFFKKJHBForfIStw5gJ6Zrf1mqqAa9NmpmEB4wp9bKmA4eUVjWg==
