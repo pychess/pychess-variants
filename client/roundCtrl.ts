@@ -1360,6 +1360,9 @@ export class RoundController extends GameController {
         this.status = msg.status;
         this.syncCevalActiveRoundTracking();
 
+        // Count plies before replacing the history. The opening can arrive again over the socket.
+        const newMove = msg.ply === this.steps.length && !msg.takeback;
+
         // A takeback to the start sends a single step, which the else branch would never replace.
         if (msg.steps.length > 1 || msg.takeback) {
             this.steps = [];
@@ -1374,7 +1377,7 @@ export class RoundController extends GameController {
             const result = false;
             updateMovelist(this, full, activate, result);
         } else {
-            if (msg.ply === this.steps.length) {
+            if (newMove) {
                 const step = {
                     fen: msg.fen,
                     move: msg.lastMove,
@@ -1420,17 +1423,14 @@ export class RoundController extends GameController {
 
         const lastMove = uci2LastMove(msg.lastMove);
         const step = this.steps[this.steps.length - 1];
-        let capture = false;
-        if (lastMove) {
-            //const piece = this.chessground.state.boardState.pieces.get(lastMove[1] as cg.Key);
-            //capture = (piece !== undefined && piece.role !== '_-piece' && step.san?.slice(0, 2) !== 'O-') || (step.san?.slice(1, 2) === 'x');
-            capture = this.ffishBoard.isCapture(msg.lastMove);
-        }
-        if (msg.steps.length <= 2 && this.steps.length > 1 && (this.turnColor === this.mycolor || this.spectator)) {
-            if (!this.finishedGame) sound.moveSound(this.variant, capture);
+        const remoteMove = this.spectator || this.turnColor === this.mycolor;
+        if (newMove && lastMove && remoteMove && msg.steps.length <= 2 && !this.finishedGame) {
+            // The page can already show the opening move. Test captures from the starting position.
+            if (msg.steps.length === 2) this.ffishBoard.setFen(msg.steps[0].fen);
+            sound.moveSound(this.variant, this.ffishBoard.isCapture(msg.lastMove));
         }
         this.checkStatus(msg);
-        if (msg.steps.length === 1 && !this.spectator && msg.check && !this.finishedGame) {
+        if (newMove && msg.steps.length === 1 && !this.spectator && msg.check && !this.finishedGame) {
             sound.check();
         }
 
